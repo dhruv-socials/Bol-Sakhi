@@ -114,6 +114,8 @@ docker compose up --build
 - Worker app: **http://localhost:3000**. Press **Play sample** (மாதிரி இயக்கு / नमूना चलाएँ).
 - Supervisor console: **http://localhost:3000/supervisor**.
 
+**Live demo (worker app only):** **https://bol-sakhi.vercel.app**. Open it on a phone to try Play sample, speaking a record, People and Visits; records stay on the phone. Sync and the supervisor console need the server, so run Docker for the full app.
+
 No `.env` file or API key is needed. Without a key the header shows **"AI: key not set"**, and the built-in rule-based extractor does all the work. On a laptop the worker app appears inside a phone frame, with a live "What Bol Sakhi understood" panel beside it.
 
 <details>
@@ -333,6 +335,7 @@ To use a key, export it in your shell or put it in a `.env` file next to `docker
 | Saving | **Real, local first**: `localStorage` on the phone, labelled **"Saved on phone"**. |
 | Sync | **Real HTTP to a demo server** in this container, labelled **"Synced (simulated)"**. It stands in for Poshan Tracker; **Poshan Tracker and TN ICDS are not connected**. |
 | Supervisor console | **Real, but a demo**: **no login** (out of scope), and it shows whatever phones synced to this server. A real deployment needs authentication and roles. |
+| Live web link (Vercel) | **Worker app only**, served as static files with no server. Everything on the phone works; Sync keeps records queued and the supervisor console explains how to run Docker. |
 | Demo centres | **Generated sample data**, marked as demo, removable in one click. |
 | AI extraction (Claude) | **Real but optional**; runs only with `ANTHROPIC_API_KEY`, guarded, falls back to rules. |
 | Entry sheet | A **manual copy aid**; it does not submit anything to the official apps. |

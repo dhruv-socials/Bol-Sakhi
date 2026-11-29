@@ -94,7 +94,7 @@ export function Supervisor() {
         <div className="sv-title"><ShieldIcon /> Bol Sakhi · Supervisor console</div>
         <div className="sv-top-actions">
           <button className="btn small quiet" onClick={() => void load()}><SyncIcon /> Refresh</button>
-          <button className="btn small quiet" onClick={() => demo(!hasDemo)} disabled={busy}>{hasDemo ? 'Remove demo data' : 'Load demo data'}</button>
+          <button className="btn small quiet" onClick={() => demo(!hasDemo)} disabled={busy || !data}>{hasDemo ? 'Remove demo data' : 'Load demo data'}</button>
         </div>
       </header>
       <div className="sv-banner">
@@ -102,7 +102,21 @@ export function Supervisor() {
         It shows what phones synced to this demo server. Poshan Tracker / TN ICDS are not connected. Flags restate facts and the worker's words; there is no medical advice.
       </div>
 
-      {failed && <div className="banner warn">The demo server can't be reached. Is the app running?</div>}
+      {failed && data && <div className="banner warn">The demo server can't be reached. Is the app running?</div>}
+
+      {/* Never reached the server (e.g. the worker-only web link): explain how to run the full app. */}
+      {failed && !data && (
+        <div className="sv-empty">
+          <p><b>The supervisor console needs the Bol Sakhi server.</b></p>
+          <p className="sv-muted">
+            This link hosts only the worker app (it works on its own and keeps records on the phone).
+            Sync and this console run on the server, which starts with Docker:
+          </p>
+          <pre className="sv-cmd">git clone https://github.com/dhruv-socials/Bol-Sakhi{'\n'}cd Bol-Sakhi{'\n'}docker compose up</pre>
+          <p className="sv-muted">Then open http://localhost:3000/supervisor</p>
+          <button className="btn primary" onClick={() => navigate('/')}>Back to worker app</button>
+        </div>
+      )}
 
       {data && (
         <>

@@ -362,6 +362,7 @@ h1, h2, h3, p { margin: 0; }
 .kpi-l { font-size: 14px; color: var(--ink-soft); font-weight: 600; }
 .kpi.alert .kpi-n { color: var(--cancel); }
 .sv-empty { background: var(--card); border: 1px dashed var(--surface); border-radius: var(--r-lg); padding: 28px; text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.sv-cmd { text-align: left; background: var(--surface); border-radius: var(--r-md, 10px); padding: 12px 16px; font: 14px/1.6 ui-monospace, Consolas, monospace; max-width: 100%; overflow-x: auto; margin: 0; }
 .sv-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .sv-grid h2 { font-size: 20px; color: var(--teal-deep); margin-bottom: 10px; }
 .sv-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }

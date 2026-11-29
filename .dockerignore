@@ -4,3 +4,4 @@ dist
 .git
 *.log
 data
+vercel.json
