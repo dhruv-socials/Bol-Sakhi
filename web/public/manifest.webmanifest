@@ -1,0 +1,12 @@
+{
+  "name": "Bol Sakhi",
+  "short_name": "Bol Sakhi",
+  "description": "Voice-first daily record and home-visit assistant for Anganwadi workers",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FEFFEB",
+  "theme_color": "#024F45",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

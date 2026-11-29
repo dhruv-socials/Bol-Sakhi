@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+*.log
+data
+
+# Personal learning notes (kept local)
+docs/DEVELOPER_GUIDE.md

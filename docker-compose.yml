@@ -1,0 +1,19 @@
+services:
+  bolsakhi:
+    build: .
+    image: bol-sakhi:latest
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      # Optional. Read from your shell or from a .env file next to this file.
+      # Leave unset to run with the rule-based extractor ("key not set" badge).
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-opus-5-5}
+    volumes:
+      # Records synced to the demo server (stands in for Poshan Tracker) survive restarts.
+      - bolsakhi-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  bolsakhi-data:
