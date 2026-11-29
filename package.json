@@ -1,6 +1,6 @@
 {
   "name": "bol-sakhi",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Voice-first daily-record and home-visit assistant for Anganwadi workers (Round 2 prototype)",
   "type": "module",
