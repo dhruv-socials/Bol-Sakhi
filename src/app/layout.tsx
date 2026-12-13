@@ -1,38 +1,34 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Anek_Devanagari, Anek_Latin, Anek_Tamil, Anek_Telugu } from "next/font/google";
+import { Inter, Noto_Sans_Devanagari, Noto_Sans_Tamil, Noto_Sans_Telugu } from "next/font/google";
 import "./globals.css";
 
 /*
- * One type family across all four scripts: Anek (Ek Type) ships matched Latin,
- * Devanagari, Tamil and Telugu cuts with the same weight and width axes, so
- * code-mixed text ("attendance 28 बच्चे") keeps one rhythm. Only Latin is
- * preloaded; Indic cuts load on demand through unicode-range.
+ * Inter for Latin (an SF-like grotesk that renders consistently on Android, where
+ * most workers are) and Noto Sans for Devanagari, Tamil and Telugu, the same
+ * families Android and iOS use for these scripts. Only Latin is preloaded; Indic
+ * cuts load on demand through unicode-range.
  */
-const anekLatin = Anek_Latin({
+const inter = Inter({
   subsets: ["latin"],
-  axes: ["wdth"],
-  variable: "--font-anek-latin",
+  variable: "--font-inter",
   display: "swap",
 });
-const anekDeva = Anek_Devanagari({
+const notoDeva = Noto_Sans_Devanagari({
   subsets: ["devanagari"],
-  axes: ["wdth"],
-  variable: "--font-anek-deva",
+  variable: "--font-noto-deva",
   display: "swap",
   preload: false,
 });
-const anekTamil = Anek_Tamil({
+const notoTamil = Noto_Sans_Tamil({
   subsets: ["tamil"],
-  axes: ["wdth"],
-  variable: "--font-anek-tamil",
+  variable: "--font-noto-tamil",
   display: "swap",
   preload: false,
 });
-const anekTelugu = Anek_Telugu({
+const notoTelugu = Noto_Sans_Telugu({
   subsets: ["telugu"],
-  axes: ["wdth"],
-  variable: "--font-anek-telugu",
+  variable: "--font-noto-telugu",
   display: "swap",
   preload: false,
 });
@@ -44,7 +40,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2b3a9b",
+  themeColor: "#faf7f0",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -54,7 +50,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${anekLatin.variable} ${anekDeva.variable} ${anekTamil.variable} ${anekTelugu.variable} h-full antialiased`}
+      className={`${inter.variable} ${notoDeva.variable} ${notoTamil.variable} ${notoTelugu.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

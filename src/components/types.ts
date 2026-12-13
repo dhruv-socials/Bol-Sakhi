@@ -23,6 +23,7 @@ export interface TaskView {
   dueDate?: string;
   beneficiaryName?: string;
   beneficiaryDisplayId?: string;
+  beneficiaryCategory?: string;
   instructions?: string;
   assignedByName?: string;
 }

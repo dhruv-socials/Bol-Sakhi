@@ -73,12 +73,20 @@ export const categoryKey: Record<BeneficiaryCategory, MessageKey> = {
 };
 
 /** Age in months → "2 yr 4 mo" / "9 mo". */
-export function fmtAge(months?: number) {
+const AGE_WORDS: Record<Lang, { y: string; m: string }> = {
+  en: { y: "yr", m: "mo" },
+  hi: { y: "साल", m: "महीने" },
+  ta: { y: "வயது", m: "மாதம்" },
+  te: { y: "సం.", m: "నెలలు" },
+};
+
+export function fmtAge(months?: number, lang: Lang = "en") {
   if (months === undefined) return undefined;
-  if (months < 24) return `${months} mo`;
+  const w = AGE_WORDS[lang];
+  if (months < 24) return `${months} ${w.m}`;
   const y = Math.floor(months / 12);
   const m = months % 12;
-  return m ? `${y} yr ${m} mo` : `${y} yr`;
+  return m ? `${y} ${w.y} ${m} ${w.m}` : `${y} ${w.y}`;
 }
 
 /** Observation labels. Plain words, not clinical terms. REVIEW: native speaker. */

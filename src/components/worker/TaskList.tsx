@@ -3,6 +3,7 @@ import { CalendarClock, ChevronRight, ClipboardList, Home, RotateCcw, Search, Fi
 import type { Lang } from "@/lib/domain/types";
 import { t } from "@/lib/i18n";
 import { cn } from "@/components/ui/cn";
+import { Portrait } from "@/components/brand/Portrait";
 import { StatusPill } from "@/components/ui/status";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { fmtDate, priority, taskStatus, taskTypeKey } from "@/components/labels";
@@ -47,14 +48,13 @@ export function TaskCard({ task, lang, today, onOpen }: TaskCardProps) {
         done && "opacity-70",
       )}
     >
-      <span
-        className={cn(
-          "mt-0.5 grid size-10 shrink-0 place-items-center rounded-sm",
-          task.priority === "urgent" && !done ? "bg-danger-wash text-danger" : "bg-neel-wash text-neel",
-        )}
-      >
-        <Icon aria-hidden className="size-5" />
-      </span>
+      {task.beneficiaryName ? (
+        <Portrait category={task.beneficiaryCategory} name={task.beneficiaryName} size={43} className="mt-0.5" />
+      ) : (
+        <span className="mt-0.5 grid size-[43px] shrink-0 place-items-center rounded-full border border-line bg-surface-sunk text-neel">
+          <Icon aria-hidden className="size-5" />
+        </span>
+      )}
       <span className="flex flex-1 min-w-0 flex-col gap-1">
         <span className="font-semibold leading-snug">
           {task.beneficiaryName ?? t(lang, taskTypeKey[task.type])}
@@ -115,7 +115,7 @@ export function TaskList({ tasks, lang, today, onOpen, status = "ready", onRetry
   return (
     <section className={cn("flex flex-col gap-2", className)} aria-busy={status === "loading" || undefined}>
       {heading && <h2 className="px-1 text-lg font-semibold">{heading}</h2>}
-      <div className="overflow-hidden rounded-md bg-surface shadow-[var(--shadow-raised)]">
+      <div className="overflow-hidden rounded-[18px] border border-line bg-surface">
         {status === "loading" ? (
           <div className="flex flex-col gap-4 p-4">
             {[0, 1, 2].map((i) => (

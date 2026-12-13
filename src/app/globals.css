@@ -1,104 +1,109 @@
 @import "tailwindcss";
 
 /*
- * Bol Sakhi design tokens — "Neel & Haldi" (indigo ink + turmeric).
- * Rationale: docs/design/RATIONALE.md
+ * Bol Sakhi design tokens — "Field journal".
  *
- * Light theme only by design: workers use phones outdoors in direct sun, where
- * dark UIs wash out. Contrast targets are WCAG AA at minimum, AAA for body ink.
+ * Principles: warm paper surfaces, one deep pine accent for everything you can tap,
+ * lilac for evidence (what Sakhi heard), hairline borders instead of shadows,
+ * hand-drawn illustrations used sparingly (public/art), no gradients or glows.
+ * Token names (neel = accent, haldi = evidence lilac) are kept so every screen reskins.
+ *
+ * Light theme by design: workers use phones outdoors in direct sun. Text colours
+ * meet WCAG AA at minimum; body ink is AAA.
  */
 
 @theme {
   /* ---- Colour: neutrals ---------------------------------------------- */
-  --color-page: #eef0f3;          /* app background, cool slate wash */
-  --color-surface: #ffffff;       /* panels, sheets, rows */
-  --color-surface-sunk: #f5f6f8;  /* inset wells, table stripes */
-  --color-line: #d6dae3;          /* hairlines, dividers */
-  --color-line-strong: #a9b0c2;   /* input borders (3:1 on white) */
-  --color-ink: #161c45;           /* primary text, indigo-black, 15.6:1 on white */
-  --color-ink-soft: #3a4170;      /* secondary text, 9.3:1 */
-  --color-muted: #5c6385;         /* tertiary text, 5.9:1 */
+  --color-page: #faf7f0;          /* grouped background */
+  --color-surface: #ffffff;       /* cards, sheets, rows */
+  --color-surface-sunk: #f1f0e7;  /* inset wells, segmented tracks */
+  --color-line: #d7dbd2;          /* hairline separators */
+  --color-line-strong: #b9c4b8;   /* input borders (on white) */
+  --color-ink: #1d302c;           /* primary text, 16.8:1 */
+  --color-ink-soft: #3c4a45;      /* secondary text, 10:1 */
+  --color-muted: #596560;         /* tertiary text, 5.1:1 */
 
   /* ---- Colour: brand ----------------------------------------------------- */
-  --color-neel: #2b3a9b;          /* indigo accent, actions; 9.0:1 on white */
-  --color-neel-strong: #1f2b7a;
-  --color-neel-wash: #e7eaf9;
-  --color-haldi: #f4b400;         /* turmeric, the voice disc; ink on haldi 10.6:1 */
-  --color-haldi-strong: #d99a00;
-  --color-haldi-wash: #fff5d6;
+  --color-neel: #19312d;          /* Sakhi indigo accent; 7.3:1 on white */
+  --color-neel-strong: #10221f;
+  --color-neel-wash: #e1eee5;
+  --color-haldi: #a386ae;         /* turmeric: voice orb only */
+  --color-haldi-strong: #704c7e;
+  --color-haldi-wash: #f0ebf1;
 
-  /* ---- Colour: semantic (text-safe variants are AA on their wash) ------- */
-  --color-success: #14704a;
-  --color-success-wash: #e3f4ea;
-  --color-warning: #8a4f00;
-  --color-warning-wash: #fff0d4;
-  --color-danger: #b0281e;
-  --color-danger-wash: #fde8e6;
-  --color-info: #1d5e96;
-  --color-info-wash: #e3eff9;
-  --color-offline: #4d5470;
-  --color-offline-wash: #e6e8ef;
-  --color-pending: #7a4a00;       /* waiting to sync */
-  --color-pending-wash: #fdf0db;
-  --color-focus: #1b6cff;
+  /* ---- Colour: semantic (text-safe on white and on their wash) ----------- */
+  --color-success: #216745;
+  --color-success-wash: #e1eee5;
+  --color-warning: #9a5600;
+  --color-warning-wash: #fff2de;
+  --color-danger: #c4342d;
+  --color-danger-wash: #fdecea;
+  --color-info: #1f68ad;
+  --color-info-wash: #e8f1fb;
+  --color-offline: #4e5a55;
+  --color-offline-wash: #e0e3da;
+  --color-pending: #8a5200;
+  --color-pending-wash: #fdf1dc;
+  --color-focus: #704c7e;
 
   /* ---- Evidence field colours (underline + legend; never colour-only) --- */
-  --color-field-1: #2b3a9b;
-  --color-field-2: #14704a;
-  --color-field-3: #b05a00;
-  --color-field-4: #a3246b;
-  --color-field-5: #0f6f80;
-  --color-field-6: #6a3fb0;
+  --color-field-1: #19312d;
+  --color-field-2: #1d7a4a;
+  --color-field-3: #b35c00;
+  --color-field-4: #a8296f;
+  --color-field-5: #0f7184;
+  --color-field-6: #704c7e;
 
-  /* ---- Chart series (validated: CVD ΔE ≥ 13, 3:1 on white; fixed order) -- */
-  --color-chart-1: #4152c8;
-  --color-chart-2: #b27600;
-  --color-chart-3: #c2417f;
-  --color-chart-grid: #e3e6ee;
+  /* ---- Chart series (fixed order) ------------------------------------------ */
+  --color-chart-1: #2f5d4f;
+  --color-chart-2: #8a6a96;
+  --color-chart-3: #b07a3a;
+  --color-chart-grid: #e4e6de;
 
   /* ---- Type -------------------------------------------------------------- */
-  --font-sans: var(--font-anek-latin), var(--font-anek-deva), var(--font-anek-tamil),
-    var(--font-anek-telugu), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), var(--font-noto-deva), var(--font-noto-tamil),
+    var(--font-noto-telugu), -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-display: var(--font-sans);
 
-  /* Scale: 1.2 minor third from 16px, rounded to whole px. */
-  --text-2xs: 0.75rem;
-  --text-2xs--line-height: 1.1rem;
-  --text-xs: 0.8125rem;
-  --text-xs--line-height: 1.2rem;
-  --text-sm: 0.9375rem;
-  --text-sm--line-height: 1.4rem;
-  --text-base: 1.0625rem;          /* 17px body on worker surfaces */
-  --text-base--line-height: 1.6rem;
-  --text-lg: 1.25rem;
-  --text-lg--line-height: 1.75rem;
-  --text-xl: 1.5rem;
-  --text-xl--line-height: 1.95rem;
-  --text-2xl: 1.875rem;
-  --text-2xl--line-height: 2.25rem;
-  --text-3xl: 2.5rem;
-  --text-3xl--line-height: 2.75rem;
-  --text-num: 4rem;                /* read-back numerals */
+  /* SF-style scale (iOS Dynamic Type "Large"). */
+  --text-2xs: 0.75rem;             /* 12 caption 2 */
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.8125rem;            /* 13 footnote */
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.9375rem;            /* 15 subhead */
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1.0625rem;          /* 17 body */
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.25rem;              /* 20 title 3 */
+  --text-lg--line-height: 1.625rem;
+  --text-xl: 1.375rem;             /* 22 title 2 */
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.75rem;             /* 28 title 1 */
+  --text-2xl--line-height: 2.125rem;
+  --text-3xl: 2.125rem;            /* 34 large title */
+  --text-3xl--line-height: 2.5625rem;
+  --text-num: 3.5rem;              /* 56 read-back numerals */
   --text-num--line-height: 1;
 
-  /* ---- Radii hierarchy ---------------------------------------------------- */
-  --radius-xs: 4px;    /* chips, badges, highlights */
-  --radius-sm: 8px;    /* inputs, buttons */
-  --radius-md: 14px;   /* panels, list groups */
-  --radius-lg: 24px;   /* sheets, dialogs */
+  /* ---- Radii: continuous, growing with element size --------------------- */
+  --radius-xs: 6px;    /* chips, badges, highlights */
+  --radius-sm: 12px;   /* inputs, buttons */
+  --radius-md: 18px;   /* cards, list groups */
+  --radius-lg: 26px;   /* sheets, dialogs, dock */
 
-  /* ---- Elevation (two levels only, tinted with ink) ---------------------- */
-  --shadow-raised: 0 1px 0 rgb(22 28 69 / 0.06), 0 1px 3px rgb(22 28 69 / 0.08);
-  --shadow-overlay: 0 12px 40px -8px rgb(22 28 69 / 0.28), 0 2px 6px rgb(22 28 69 / 0.1);
-  --shadow-dock: 0 -1px 0 rgb(22 28 69 / 0.08), 0 -8px 24px -12px rgb(22 28 69 / 0.18);
+  /* ---- Elevation: soft, layered, neutral ---------------------------------- */
+  --shadow-raised: 0 0 0 1px #d7dbd2;
+  --shadow-lifted: 0 0 0 1px #d7dbd2, 0 8px 24px -12px rgb(25 49 45 / 0.25);
+  --shadow-overlay: 0 4px 12px rgb(0 0 0 / 0.06), 0 32px 64px -16px rgb(0 0 0 / 0.24);
+  --shadow-dock: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 12px 40px -8px rgb(0 0 0 / 0.2), 0 2px 8px rgb(0 0 0 / 0.06);
 
   /* ---- Motion ------------------------------------------------------------- */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --duration-fast: 120ms;
-  --duration-base: 200ms;
-  --duration-slow: 360ms;
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --duration-fast: 140ms;
+  --duration-base: 220ms;
+  --duration-slow: 420ms;
 
   /* ---- Breakpoints -------------------------------------------------------- */
   --breakpoint-sm: 30rem;   /* 480 large phones */
@@ -109,6 +114,8 @@
   /* ---- Spacing / sizing --------------------------------------------------- */
   --spacing-touch: 3rem;      /* 48px minimum worker target */
   --spacing-touch-lg: 3.5rem; /* 56px primary worker actions */
+
+  --animate-fade-up: fade-up var(--duration-slow) var(--ease-out) both;
 }
 
 :root {
@@ -119,6 +126,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -128,33 +136,54 @@ body {
   font-size: var(--text-base);
   line-height: var(--text-base--line-height);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "cv11", "ss01";
+  letter-spacing: -0.011em;
+  overflow-x: clip;
 }
 
-/* ---- Regional scripts: lead with the matching Anek cut so mixed text keeps
-   one rhythm, and give tall Indic stacks more leading. ---------------------- */
+/* Display tracking: tighter as type grows (Latin only; Indic scripts reset below). */
+h1, h2, h3 { letter-spacing: -0.022em; }
+h1 { font-weight: 600; }
+
+/* ---- Regional scripts: matched Noto cuts, more leading, no negative tracking. */
 :lang(hi) {
-  font-family: var(--font-anek-deva), var(--font-anek-latin), system-ui, sans-serif;
-  line-height: 1.7;
+  font-family: var(--font-noto-deva), var(--font-inter), system-ui, sans-serif;
+  line-height: 1.65;
+  letter-spacing: 0;
 }
 :lang(ta) {
-  font-family: var(--font-anek-tamil), var(--font-anek-latin), system-ui, sans-serif;
-  line-height: 1.7;
-  /* Tamil glyphs run wide; pull width in slightly to avoid wrapping. */
-  font-stretch: 92%;
+  font-family: var(--font-noto-tamil), var(--font-inter), system-ui, sans-serif;
+  line-height: 1.65;
+  letter-spacing: 0;
 }
 :lang(te) {
-  font-family: var(--font-anek-telugu), var(--font-anek-latin), system-ui, sans-serif;
-  line-height: 1.75;
+  font-family: var(--font-noto-telugu), var(--font-inter), system-ui, sans-serif;
+  line-height: 1.7;
+  letter-spacing: 0;
+}
+:lang(hi) :is(h1, h2, h3), :lang(ta) :is(h1, h2, h3), :lang(te) :is(h1, h2, h3) { letter-spacing: 0; }
+
+/* Numerals for read-backs and metrics: tabular, tight, confident. */
+.num {
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.035em;
 }
 
-/* Condensed numerals: the type signature for read-backs and metrics. */
-.num {
-  font-family: var(--font-anek-latin), system-ui, sans-serif;
-  font-stretch: 78%;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums lining-nums;
-  letter-spacing: -0.01em;
+/* Paper material for bars, docks and sheets (solid: no decorative blur). */
+.glass { background-color: rgb(250 247 240 / 0.97); }
+
+/* Card: white on paper, defined by a hairline (no shadows). */
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
 }
+
+/* Hide native disclosure markers wherever <details> is still used. */
+summary { list-style: none; }
+summary::-webkit-details-marker { display: none; }
 
 /* ---- Focus: always visible on keyboard, never removed. ------------------- */
 :focus-visible {
@@ -164,7 +193,7 @@ body {
 }
 
 ::selection {
-  background: var(--color-haldi);
+  background: color-mix(in srgb, var(--color-neel) 22%, transparent);
   color: var(--color-ink);
 }
 
@@ -178,39 +207,49 @@ body {
   padding-inline: 1px;
 }
 
-/* ---- Sakhi voice disc ------------------------------------------------------ */
+/* ---- Sakhi voice orb ------------------------------------------------------- */
 .sakhi-ring {
   transform: scale(calc(1 + var(--level, 0) * var(--ring-gain, 0.5)));
   transition: transform 90ms linear;
   will-change: transform;
 }
+/* Voice control: flat pine, no gradients or glow. State is carried by icon + label. */
+.sakhi-orb { background: var(--color-neel); color: #faf7f0; }
+.sakhi-orb[data-tone="calm"] { background: var(--color-neel); }
+.sakhi-orb[data-tone="muted"] { background: var(--color-offline-wash); color: var(--color-neel); }
+.sakhi-orb[data-tone="danger"] { background: var(--color-danger); }
+.sakhi-glow { display: none; }
+
 @keyframes sakhi-breathe {
-  0%, 100% { transform: scale(1); opacity: 0.55; }
-  50% { transform: scale(1.06); opacity: 0.9; }
+  0%, 100% { transform: scale(1); opacity: 0.6; }
+  50% { transform: scale(1.08); opacity: 1; }
 }
 @keyframes sakhi-orbit {
   to { transform: rotate(360deg); }
 }
 @keyframes sakhi-speak {
-  0%, 100% { transform: scale(1); opacity: 0.7; }
-  50% { transform: scale(1.12); opacity: 0.25; }
+  0%, 100% { transform: scale(1); opacity: 0.75; }
+  50% { transform: scale(1.14); opacity: 0.3; }
 }
 @keyframes sakhi-pop {
   0% { transform: scale(0.6); opacity: 0; }
-  60% { transform: scale(1.08); opacity: 1; }
+  60% { transform: scale(1.06); opacity: 1; }
   100% { transform: scale(1); }
 }
 @keyframes fade-in {
   from { opacity: 0; }
 }
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+}
 @keyframes sheet-up {
-  from { transform: translateY(16px); opacity: 0; }
+  from { transform: translateY(24px); opacity: 0; }
 }
 @keyframes shimmer {
   to { background-position: -200% 0; }
 }
 .skeleton {
-  background: linear-gradient(90deg, var(--color-surface-sunk) 25%, #e4e7ee 50%, var(--color-surface-sunk) 75%);
+  background: linear-gradient(90deg, #ecebe2 25%, #f5f3ec 50%, #ecebe2 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
 }

@@ -105,7 +105,7 @@ export default function VoicePage() {
   return (
     <div className="flex flex-col gap-12">
       <header className="max-w-3xl">
-        <h1 className="text-3xl font-bold" style={{ fontStretch: "88%" }}>
+        <h1 className="text-3xl font-bold">
           Sakhi voice
         </h1>
         <p className="mt-2 text-lg text-ink-soft">

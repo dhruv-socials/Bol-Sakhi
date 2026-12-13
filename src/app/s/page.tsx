@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { FilterBar, MetricStrip, TrendChart, type RangePreset } from "@/components/supervisor";
+import { FilterBar, TrendChart, type RangePreset } from "@/components/supervisor";
+import { cn } from "@/components/ui/cn";
 import { Button, EmptyState, Notice, Table, TBody, TD, TH, THead, TR } from "@/components/ui";
 import { fmtDate } from "@/components/labels";
 import { addDays, daysBetween, todayIST } from "@/lib/dates";
@@ -38,21 +39,39 @@ export default function DashboardPage() {
       {!valid && <Notice tone="warning" title="Choose a valid date range of up to 366 days." />}
       <DataState resource={dashboard}>{({ metrics, trend, workload, centres: centreCount, syntheticData }) => (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-ink-soft">{syntheticData ? "Synthetic demonstration data" : "Supervisor reporting"}</p>
-            <Button size="md" variant="secondary" asChild><Link href={endpoint("/s/export", query)}>Export daily records</Link></Button>
-          </div>
-          <MetricStrip metrics={[
-            { key: "centres", label: "Authorised centres", value: String(centreCount) },
-            { key: "workers", label: "Active workers", value: String(metrics.activeWorkers) },
-            { key: "beneficiaries", label: "Registered beneficiaries", value: String(metrics.beneficiaries) },
-            { key: "daily", label: "Daily submissions", value: String(metrics.dailySubmissionsInRange), context: "Selected dates" },
-            { key: "pending", label: "Pending visits", value: String(metrics.pendingVisits), context: "Current workload" },
-            { key: "completed", label: "Completed visits", value: String(metrics.completedVisits), context: "Selected dates" },
-            { key: "overdue", label: "Overdue tasks", value: String(metrics.overdueTasks), attention: metrics.overdueTasks ? "Past due" : undefined },
-            { key: "concerns", label: "Open concerns", value: String(metrics.openConcerns) },
-            { key: "reviews", label: "Pending reviews", value: String(metrics.pendingReviews) },
-          ]} />
+          <header className="flex flex-wrap items-center gap-6 border-b border-line pb-5">
+            {/* eslint-disable-next-line @next/next/no-img-element -- local art, compressed */}
+            <img src="/art/supervisor.webp" alt="" aria-hidden width={164} height={103} className="hidden h-[103px] w-[164px] rounded-[12px] object-cover md:block" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] text-muted">{fmtDate("en", from)} – {fmtDate("en", to)}</p>
+              <h2 className="text-[28px] font-semibold tracking-[-0.02em]">Overview</h2>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button size="md" asChild><Link href="/s/reviews">Review submissions ({metrics.pendingReviews})</Link></Button>
+                <Button size="md" variant="secondary" asChild><Link href="/s/tasks">Assign visit</Link></Button>
+                <Button size="md" variant="plain" asChild><Link href={endpoint("/s/export", query)}>Export daily records</Link></Button>
+              </div>
+            </div>
+            <p className="self-start text-[13px] text-muted">{syntheticData ? "Synthetic demo data" : "Supervisor reporting"}</p>
+          </header>
+          <section aria-label="Key metrics">
+            <dl className="grid grid-cols-2 border-y border-line lg:grid-cols-4">
+              {[
+                { label: "Daily submissions", value: metrics.dailySubmissionsInRange, tone: "" },
+                { label: "Visits completed", value: metrics.completedVisits, tone: "" },
+                { label: "Overdue tasks", value: metrics.overdueTasks, tone: metrics.overdueTasks ? "text-danger" : "" },
+                { label: "Pending reviews", value: metrics.pendingReviews, tone: metrics.pendingReviews ? "text-warning" : "" },
+              ].map((m, i) => (
+                <div key={m.label} className={cn("px-4 py-4", i > 0 && "lg:border-l lg:border-line", i % 2 === 1 && "border-l border-line")}>
+                  <dt className="text-[15px] text-ink-soft">{m.label}</dt>
+                  <dd className={cn("num mt-1 text-[34px] leading-none", m.tone)}>{m.value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="flex flex-wrap gap-x-5 gap-y-1 border-b border-line py-3 text-[15px] text-ink-soft">
+              <span>{centreCount} centres</span><span>{metrics.activeWorkers} workers</span><span>{metrics.beneficiaries} beneficiaries</span>
+              <span>{metrics.openConcerns} open concerns</span><span>{metrics.pendingVisits} visits pending</span>
+            </p>
+          </section>
           <div className="grid min-w-0 gap-4 xl:grid-cols-2">
             <TrendChart data={trend} title="Daily submissions" series={[{ key: "submissions", label: "Submitted" }, { key: "expected", label: "Expected" }]}
               formatX={(date) => fmtDate("en", date)}

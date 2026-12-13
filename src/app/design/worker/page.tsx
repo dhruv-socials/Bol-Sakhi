@@ -35,7 +35,7 @@ export default function WorkerPage() {
   return (
     <div className="flex flex-col gap-12">
       <header className="max-w-3xl">
-        <h1 className="text-3xl font-bold" style={{ fontStretch: "88%" }}>
+        <h1 className="text-3xl font-bold">
           Worker screens
         </h1>
         <p className="mt-2 text-lg text-ink-soft">Shown in 390px phone frames. Every list has loading, empty and error states below.</p>

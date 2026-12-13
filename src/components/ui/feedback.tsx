@@ -40,7 +40,7 @@ export interface EmptyStateProps {
 export function EmptyState({ icon, title, body, action, className }: EmptyStateProps) {
   return (
     <div className={cn("flex flex-col items-center text-center gap-2 px-6 py-10", className)}>
-      {icon && <div className="mb-1 grid size-14 place-items-center rounded-full bg-neel-wash text-neel [&_svg]:size-7">{icon}</div>}
+      {icon && <div className="mb-2 grid size-16 place-items-center rounded-[20px] bg-neel-wash text-neel [&_svg]:size-7">{icon}</div>}
       <p className="text-lg font-semibold">{title}</p>
       {body && <p className="max-w-sm text-muted">{body}</p>}
       {action && <div className="mt-3">{action}</div>}
@@ -87,11 +87,11 @@ export function ErrorState({ title, body, onRetry, retryLabel = "Try again", kin
 export type NoticeTone = "info" | "success" | "warning" | "danger" | "offline";
 
 const noticeTone: Record<NoticeTone, { cls: string; Icon: typeof Info }> = {
-  info: { cls: "bg-info-wash text-info border-info/30", Icon: Info },
-  success: { cls: "bg-success-wash text-success border-success/30", Icon: CheckCircle2 },
-  warning: { cls: "bg-warning-wash text-warning border-warning/30", Icon: AlertTriangle },
-  danger: { cls: "bg-danger-wash text-danger border-danger/30", Icon: XCircle },
-  offline: { cls: "bg-offline-wash text-offline border-offline/30", Icon: CloudOff },
+  info: { cls: "bg-info-wash text-info", Icon: Info },
+  success: { cls: "bg-success-wash text-success", Icon: CheckCircle2 },
+  warning: { cls: "bg-warning-wash text-warning", Icon: AlertTriangle },
+  danger: { cls: "bg-danger-wash text-danger", Icon: XCircle },
+  offline: { cls: "bg-offline-wash text-offline", Icon: CloudOff },
 };
 
 export interface NoticeProps {
@@ -110,7 +110,7 @@ export function Notice({ tone, title, children, action, onDismiss, dismissLabel 
   return (
     <div
       role={tone === "danger" || tone === "warning" ? "alert" : "status"}
-      className={cn("flex items-start gap-3 rounded-md border px-4 py-3", cls, className)}
+      className={cn("flex items-start gap-3 rounded-[16px] px-4 py-3.5", cls, className)}
     >
       <Icon aria-hidden className="mt-0.5 size-5 shrink-0" />
       <div className="flex-1 min-w-0">

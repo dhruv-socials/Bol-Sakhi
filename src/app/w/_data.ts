@@ -20,6 +20,7 @@ export function toTaskView(task: WorkerTask, data: WorkerData): TaskView {
     ...task,
     beneficiaryName: b?.name,
     beneficiaryDisplayId: b?.displayId,
+    beneficiaryCategory: b?.category,
     instructions: task.instructions ?? undefined,
     assignedByName: task.createdByName,
   };
@@ -67,4 +68,17 @@ export function taskHref(id: string) {
 
 export function isDenied(error: ApiError | null) {
   return !!error && [401, 403, 404].includes(error.status);
+}
+
+/** Beneficiaries with an open visit or follow-up due today or earlier, most overdue first. */
+export function dueVisitNames(data: WorkerData, limit = 5): string[] {
+  const today = data.summary.today;
+  const names: string[] = [];
+  for (const task of [...data.tasks].sort((a, b) => a.dueDate.localeCompare(b.dueDate))) {
+    if (!taskOpen(task) || task.type === "daily_record" || task.dueDate > today) continue;
+    const name = data.beneficiaries.find((b) => b.id === task.beneficiaryId)?.name;
+    if (name && !names.includes(name)) names.push(name);
+    if (names.length >= limit) break;
+  }
+  return names;
 }

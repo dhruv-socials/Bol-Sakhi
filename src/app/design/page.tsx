@@ -55,7 +55,7 @@ export default function FoundationsPage() {
   return (
     <div className="flex flex-col gap-12">
       <header className="max-w-3xl">
-        <h1 className="text-3xl font-bold" style={{ fontStretch: "88%" }}>
+        <h1 className="text-3xl font-bold">
           Bol Sakhi design system
         </h1>
         <p className="mt-2 text-lg text-ink-soft">
@@ -92,7 +92,7 @@ export default function FoundationsPage() {
       <Section id="type" title="Type" note="Anek in four matched scripts. Condensed bold numerals carry read-backs and metrics.">
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="flex flex-col gap-3">
-            <p className="text-3xl font-bold" style={{ fontStretch: "88%" }}>Today&apos;s work</p>
+            <p className="text-3xl font-bold">Today&apos;s work</p>
             <p className="text-2xl font-semibold">Namaste, Priya</p>
             <p className="text-xl font-semibold">How many children came today?</p>
             <p className="text-base">Records saved on this phone will sync when the network returns.</p>

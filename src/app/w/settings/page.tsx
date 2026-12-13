@@ -85,22 +85,27 @@ export default function SettingsPage() {
 
   return <>
     <PageHeading title={copy(lang, "settings")} />
-    <form className="grid gap-4 rounded-md border border-line bg-surface p-4 sm:p-6" onSubmit={save}>
-      <fieldset className="grid gap-4 sm:grid-cols-2" disabled={!!busy}>
-        {(["uiLang", "responseLang"] as const).map((key) => <label key={key} className="grid gap-1 font-semibold">
-          {copy(lang, key === "uiLang" ? "uiLang" : "voiceLang")}
-          <select className="min-h-12 rounded-sm border border-line-strong bg-surface px-3 font-normal" value={current[key]} onChange={(event) => change(key, event.target.value as Lang)}>
-            {LANGS.map((item) => <option key={item} value={item} lang={item}>{LANG_LABELS[item]}</option>)}
-          </select>
-        </label>)}
-      </fieldset>
+    <form className="grid gap-5" onSubmit={save}>
+      {(["uiLang", "responseLang"] as const).map((key) => <fieldset key={key} className="grid gap-2" disabled={!!busy}>
+        <legend className="mb-2 text-[17px] font-semibold">{copy(lang, key === "uiLang" ? "uiLang" : "voiceLang")}</legend>
+        {/* Segmented language control: each script shown in its own script. */}
+        <div className="grid grid-cols-4 gap-1 rounded-[12px] bg-[#e5e5dd] p-1">
+          {LANGS.map((item) => <label key={item} className="relative min-w-0">
+            <input type="radio" name={key} value={item} checked={current[key] === item} onChange={() => change(key, item)} className="peer sr-only" />
+            <span lang={item} className="flex min-h-11 cursor-pointer items-center justify-center rounded-[9px] px-1 text-center text-sm text-ink-soft peer-checked:bg-surface peer-checked:font-semibold peer-checked:text-neel peer-checked:shadow-[0_1px_2px_rgb(0_0_0/0.08)] peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-focus">
+              {LANG_LABELS[item]}
+            </span>
+          </label>)}
+        </div>
+      </fieldset>)}
       <fieldset className="divide-y divide-line border-y border-line" disabled={!!busy}>
         {toggles.map((key) => <label key={key} className="flex min-h-15 cursor-pointer items-center gap-4 py-3">
           <span className="grid flex-1">
             <span className="font-semibold">{labels[key].label}</span>
             {labels[key].help && <span className="text-sm text-muted">{labels[key].help}</span>}
           </span>
-          <input type="checkbox" className="size-6 shrink-0 accent-neel" checked={current[key]} onChange={(event) => change(key, event.target.checked)} />
+          <input type="checkbox" role="switch" checked={current[key]} onChange={(event) => change(key, event.target.checked)}
+            className="relative h-[31px] w-[51px] shrink-0 cursor-pointer appearance-none rounded-full bg-[#d5d9cf] transition-colors checked:bg-neel before:absolute before:left-[2px] before:top-[2px] before:size-[27px] before:rounded-full before:bg-white before:shadow-[0_1px_3px_rgb(0_0_0/0.2)] before:transition-transform before:content-[''] checked:before:translate-x-5" />
         </label>)}
       </fieldset>
       {!sync.online && <Notice tone="offline" title={t(lang, "errors.network")} />}
@@ -108,7 +113,7 @@ export default function SettingsPage() {
       {message === "error" && <Notice tone="danger" title={t(lang, "errors.generic")} />}
       <Button className="justify-self-start" type="submit" loading={busy === "save"} disabled={!sync.online || !!busy || !Object.keys(draft).length}>{t(lang, "common.save")}</Button>
     </form>
-    <section className="grid justify-items-start gap-2 rounded-md border border-line bg-surface p-4">
+    <section className="grid justify-items-start gap-2">
       {(sync.pending + sync.failed + sync.needsAttention > 0) && <p className="text-sm text-ink-soft">{copy(lang, "signOutHelp")}</p>}
       <Button type="button" variant="secondary" loading={busy === "logout"} disabled={!!busy || !sync.online} onClick={() => void signOut()} icon={<LogOut aria-hidden size={18} />}>{t(lang, "auth.signOut")}</Button>
     </section>

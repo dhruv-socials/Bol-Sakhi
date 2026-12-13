@@ -81,7 +81,7 @@ export function VoiceSession({
           <section aria-live="polite" className="flex items-start gap-3">
             <div className="flex-1">
               <p className="text-sm font-semibold text-neel">Sakhi</p>
-              <p className="text-2xl font-semibold leading-snug" style={{ fontStretch: "94%" }}>
+              <p className="text-2xl font-semibold leading-snug">
                 {question}
               </p>
             </div>

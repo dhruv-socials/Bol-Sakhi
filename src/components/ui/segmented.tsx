@@ -35,7 +35,7 @@ export function Segmented<V extends string>({ options, value, onChange, label, s
     refs.current[n]?.focus();
   }
   return (
-    <div role="radiogroup" aria-label={label} className={cn("inline-flex rounded-sm bg-surface-sunk p-1 border border-line", className)}>
+    <div role="radiogroup" aria-label={label} className={cn("inline-flex max-w-full rounded-[12px] bg-[#e5e5dd] p-[3px]", className)}>
       {options.map((o, i) => {
         const on = o.value === value;
         return (
@@ -51,9 +51,9 @@ export function Segmented<V extends string>({ options, value, onChange, label, s
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => onKey(e, i)}
             className={cn(
-              "flex-1 inline-flex items-center justify-center gap-1.5 rounded-[6px] px-3 font-semibold whitespace-nowrap transition-colors duration-[var(--duration-fast)]",
+              "flex-1 inline-flex items-center justify-center gap-1.5 rounded-[9px] px-3 font-medium whitespace-nowrap transition-[background-color,box-shadow,color] duration-[var(--duration-base)] ease-[var(--ease-out)]",
               size === "touch" ? "min-h-11 text-base" : "min-h-8 text-sm",
-              on ? "bg-surface text-neel shadow-[var(--shadow-raised)]" : "text-ink-soft hover:text-ink",
+              on ? "bg-surface text-ink font-semibold shadow-[0_1px_2px_rgb(0_0_0/0.06),0_3px_8px_rgb(0_0_0/0.08)]" : "text-ink-soft hover:text-ink",
             )}
           >
             {o.label}
@@ -77,15 +77,14 @@ export function Chip({ selected, count, className, children, ...props }: ChipPro
       type="button"
       aria-pressed={selected}
       className={cn(
-        "inline-flex items-center gap-1.5 h-10 my-1 px-3.5 rounded-full border-2 text-sm font-semibold whitespace-nowrap transition-colors duration-[var(--duration-fast)]",
-        "relative after:absolute after:-inset-y-1 after:inset-x-0 after:content-['']",
-        selected ? "bg-ink text-white border-ink" : "bg-surface text-ink-soft border-line hover:border-line-strong",
+        "inline-flex shrink-0 items-center gap-1.5 min-h-11 px-4 rounded-full border text-sm font-medium whitespace-nowrap transition-[background-color,color,transform] duration-[var(--duration-fast)] active:scale-[0.97]",
+        selected ? "border-[#9db2a2] bg-[#dfebdf] text-neel" : "border-line bg-surface text-ink-soft hover:text-ink",
         className,
       )}
       {...props}
     >
       {children}
-      {count !== undefined && <span className={cn("num", selected ? "text-haldi" : "text-muted")}>{count}</span>}
+      {count !== undefined && <span className="num text-muted">{count}</span>}
     </button>
   );
 }

@@ -6,7 +6,7 @@ export type SortDir = "asc" | "desc";
 
 export function Table({ className, caption, children }: { className?: string; caption?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className={cn("w-full overflow-x-auto rounded-md border border-line bg-surface", className)}>
+    <div className={cn("w-full overflow-x-auto card", className)}>
       <table className="w-full border-collapse text-sm">
         {caption && <caption className="sr-only">{caption}</caption>}
         {children}
@@ -16,7 +16,7 @@ export function Table({ className, caption, children }: { className?: string; ca
 }
 
 export function THead({ children }: { children: React.ReactNode }) {
-  return <thead className="bg-surface-sunk text-left text-xs text-ink-soft">{children}</thead>;
+  return <thead className="text-left text-xs text-muted [&_tr]:border-b [&_tr]:border-line">{children}</thead>;
 }
 
 export function TBody({ children }: { children: React.ReactNode }) {
@@ -38,7 +38,7 @@ export function TH({ sort, onSort, align = "left", className, children, ...props
     <th
       scope="col"
       aria-sort={sort === "asc" ? "ascending" : sort === "desc" ? "descending" : sortable ? "none" : undefined}
-      className={cn("px-3 py-2.5 font-semibold whitespace-nowrap", align === "right" && "text-right", className)}
+      className={cn("px-4 py-3 font-medium whitespace-nowrap", align === "right" && "text-right", className)}
       {...props}
     >
       {sortable ? (
@@ -62,9 +62,9 @@ export function TH({ sort, onSort, align = "left", className, children, ...props
 }
 
 export function TR({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
-  return <tr className={cn("hover:bg-surface-sunk/60", className)} {...props} />;
+  return <tr className={cn("transition-colors hover:bg-black/[0.02]", className)} {...props} />;
 }
 
 export function TD({ className, align = "left", ...props }: React.TdHTMLAttributes<HTMLTableCellElement> & { align?: "left" | "right" }) {
-  return <td className={cn("px-3 py-3 align-middle", align === "right" && "text-right", className)} {...props} />;
+  return <td className={cn("px-4 py-3.5 align-middle", align === "right" && "text-right", className)} {...props} />;
 }

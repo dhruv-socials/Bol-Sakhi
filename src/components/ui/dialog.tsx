@@ -49,19 +49,19 @@ export function Dialog({
     <RD.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       {trigger && <RD.Trigger asChild>{trigger}</RD.Trigger>}
       <RD.Portal>
-        <RD.Overlay className="fixed inset-0 z-40 bg-ink/45 data-[state=open]:animate-[fade-in_200ms_var(--ease-out)]" />
+        <RD.Overlay className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px] data-[state=open]:animate-[fade-in_220ms_var(--ease-out)]" />
         <RD.Content
           className={cn(
             "fixed z-50 bg-surface text-ink shadow-[var(--shadow-overlay)] flex flex-col max-h-[92dvh] focus:outline-none",
             // sheet geometry
             (sheet || auto) &&
-              "inset-x-0 bottom-0 rounded-t-lg pb-[env(safe-area-inset-bottom)] data-[state=open]:animate-[sheet-up_280ms_var(--ease-out)]",
+              "inset-x-0 bottom-0 rounded-t-[28px] pb-[env(safe-area-inset-bottom)] data-[state=open]:animate-[sheet-up_360ms_var(--ease-out)]",
             // dialog geometry
             !sheet &&
               cn(
-                auto && "md:inset-x-auto md:bottom-auto md:rounded-lg md:pb-0",
+                auto && "md:inset-x-auto md:bottom-auto md:rounded-[24px] md:pb-0",
                 "md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:data-[state=open]:animate-[fade-in_200ms_var(--ease-out)]",
-                presentation === "dialog" && "left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-lg w-[calc(100%-2rem)]",
+                presentation === "dialog" && "left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[24px] w-[calc(100%-2rem)]",
                 width === "sm" && "md:w-[26rem]",
                 width === "md" && "md:w-[34rem]",
                 width === "lg" && "md:w-[44rem]",
@@ -69,23 +69,23 @@ export function Dialog({
           )}
         >
           {(sheet || auto) && (
-            <div aria-hidden className={cn("mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-line", auto && "md:hidden")} />
+            <div aria-hidden className={cn("mx-auto mt-2 h-[5px] w-9 rounded-full bg-[#d1d1d6]", auto && "md:hidden")} />
           )}
           <header className="flex items-start gap-3 px-5 pt-4 pb-2 md:px-6 md:pt-6">
             <div className="flex-1 min-w-0">
-              <RD.Title className="text-xl font-semibold leading-tight">{title}</RD.Title>
+              <RD.Title className="text-xl font-bold leading-tight">{title}</RD.Title>
               {description && <RD.Description className="mt-1 text-sm text-muted">{description}</RD.Description>}
             </div>
             <RD.Close
               aria-label={closeLabel}
-              className="-mr-2 -mt-1 grid size-12 place-items-center rounded-full text-ink-soft hover:bg-neel-wash"
+              className="-mr-1 grid size-9 place-items-center rounded-full bg-[#ececf0] text-ink-soft transition-colors hover:bg-[#e2e2e7] [&>svg]:size-4"
             >
-              <X aria-hidden className="size-5" />
+              <X aria-hidden strokeWidth={2.5} />
             </RD.Close>
           </header>
           <div className="flex-1 overflow-y-auto px-5 pb-4 md:px-6">{children}</div>
           {footer && (
-            <footer className="flex flex-col-reverse gap-2 border-t border-line px-5 py-4 md:flex-row md:justify-end md:px-6">
+            <footer className="flex flex-col-reverse gap-2 px-5 pt-2 pb-5 md:flex-row md:justify-end md:px-6">
               {footer}
             </footer>
           )}

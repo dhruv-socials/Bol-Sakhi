@@ -1,0 +1,271 @@
+/**
+ * Bounded voice commands for moving around the app (spec §17 "Voice navigation").
+ *
+ * Deterministic and multilingual (English, Hindi, Tamil, Telugu and code-mixed
+ * romanised speech). Reuses the extractor's phrase matcher and the beneficiary
+ * name matcher. A command never saves anything: record-starting commands hand the
+ * transcript to the conversation flow, which keeps read-back and confirmation.
+ * Anything outside this grammar is `unknown`; there are no open-ended actions.
+ */
+import type { BeneficiaryCandidate, DraftKind, Lang, MatchResult } from "./types";
+import { extract } from "./extract";
+import { matchBeneficiary } from "./match";
+import { findPhrases, REPEAT_WORDS, type PhraseHit } from "./lexicon";
+import { tokenize, type Token } from "./script";
+
+export type NavTarget = "home" | "tasks" | "followups" | "beneficiaries" | "records" | "settings";
+
+export type Command =
+  | { kind: "go"; to: NavTarget }
+  | { kind: "open_beneficiary"; match: Exclude<MatchResult, { kind: "none" }> }
+  | { kind: "start"; draft: DraftKind; seed: string }
+  | { kind: "resume" }
+  | { kind: "briefing" }
+  | { kind: "who_to_visit" }
+  | { kind: "repeat" }
+  | { kind: "set_language"; lang: Lang }
+  | { kind: "quiet"; on: boolean }
+  | { kind: "help" }
+  | { kind: "unknown" };
+
+export interface CommandContext {
+  lang: Lang;
+  /** ISO yyyy-mm-dd, injected for determinism. */
+  today: string;
+  candidates: BeneficiaryCandidate[];
+}
+
+// ---------------------------------------------------------------------------
+// Vocabulary
+// ---------------------------------------------------------------------------
+
+const NAV: Record<Exclude<NavTarget, "tasks" | "followups">, string[]> = {
+  home: [
+    "go home", "home screen", "home page", "main screen", "main page", "start screen", "go back home", "back to home",
+    "home", "होम", "मुख्य पेज", "मुख्य स्क्रीन", "शुरुआत", "முகப்பு*", "ముఖ్య పేజీ", "హోమ్*",
+  ],
+  records: [
+    "records", "my records", "record history", "history", "old records", "past records", "saved records",
+    "purane record", "record dikhao", "records dikhao", "pichhle record",
+    "रिकॉर्ड्स", "पुराने रिकॉर्ड", "रिकॉर्ड दिखाओ", "पिछले रिकॉर्ड", "इतिहास",
+    "பதிவுகள்", "பழைய பதிவு*", "வரலாறு", "రికార్డులు", "పాత రికార్డు*", "చరిత్ర",
+  ],
+  beneficiaries: [
+    "beneficiaries", "beneficiary list", "my beneficiaries", "all beneficiaries", "children list", "list of children",
+    "labharthi", "bachchon ki list", "sab bachche",
+    "लाभार्थी", "लाभार्थियों", "बच्चों की सूची", "सभी बच्चे",
+    "பயனாளி*", "குழந்தைகள் பட்டியல்", "లబ్ధిదారు*", "పిల్లల జాబితా",
+  ],
+  settings: [
+    "settings", "setting", "preferences", "options",
+    "सेटिंग*", "सेटिंग्स", "அமைப்பு*", "செட்டிங்*", "సెట్టింగ్*", "అమరిక*",
+  ],
+};
+
+const TASK_WORDS = [
+  "tasks", "my tasks", "task list", "show tasks", "to do", "todo", "work list",
+  "kaam dikhao", "kaam ki list", "kaam batao", "mera kaam",
+  "काम दिखाओ", "काम की सूची", "मेरा काम", "कार्य",
+  "பணிகள்", "வேலைகள்", "வேலை பட்டியல்", "పనులు", "పని జాబితా",
+];
+
+const FOLLOWUP_WORDS = [
+  "follow up", "follow ups", "follow-up", "follow-ups", "followup", "followups", "pending follow",
+  "फॉलो अप", "फॉलोअप", "फ़ॉलो-अप", "ఫాలో అప్", "ఫాలోఅప్", "பாலோ அப்", "பின்தொடர்*",
+];
+
+const BRIEFING_WORDS = [
+  "what do i need to do today", "what should i do today", "what do i do today", "todays plan", "today's plan", "plan for today",
+  "briefing", "brief me", "daily briefing", "summary", "what's pending", "whats pending", "read my day",
+  "aaj kya karna hai", "kya karna hai", "aaj ka kaam", "aaj kya kaam hai", "aaj ka plan",
+  "आज क्या करना है", "क्या करना है", "आज का काम", "आज की जानकारी",
+  "இன்னைக்கு என்ன செய்ய*", "என்ன செய்யணும்", "இன்றைய வேலை",
+  "ఈరోజు ఏమి చేయాలి", "ఏం చేయాలి", "ఏమి చేయాలి", "ఈరోజు పని",
+];
+
+const WHO_TO_VISIT = [
+  "who do i need to visit", "who do i visit", "who should i visit", "who to visit", "whom to visit", "who is due",
+  "visits today", "today's visits", "todays visits", "visit list",
+  "kiske ghar jana hai", "kiske ghar", "kisko dekhna hai", "kis se milna hai", "kisse milna hai", "kaun kaun",
+  "किसके घर", "किसके घर जाना है", "किससे मिलना है", "कौन कौन", "किसको देखना है",
+  "யாரை பார்க்க*", "யார் வீட்டுக்கு*", "யாரை சந்திக்க*",
+  "ఎవరిని చూడాలి", "ఎవరి ఇంటికి*", "ఎవరిని కలవాలి",
+];
+
+const RESUME_WORDS = [
+  "resume", "continue", "carry on", "where was i", "unfinished", "unfinished record", "finish my record",
+  "jari rakho", "jaari rakho", "aage badho", "wahi se", "adhoora", "adhura",
+  "जारी रखो", "आगे बढ़ो", "वहीं से", "अधूरा", "अधूरा काम",
+  "தொடர்*", "தொடரு*", "பாதியில்*", "కొనసాగించు*", "కొనసాగు*", "అసంపూర్తి*",
+];
+
+const LANG_NAMES: Record<Lang, string[]> = {
+  en: ["english", "angrezi", "angreji", "अंग्रेज़ी", "अंग्रेजी", "इंग्लिश", "ஆங்கில*", "இங்கிலீஷ்*", "ఇంగ్లీష్*", "ఆంగ్ల*"],
+  hi: ["hindi", "हिंदी", "हिन्दी", "இந்தி*", "హిందీ*"],
+  ta: ["tamil", "तमिल", "தமிழ்*", "తమిళ*"],
+  te: ["telugu", "तेलुगु", "तेलगु", "தெலுங்கு*", "తెలుగు*"],
+};
+
+const LANG_CUES = [
+  "language", "speak in", "talk in", "switch to", "change to", "change language", "bhasha", "mein bolo", "me bolo", "mein baat",
+  "भाषा", "में बोलो", "में बात", "मे बोलो", "மொழி*", "பேசு*", "భాష*", "మాట్లాడు*",
+];
+
+const QUIET_ON = [
+  "quiet mode", "silent mode", "be quiet", "mute", "stop speaking", "don't speak", "dont speak", "no sound", "sound off",
+  "chup", "chup raho", "awaaz band", "awaz band", "bolna band",
+  "आवाज़ बंद", "आवाज बंद", "चुप", "चुप रहो", "बोलना बंद",
+  "சத்தம் வேண்டாம்", "அமைதி*", "பேசாதே", "నిశ్శబ్ద*", "మాట్లాడకు", "శబ్దం ఆపు",
+];
+
+const QUIET_OFF = [
+  "sound on", "unmute", "speak aloud", "talk to me", "read aloud", "turn on sound",
+  "awaaz chalu", "awaz chalu", "awaaz on", "bol ke batao",
+  "आवाज़ चालू", "आवाज चालू", "बोलकर बताओ",
+  "சத்தம் போடு", "சத்தமாக*", "శబ్దం ఆన్", "గట్టిగా చదువు",
+];
+
+const HELP_WORDS = [
+  "help", "what can you do", "what can i say", "how does this work", "madad", "madad karo", "kya kar sakti ho", "kya bol sakti",
+  "मदद", "सहायता", "क्या कर सकती", "क्या बोल सकती",
+  "உதவி*", "என்ன செய்ய முடியும்", "సహాయం*", "ఏమి చేయగలవు",
+];
+
+const OPEN_CUES = [
+  "open", "show", "show me", "details", "profile", "see", "find", "search",
+  "kholo", "dikhao", "batao", "jaankari", "dhundo",
+  "खोलो", "दिखाओ", "बताओ", "जानकारी", "ढूंढो", "का पेज",
+  "திற*", "காட்டு*", "விவரம்*", "தேடு*", "తెరువు*", "చూపించు*", "వివరాలు", "వెతుకు*",
+];
+
+/** Destructive verbs: voice never deletes or erases anything, so these are refused. */
+const DESTRUCTIVE = [
+  "delete", "remove", "erase", "wipe", "clear all", "reset", "mita", "mitao", "hatao", "delete karo",
+  "मिटाओ", "मिटा", "हटाओ", "डिलीट", "நீக்கு*", "அழி*", "తొలగించు*", "చెరిపి*",
+];
+
+/** Words that say "go and record a visit" rather than "show me". */
+const VISIT_CUES = [
+  "home visit", "house visit", "visit", "start visit", "visit start", "ke ghar", "ki ghar", "ghar gayi", "ghar gaya", "ghar jaana",
+  "घर", "के घर", "विज़िट", "विजिट", "வீட்டுக்கு", "வீடு*", "விசிட்*", "ఇంటికి", "ఇల్లు", "విజిట్*",
+];
+
+/** Glue words ignored when looking for a spoken name. */
+const NAME_NOISE = [
+  "please", "the", "of", "for", "to", "me", "my", "a", "and", "now", "ok", "okay", "sakhi", "ji", "ka", "ki", "ke", "ko", "se", "page",
+  "record", "record karo", "karo", "kar", "shuru", "start", "begin", "do", "let's", "lets", "please",
+  "का", "की", "के", "को", "से", "करो", "शुरू", "पेज", "जी", "सखी",
+  "ஐ", "பக்கம்", "தொடங்கு*", "ని", "పేజీ", "మొదలు*",
+];
+
+// ---------------------------------------------------------------------------
+// Parser
+// ---------------------------------------------------------------------------
+
+function covered(hits: PhraseHit[], into: Set<number>) {
+  for (const h of hits) for (let i = h.first; i <= h.last; i++) into.add(i);
+}
+
+function wordCount(toks: Token[]) {
+  return toks.filter((t) => t.kind !== "punct").length;
+}
+
+/** Finds a spoken beneficiary name among the words not used by the command itself. */
+function findName(toks: Token[], used: Set<number>, candidates: BeneficiaryCandidate[]): Exclude<MatchResult, { kind: "none" }> | null {
+  if (!candidates.length) return null;
+  const noise = new Set<number>();
+  covered(findPhrases(toks, NAME_NOISE), noise);
+  const free: Token[][] = [];
+  let run: Token[] = [];
+  toks.forEach((t, i) => {
+    const usable = t.kind === "word" && !used.has(i) && !noise.has(i);
+    if (usable) run.push(t);
+    else if (run.length) { free.push(run); run = []; }
+  });
+  if (run.length) free.push(run);
+  for (const size of [3, 2, 1]) {
+    let best: Exclude<MatchResult, { kind: "none" }> | null = null;
+    let bestScore = 0;
+    for (const words of free) {
+      for (let i = 0; i + size <= words.length; i++) {
+        const text = words.slice(i, i + size).map((t) => t.text).join(" ");
+        const result = matchBeneficiary(text, candidates);
+        if (result.kind === "none") continue;
+        const score = result.kind === "unique" ? result.score : 0.8;
+        if (score > bestScore) { best = result; bestScore = score; }
+      }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+
+/**
+ * Interprets one utterance as an app command. Pure and deterministic.
+ * Precedence: refusal of destructive requests, settings (language, quiet, help),
+ * questions (who to visit, briefing), repeat, navigation, opening a person,
+ * starting a record.
+ */
+export function parseCommand(transcript: string, ctx: CommandContext): Command {
+  const text = (transcript ?? "").trim();
+  const toks = tokenize(text);
+  const words = wordCount(toks);
+  if (!words) return { kind: "unknown" };
+  const has = (list: readonly string[]) => findPhrases(toks, list);
+  const used = new Set<number>();
+
+  // Language switch: a language name with a cue ("Tamil mein bolo"), or the name alone.
+  for (const lang of Object.keys(LANG_NAMES) as Lang[]) {
+    const name = has(LANG_NAMES[lang]);
+    if (name.length && (has(LANG_CUES).length || words <= 3)) return { kind: "set_language", lang };
+  }
+
+  if (has(DESTRUCTIVE).length) return { kind: "unknown" };
+  if (has(QUIET_OFF).length) return { kind: "quiet", on: false };
+  if (has(QUIET_ON).length) return { kind: "quiet", on: true };
+  if (has(HELP_WORDS).length && words <= 6) return { kind: "help" };
+  if (has(WHO_TO_VISIT).length) return { kind: "who_to_visit" };
+  if (has(BRIEFING_WORDS).length) return { kind: "briefing" };
+  if (words <= 5 && has(REPEAT_WORDS).length) return { kind: "repeat" };
+
+  // Everything below may carry record data; let the extractor see it first.
+  const extraction = extract(text, { lang: ctx.lang, today: ctx.today });
+  const dataFields = (["attendance", "hotMeals", "thrDistributed", "weightKg", "ageMonths", "category"] as const)
+    .filter((f) => extraction.fields[f]);
+  const carriesData = dataFields.length > 0 || extraction.observations.length > 0;
+
+  if (!carriesData) {
+    if (has(RESUME_WORDS).length && words <= 5) return { kind: "resume" };
+    if (has(FOLLOWUP_WORDS).length) return { kind: "go", to: "followups" };
+    const visitCue = has(VISIT_CUES);
+    for (const to of ["records", "beneficiaries", "settings"] as const) {
+      if (has(NAV[to]).length) return { kind: "go", to };
+    }
+    if (has(TASK_WORDS).length && words <= 5) return { kind: "go", to: "tasks" };
+    if (!visitCue.length && has(NAV.home).length && words <= 4) return { kind: "go", to: "home" };
+
+    // "Open Priya" / "Priya dikhao" / just "Priya" -> the person's page.
+    const open = has(OPEN_CUES);
+    covered(open, used);
+    covered(visitCue, used);
+    const name = findName(toks, used, ctx.candidates);
+    if (name && !visitCue.length && (open.length || words <= 3)) return { kind: "open_beneficiary", match: name };
+  }
+
+  if (extraction.intent === "daily_record" || extraction.intent === "home_visit" || extraction.intent === "register_beneficiary") {
+    return { kind: "start", draft: extraction.intent, seed: text };
+  }
+  if (extraction.intent === "resume") return { kind: "resume" };
+  if (extraction.intent === "show_tasks") return { kind: "go", to: "tasks" };
+  if (extraction.intent === "show_followups") return { kind: "go", to: "followups" };
+  if (extraction.intent === "briefing") return { kind: "briefing" };
+  return { kind: "unknown" };
+}
+
+/** Example phrases shown and spoken by "help", one per command family. */
+export const COMMAND_EXAMPLES: Record<Lang, string[]> = {
+  en: ["28 children came today", "Start a home visit for Priya", "Who do I need to visit?", "Show my tasks", "Open Meena", "Speak in Hindi"],
+  hi: ["आज 28 बच्चे आए", "प्रिया के घर का विज़िट", "आज किसके घर जाना है?", "काम दिखाओ", "मीना खोलो", "तमिल में बोलो"],
+  ta: ["இன்று 28 குழந்தைகள் வந்தார்கள்", "பிரியா வீட்டுக்கு விசிட்", "யாரை பார்க்கணும்?", "பணிகள்", "மீனா திற", "இந்தியில் பேசு"],
+  te: ["ఈరోజు 28 మంది పిల్లలు వచ్చారు", "ప్రియ ఇంటికి విజిట్", "ఎవరిని చూడాలి?", "పనులు", "మీనా తెరువు", "హిందీలో మాట్లాడు"],
+};

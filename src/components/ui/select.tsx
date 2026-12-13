@@ -50,8 +50,8 @@ export function Select({
         aria-describedby={aria["aria-describedby"]}
         aria-label={aria["aria-label"]}
         className={cn(
-          "w-full inline-flex items-center justify-between gap-2 bg-surface text-ink rounded-sm border-2 border-line-strong px-3.5 text-left",
-          "hover:border-ink-soft focus-visible:outline-none focus-visible:border-focus focus-visible:shadow-[0_0_0_3px_rgb(27_108_255/0.25)]",
+          "w-full min-w-0 inline-flex items-center justify-between gap-2 bg-surface text-ink rounded-[12px] border border-line-strong px-3.5 text-left transition-[border-color,box-shadow]",
+          "hover:border-[#aeaeb2] focus-visible:outline-none focus-visible:border-neel focus-visible:shadow-[0_0_0_4px_rgb(25_49_45/0.14)]",
           "aria-[invalid=true]:border-danger data-[placeholder]:text-muted disabled:bg-surface-sunk",
           size === "md" ? "h-10 text-sm" : "h-12 text-base",
           className,
@@ -59,14 +59,14 @@ export function Select({
       >
         <RS.Value placeholder={placeholder} />
         <RS.Icon>
-          <ChevronDown aria-hidden className="size-5 text-ink-soft" />
+          <ChevronDown aria-hidden className="size-4 text-muted" />
         </RS.Icon>
       </RS.Trigger>
       <RS.Portal>
         <RS.Content
           position="popper"
           sideOffset={6}
-          className="z-50 min-w-[var(--radix-select-trigger-width)] max-h-[min(60vh,var(--radix-select-content-available-height))] overflow-hidden rounded-md bg-surface shadow-[var(--shadow-overlay)] border border-line"
+          className="z-50 min-w-[var(--radix-select-trigger-width)] max-h-[min(60vh,var(--radix-select-content-available-height))] overflow-hidden rounded-[14px] glass shadow-[var(--shadow-overlay)] data-[state=open]:animate-[fade-up_200ms_var(--ease-out)]"
         >
           <RS.Viewport className="p-1.5">
             {options.map((o) => (

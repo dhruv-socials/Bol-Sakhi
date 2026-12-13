@@ -88,7 +88,7 @@ export function WorkerHome({
               {identity.centreName}
               {identity.centreCode && ` (${identity.centreCode})`}
             </p>
-            <h1 className="text-2xl font-bold leading-tight" style={{ fontStretch: "92%" }}>
+            <h1 className="text-2xl font-bold leading-tight">
               {t(lang, "home.greeting", { name: firstName })}
             </h1>
             <p className="text-sm text-ink-soft">{fmtDate(lang, today, { weekday: "long", day: "numeric", month: "long" })}</p>

@@ -27,7 +27,7 @@ export function Field({ label, hint, error, required, id, className, children }:
   const describedBy = [errId, hintId].filter(Boolean).join(" ") || undefined;
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={controlId} className="text-sm font-semibold text-ink flex gap-2 items-baseline">
+      <label htmlFor={controlId} className="text-sm font-medium text-ink-soft flex gap-2 items-baseline">
         {label}
         {required && <span className="text-xs font-normal text-muted">Required</span>}
       </label>
@@ -47,11 +47,11 @@ export function Field({ label, hint, error, required, id, className, children }:
   );
 }
 
-const controlBase =
-  "w-full bg-surface text-ink rounded-sm border-2 border-line-strong px-3.5 " +
-  "placeholder:text-muted/80 transition-colors duration-[var(--duration-fast)] " +
-  "hover:border-ink-soft focus-visible:outline-none focus-visible:border-focus focus-visible:shadow-[0_0_0_3px_rgb(27_108_255/0.25)] " +
-  "aria-[invalid=true]:border-danger disabled:bg-surface-sunk disabled:text-muted";
+export const controlBase =
+  "w-full min-w-0 bg-surface text-ink rounded-[12px] border border-line-strong px-3.5 " +
+  "placeholder:text-muted/80 transition-[border-color,box-shadow] duration-[var(--duration-fast)] " +
+  "hover:border-[#aeaeb2] focus-visible:outline-none focus-visible:border-neel focus-visible:shadow-[0_0_0_4px_rgb(25_49_45/0.14)] " +
+  "aria-[invalid=true]:border-danger aria-[invalid=true]:shadow-[0_0_0_4px_rgb(196_43_31/0.12)] disabled:bg-surface-sunk disabled:text-muted";
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   /** "touch" = 48px (worker), "md" = 40px (supervisor). */
@@ -83,5 +83,5 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(fun
   { className, rows = 3, ...props },
   ref,
 ) {
-  return <textarea ref={ref} rows={rows} className={cn(controlBase, "py-3 text-base", className)} {...props} />;
+  return <textarea ref={ref} rows={rows} className={cn(controlBase, "py-3 text-base resize-none", className)} {...props} />;
 });

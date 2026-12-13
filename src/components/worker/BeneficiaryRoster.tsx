@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Portrait } from "@/components/brand/Portrait";
 import { Baby, ChevronRight, HeartHandshake, Search, UserPlus, UserRound, Users, Flag } from "lucide-react";
 import type { BeneficiaryCategory, Lang } from "@/lib/domain/types";
 import { t } from "@/lib/i18n";
@@ -68,7 +69,7 @@ export function BeneficiaryRoster({
           onChange={(e) => onQueryChange(e.target.value)}
           placeholder={t(lang, "beneficiaries.searchPlaceholder")}
           aria-label={t(lang, "beneficiaries.searchPlaceholder")}
-          className="h-12 w-full rounded-full border-2 border-line-strong bg-surface pl-11 pr-4 text-base placeholder:text-muted focus-visible:border-focus focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgb(27_108_255/0.25)]"
+          className="h-12 w-full rounded-[12px] border border-line-strong bg-surface pl-11 pr-4 text-base placeholder:text-muted focus-visible:border-neel focus-visible:outline-none"
         />
       </div>
       <div role="group" aria-label={t(lang, "beneficiaries.categoryLabel")} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
@@ -79,7 +80,7 @@ export function BeneficiaryRoster({
         ))}
       </div>
 
-      <div className="overflow-hidden rounded-md bg-surface shadow-[var(--shadow-raised)]">
+      <div className="overflow-hidden rounded-[18px] border border-line bg-surface">
         {status === "loading" ? (
           <div className="flex flex-col gap-4 p-4">
             {[0, 1, 2, 3].map((i) => (
@@ -103,17 +104,14 @@ export function BeneficiaryRoster({
         ) : (
           <ul className="divide-y divide-line">
             {shown.map((b) => {
-              const Icon = categoryIcon[b.category];
               return (
                 <li key={b.id}>
                   <button type="button" onClick={() => onOpen?.(b.id)} className="group flex w-full min-h-16 items-center gap-3 px-4 py-3 text-left hover:bg-surface-sunk">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-neel-wash text-neel">
-                      <Icon aria-hidden className="size-5" />
-                    </span>
+                    <Portrait category={b.category} name={b.name} size={43} />
                     <span className="flex flex-1 min-w-0 flex-col">
                       <span className="font-semibold leading-snug">{b.name}</span>
                       <span className="text-sm text-ink-soft truncate">
-                        {b.category === "child" && b.ageMonths !== undefined ? fmtAge(b.ageMonths) : t(lang, categoryKey[b.category])}
+                        {b.category === "child" && b.ageMonths !== undefined ? fmtAge(b.ageMonths, lang) : t(lang, categoryKey[b.category])}
                         {b.guardianName && `, ${b.guardianName}`}
                       </span>
                       <span className="text-xs text-muted">

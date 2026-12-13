@@ -8,6 +8,13 @@ import { cn } from "@/components/ui/cn";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
 
+/** Hand-drawn objects for the daily-record counts (register, meal bowl, ration packet). */
+const OBJECT_ART: Record<string, string> = {
+  attendance: "/art/obj-attendance.webp",
+  hotMeals: "/art/obj-meal.webp",
+  thrDistributed: "/art/obj-ration.webp",
+};
+
 export interface ReadbackItem {
   key: string;
   label: string;
@@ -83,7 +90,11 @@ export function ConfirmationCard({ lang, title, items, notes, state = "idle", er
               onClick={() => onChange(it.key)}
               className="group flex w-full min-h-16 items-center gap-3 px-4 py-2 text-left enabled:hover:bg-surface-sunk"
             >
-              <dt className="flex-1 text-base text-ink-soft">{it.label}</dt>
+              {OBJECT_ART[it.key] && (
+                // eslint-disable-next-line @next/next/no-img-element -- tiny local illustration
+                <img src={OBJECT_ART[it.key]} alt="" aria-hidden width={48} height={36} className="h-9 w-12 shrink-0 object-contain" />
+              )}
+              <dt className="flex-1 text-base font-semibold text-ink">{it.label}</dt>
               <dd className="flex items-baseline gap-1">
                 {it.kind === "text" ? (
                   <span className="text-xl font-semibold">{it.value}</span>
@@ -92,7 +103,7 @@ export function ConfirmationCard({ lang, title, items, notes, state = "idle", er
                 )}
                 {it.unit && <span className="text-base text-ink-soft">{it.unit}</span>}
               </dd>
-              {!done && <Pencil aria-hidden className="size-4 text-muted group-hover:text-neel" />}
+              {!done && <Pencil aria-hidden className="size-4 text-[#704c7e]" />}
             </button>
           </div>
         ))}

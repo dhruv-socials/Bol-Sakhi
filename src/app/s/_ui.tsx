@@ -6,9 +6,9 @@ import { Button, EmptyState, ErrorState, Notice, Skeleton } from "@/components/u
 import { ApiError } from "@/lib/client/api";
 import type { Centre } from "./_lib";
 
-export const panel = "min-w-0 rounded-lg border border-line bg-surface p-4 sm:p-5";
+export const panel = "min-w-0 rounded-[18px] border border-line bg-surface p-4 sm:p-5";
 export const filters = "flex flex-wrap items-end gap-3";
-export const selectClass = "min-h-11 w-full rounded-sm border-2 border-line-strong bg-surface px-3 text-ink focus-visible:border-focus";
+export const selectClass = "min-h-11 w-full rounded-[12px] border border-line-strong bg-surface px-3 text-ink focus-visible:border-neel";
 
 export function SelectField({ label, children, ...props }: ComponentProps<"select"> & { label: string }) {
   const id = useId();

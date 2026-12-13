@@ -9,8 +9,20 @@ import { api, ApiError } from "@/lib/client/api";
 import { authClient } from "@/lib/auth-client";
 import type { Actor } from "@/server/auth/guard";
 
+/** Public demo accounts (synthetic seed data only). */
+const DEMO_PASSWORD = "sakhi-demo-2026";
+const DEMO = [
+  { label: "हिंदी", lang: "hi", email: "sunita@demo.bolsakhi.in" },
+  { label: "தமிழ்", lang: "ta", email: "kavitha@demo.bolsakhi.in" },
+  { label: "తెలుగు", lang: "te", email: "lakshmi@demo.bolsakhi.in" },
+  { label: "English", lang: "en", email: "asha@demo.bolsakhi.in" },
+  { label: "Supervisor", lang: "en", email: "meena@demo.bolsakhi.in" },
+];
+
 export default function LoginPage() {
   const [busy, setBusy] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
@@ -47,29 +59,43 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="grid min-h-dvh content-center justify-items-center bg-page px-4 py-10">
-      <div className="w-full max-w-md overflow-hidden rounded-lg border border-line bg-surface shadow-[var(--shadow-raised)]">
-        <header className="flex items-center gap-4 border-b border-neel/15 bg-neel-wash p-6 sm:p-8">
-          <LogoMark size={48} />
-          <div>
-            <p className="text-sm font-semibold text-neel">Bol Sakhi</p>
-            <h1 className="text-2xl font-bold leading-tight">Sign in</h1>
-          </div>
+    <main className="min-h-dvh bg-[#e5e8df]">
+      <div className="mx-auto grid min-h-dvh w-full max-w-[430px] content-start gap-5 bg-page px-[19px] pt-10 pb-10 min-[431px]:border-x min-[431px]:border-line">
+        {/* eslint-disable-next-line @next/next/no-img-element -- local art, compressed */}
+        <img src="/art/entry.webp" alt="" aria-hidden width={800} height={533} className="aspect-[3/2] w-full rounded-[16px] border border-line object-cover" />
+        <header>
+          <p className="flex items-center gap-2 text-sm font-semibold text-neel"><LogoMark size={22} />Bol Sakhi</p>
+          <h1 className="mt-1 text-[28px] font-semibold leading-tight tracking-[-0.02em]">Sign in</h1>
         </header>
-        <form onSubmit={signIn} className="grid gap-5 p-6 sm:p-8">
+        <form onSubmit={signIn} className="grid gap-4">
           {error && <Notice tone="danger" title={error} />}
-          <label className="grid gap-1.5 font-semibold">
+          <label className="grid gap-1.5 text-[15px] font-semibold">
             Email
-            <input name="email" type="email" autoComplete="username" required className="min-h-12 rounded-sm border border-line-strong px-3 font-normal" />
+            <input name="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)}
+              className="min-h-12 rounded-[12px] border border-line-strong bg-surface px-3 text-base font-normal outline-none focus:border-neel" />
           </label>
-          <label className="grid gap-1.5 font-semibold">
+          <label className="grid gap-1.5 text-[15px] font-semibold">
             Password
-            <input name="password" type="password" autoComplete="current-password" required className="min-h-12 rounded-sm border border-line-strong px-3 font-normal" />
+            <input name="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)}
+              className="min-h-12 rounded-[12px] border border-line-strong bg-surface px-3 text-base font-normal outline-none focus:border-neel" />
           </label>
           <Button type="submit" disabled={busy} icon={<LogIn aria-hidden className="size-5" />} block>
             {busy ? "Signing in…" : "Sign in"}
           </Button>
         </form>
+        <section aria-labelledby="demo-accounts">
+          <h2 id="demo-accounts" className="text-[15px] font-semibold">Demo account</h2>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {DEMO.map((d) => (
+              <button key={d.email} type="button" lang={d.lang} aria-pressed={email === d.email}
+                onClick={() => { setEmail(d.email); setPassword(DEMO_PASSWORD); }}
+                className="min-h-11 rounded-[10px] border border-line px-3.5 text-sm text-ink aria-pressed:border-[#9db2a2] aria-pressed:bg-[#dce9dc] aria-pressed:font-semibold aria-pressed:text-neel">
+                {d.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-3 text-[13px] text-muted">Synthetic demo data. Names and records are not real people.</p>
+        </section>
       </div>
     </main>
   );

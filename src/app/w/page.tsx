@@ -1,50 +1,84 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowRight, CheckCircle2, ClipboardCheck, House, MessageSquareQuote, UserPlus, Volume2, VolumeX } from "lucide-react";
-import { SakhiVoice } from "@/components/voice/SakhiVoice";
-import { TaskList } from "@/components/worker/TaskList";
+import { ChevronDown, ChevronRight, FileText, MapPin, MessageSquareQuote, Pause, Play, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
-import { fmtDate } from "@/components/labels";
+import { AnimatedNumber } from "@/components/ui/number";
+import { cn } from "@/components/ui/cn";
+import { fmtAge, fmtDate, obsLabel, taskTypeKey } from "@/components/labels";
 import { useWorker } from "@/lib/client/worker-data";
 import { useSpeaker } from "@/hooks/voice/useSpeaker";
 import { submit } from "@/lib/offline/sync";
+import { briefing, type Lang } from "@/lib/domain";
 import { t } from "@/lib/i18n";
-import { offlineDetailHref, openWorkerDetail } from "./_offline-route";
+import { offlineDetailHref } from "./_offline-route";
 import { copy } from "./_copy";
-import { recordHref, talkHref, taskHref, taskOpen, toTaskView } from "./_data";
+import { dueVisitNames, isObservationCode, recordHref, talkHref, taskHref, taskOpen, type WorkerData } from "./_data";
 import { isWaiting, useWorkerQueue } from "./_queue";
+
+function briefingFor(data: WorkerData, lang: Lang, recordDone: boolean) {
+  return briefing(lang, {
+    visitsDue: data.summary.visitsDue,
+    followUps: data.summary.followUps,
+    dailyPending: !recordDone,
+    overdue: data.summary.overdue,
+    names: dueVisitNames(data, 3),
+  });
+}
 
 export default function WorkerHomePage() {
   const { data, status, sync, refresh } = useWorker();
-  const router = useRouter();
   const queue = useWorkerQueue(data?.me.id);
   const { speaking, lastResult, speak, interrupt } = useSpeaker();
   const [seen, setSeen] = useState<string>();
   const [feedbackError, setFeedbackError] = useState(false);
+  const [open, setOpen] = useState(false);
+  const autoPlayed = useRef(false);
 
-  if (!data) return null;
-  const { me, centre, prefs, summary, feedback } = data;
+  const recordQueued = !!data && !!queue?.rows.some((row) => isWaiting(row) && row.op.type === "daily_record.create" && row.op.payload.date === data.summary.today);
+  const recordDone = !!data && (data.summary.dailyRecordDone || recordQueued);
+  const briefingLang: Lang | undefined = data ? data.prefs?.responseLang ?? data.me.lang : undefined;
+  const briefingText = data && briefingLang ? briefingFor(data, briefingLang, recordDone) : "";
+  const quiet = data?.prefs?.quietMode ?? false;
+
+  // The spoken briefing plays by itself once a day (spec §17), never in quiet mode.
+  // Marked as heard only if it was actually spoken, so a blocked autoplay retries next visit.
+  useEffect(() => {
+    if (!data || !briefingLang || quiet || autoPlayed.current || !briefingText) return;
+    const key = `bolsakhi:briefing:${data.me.id}:${data.summary.today}`;
+    try { if (localStorage.getItem(key)) return; } catch { return; }
+    autoPlayed.current = true;
+    const timer = setTimeout(() => {
+      void speak(briefingText, briefingLang).then((result) => {
+        if (result.spoken) try { localStorage.setItem(key, "1"); } catch { /* private mode */ }
+      });
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [data, briefingLang, briefingText, quiet, speak]);
+
+  if (!data || !briefingLang) return null;
+  const { me, centre, summary, feedback } = data;
   const lang = me.lang;
-  const recordQueued = queue?.rows.some((row) => isWaiting(row) && row.op.type === "daily_record.create" && row.op.payload.date === summary.today);
-  const recordDone = summary.dailyRecordDone || recordQueued;
-  const dailyLabel = recordDone ? "home.dailyRecordDone" : "home.dailyRecordPending";
-  const topTasks = data.tasks.filter(taskOpen);
   const latest = feedback.find((review) => !!review.feedback);
   const queuedSeen = latest && queue?.rows.some((row) => row.status !== "needs_attention" && row.op.type === "feedback.seen" && row.op.payload.reviewIds.includes(latest.id));
   const todayRecord = data.dailyRecords.find((record) => record.recordDate === summary.today);
   const todayHref = todayRecord ? recordHref("daily_record", todayRecord.id) : null;
   const dailyHref = todayHref ? (sync.online ? todayHref : offlineDetailHref(todayHref)) : recordDone ? "/w/records" : talkHref("daily");
-  const briefingLang = prefs?.responseLang ?? lang;
 
-  const briefingText = [
-    t(briefingLang, "home.visitsDueCount", { count: summary.visitsDue }),
-    t(briefingLang, "home.followUps") + " " + summary.followUps,
-    recordQueued && !summary.dailyRecordDone ? t(briefingLang, "records.savedOffline") : t(briefingLang, dailyLabel),
-  ].join(". ") + ".";
+  // The most urgent visit gets the first, largest space.
+  const next = data.tasks
+    .filter((task) => taskOpen(task) && task.type !== "daily_record" && task.beneficiaryId)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
+  const person = next && data.beneficiaries.find((b) => b.id === next.beneficiaryId);
+  const nextOverdue = next && next.dueDate < summary.today;
+  const nextHref = next ? (sync.online ? taskHref(next.id) : offlineDetailHref(taskHref(next.id))) : null;
+  const latestObs = person && data.visits.find((v) => v.beneficiaryId === person.id)?.observations.find((o) => !o.negated);
+  const nextDetail = next && [
+    latestObs && isObservationCode(latestObs.code) ? `${obsLabel(lang, latestObs.code)} · ${t(lang, taskTypeKey[next.type])}` : t(lang, taskTypeKey[next.type]),
+    person?.category === "child" ? fmtAge(person.ageMonths, lang) : undefined,
+  ].filter(Boolean).join(" · ");
 
   async function acknowledge(id: string) {
     setFeedbackError(false);
@@ -61,65 +95,119 @@ export default function WorkerHomePage() {
     }
   }
 
+  const start = [
+    { key: "daily", label: t(lang, "records.dailyRecord"), sub: copy(lang, "dailySub"), href: talkHref("daily"), Icon: FileText },
+    { key: "visit", label: copy(lang, "homeVisit"), sub: copy(lang, "visitSub"), href: talkHref("visit"), Icon: MapPin },
+    { key: "register", label: t(lang, "beneficiaries.register"), sub: copy(lang, "registerSub"), href: talkHref("registration"), Icon: Plus },
+  ];
+
   return <>
-    <header className="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <p className="font-semibold text-neel">{centre ? `${centre.name} (${centre.code})` : copy(lang, "centreMissing")}</p>
-        <h1 className="mt-1 text-3xl font-bold leading-tight">{t(lang, "home.greeting", { name: me.name })}</h1>
-        <p className="mt-1 text-ink-soft">{fmtDate(lang, summary.today, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
-      </div>
+    <header className="-mt-6">
+      <p className="text-[13px] text-muted">{fmtDate(lang, summary.today, { weekday: "long", day: "numeric", month: "long" })}</p>
+      <h1 className="mt-1 text-[34px] font-semibold leading-[1.2] tracking-[-0.03em] break-words [:lang(ta)_&]:text-[29px]">{t(lang, "home.greeting", { name: me.name })}</h1>
+      <p className="mt-1 text-[13px] text-muted">{centre ? `${centre.name} (${centre.code})` : copy(lang, "centreMissing")}</p>
     </header>
 
-    <div className="grid gap-5 md:grid-cols-[1.2fr_1fr]">
-      <section aria-labelledby="briefing" className="overflow-hidden rounded-md border border-line bg-surface">
-        <div className="border-b border-neel/15 bg-neel-wash p-4 sm:p-5">
-          <h2 id="briefing" className="text-xl font-bold leading-tight">{copy(lang, "briefing")}</h2>
-          <p lang={briefingLang} className="mt-2 text-ink-soft">{briefingText}</p>
-          {!prefs?.quietMode && <Button type="button" className="mt-3" variant="secondary" icon={speaking ? <VolumeX aria-hidden size={20} /> : <Volume2 aria-hidden size={20} />} onClick={() => speaking ? interrupt() : void speak(briefingText, briefingLang)}>
-            {copy(lang, speaking ? "stop" : "listen")}
-          </Button>}
-          {lastResult && !lastResult.spoken && !speaking && !prefs?.quietMode && <p className="mt-2 text-sm text-ink-soft" role="status">{copy(lang, "speakerError")}</p>}
+    {!centre && <Notice tone="warning" title={copy(lang, "centreMissing")} />}
+
+    {next && person && nextHref && (
+      <Link href={nextHref} className="group block overflow-hidden rounded-[18px] bg-neel text-page">
+        {/* eslint-disable-next-line @next/next/no-img-element -- local art, sized and compressed */}
+        <img src="/art/visit.webp" alt="" aria-hidden width={1000} height={407} className="block aspect-[1000/407] w-full object-cover" />
+        <div className="grid grid-cols-[1fr_auto] items-end gap-x-3 px-4 pt-3 pb-4">
+          <div className="flex items-center justify-between gap-3 text-[13px]">
+            <span className="text-[#cbddd1]">{copy(lang, "nextVisit")}</span>
+            {nextOverdue && <span className="font-semibold text-[#ffdbb2]">{t(lang, "tasks.overdue")}</span>}
+          </div>
+          <span />
+          <div className="min-w-0">
+            <p className="text-[24px] font-semibold leading-tight tracking-[-0.02em] break-words">{person.name}</p>
+            {nextDetail && <p className="mt-0.5 text-sm leading-snug text-[#e4ece6]">{nextDetail}</p>}
+          </div>
+          <span className="grid size-[30px] place-items-center rounded-full bg-[#dce9dc] text-neel transition-transform group-active:scale-90">
+            <ChevronRight aria-hidden className="size-5" />
+          </span>
         </div>
-        <ul className="divide-y divide-line">
-          {[
-            { label: t(lang, "home.visitsDue"), value: summary.visitsDue, href: sync.online ? "/w/tasks?filter=visits" : "/w/tasks#visits" },
-            { label: t(lang, "home.followUps"), value: summary.followUps, href: sync.online ? "/w/tasks?filter=followups" : "/w/tasks#followups" },
-            { label: recordQueued && !summary.dailyRecordDone ? t(lang, "sync.queued") : t(lang, dailyLabel), value: null, href: dailyHref },
-          ].map(({ label, value, href }) => <li key={href}>
-            <Link href={href} className="flex min-h-15 items-center gap-3 px-4 py-2 font-semibold hover:bg-surface-sunk">
-              <span className="flex w-10 justify-center text-neel">{value ?? (recordDone ? <CheckCircle2 aria-hidden size={22} /> : <ClipboardCheck aria-hidden size={22} />)}</span>
-              <span className="flex-1">{label}</span><ArrowRight aria-hidden size={18} className="text-muted" />
-            </Link>
-          </li>)}
+      </Link>
+    )}
+
+    <section aria-label={t(lang, "home.title")}>
+      <div className="grid grid-cols-3 border-b border-line pb-3">
+        <Link href={sync.online ? "/w/tasks?filter=visits" : "/w/tasks#visits"} className="min-w-0 py-1 pr-2">
+          <AnimatedNumber value={summary.visitsDue} className="block text-[24px] leading-tight" />
+          <span className="block text-[13px] leading-snug text-ink-soft [overflow-wrap:anywhere]">{t(lang, "home.visitsDue")}</span>
+        </Link>
+        <Link href={sync.online ? "/w/tasks?filter=followups" : "/w/tasks#followups"} className="min-w-0 py-1 pr-2">
+          <AnimatedNumber value={summary.followUps} className="block text-[24px] leading-tight" />
+          <span className="block text-[13px] leading-snug text-ink-soft [overflow-wrap:anywhere]">{t(lang, "home.followUps")}</span>
+        </Link>
+        <Link href={dailyHref} className="min-w-0 py-1">
+          <FileText aria-hidden className="mt-1 mb-1.5 size-5 text-ink" />
+          <span className="block text-[13px] leading-snug text-ink-soft [overflow-wrap:anywhere]">{t(lang, "records.dailyRecord")}</span>
+          <span className={cn("block text-[12px] font-semibold", recordDone ? "text-success" : "text-warning")}>
+            {recordQueued && !summary.dailyRecordDone ? t(lang, "sync.queued") : copy(lang, recordDone ? "done" : "notDone")}
+          </span>
+        </Link>
+      </div>
+
+      <div className="border-b border-line">
+        <div className="flex min-h-12 items-center justify-between gap-3">
+          <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="briefing-text"
+            className="flex min-h-12 min-w-0 items-center gap-1.5 text-[15px] font-semibold">
+            {copy(lang, "briefing")}<ChevronDown aria-hidden className={cn("size-4 transition-transform", open && "rotate-180")} />
+          </button>
+          {!quiet && (
+            <button type="button" onClick={() => speaking ? interrupt() : void speak(briefingText, briefingLang)}
+              aria-label={copy(lang, speaking ? "stop" : "listen")} aria-pressed={speaking}
+              className="inline-flex min-h-11 items-center gap-1.5 px-1 text-[15px] text-ink">
+              {speaking ? <Pause aria-hidden className="size-4 fill-current" /> : <Play aria-hidden className="size-4" />}
+              {copy(lang, speaking ? "stop" : "hear")}
+            </button>
+          )}
+        </div>
+        {open && <p id="briefing-text" lang={briefingLang} className="pb-3 text-[17px] leading-relaxed">{briefingText}</p>}
+        {lastResult && !lastResult.spoken && !speaking && !quiet && <p className="pb-3 text-sm text-muted" role="status">{copy(lang, "speakerError")}</p>}
+      </div>
+    </section>
+
+    {centre && (
+      <section aria-labelledby="start-work">
+        <h2 id="start-work" className="mb-1 text-[22px] font-semibold tracking-[-0.02em]">{copy(lang, "startWork")}</h2>
+        <ul className="divide-y divide-line border-b border-line">
+          {start.map(({ key, label, sub, href, Icon }) => (
+            <li key={key}>
+              <Link href={href} className="flex min-h-16 items-center gap-4 py-2.5 active:bg-surface-sunk">
+                <Icon aria-hidden className="size-5 shrink-0 text-ink" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[17px] font-semibold leading-snug break-words">{label}</span>
+                  <span className="block text-[13px] leading-snug text-muted break-words">{sub}</span>
+                </span>
+                <ChevronRight aria-hidden className="size-5 shrink-0 text-[#586a5d]" />
+              </Link>
+            </li>
+          ))}
         </ul>
       </section>
+    )}
 
-      <section className="grid content-center gap-3 rounded-md border border-line bg-surface p-4" aria-label={t(lang, "records.dailyRecord")}>
-        {centre ? <>
-          <SakhiVoice lang={lang} state={sync.online ? "idle" : "offline"} mode="hands_free" onPress={() => { interrupt(); if (sync.online) router.push(talkHref("daily")); else window.location.assign(talkHref("daily")); }}
-          />
-          <div className="flex flex-wrap justify-center gap-2">
-            <Button asChild variant="secondary"><Link href={talkHref("visit")}><House aria-hidden size={18} />{copy(lang, "homeVisit")}</Link></Button>
-            <Button asChild variant="ghost"><Link href={talkHref("registration")}><UserPlus aria-hidden size={18} />{t(lang, "beneficiaries.register")}</Link></Button>
+    {latest && (
+      <section aria-label={t(lang, "supervisor.feedback")} className="card p-4">
+        <div className="flex items-start gap-3">
+          <MessageSquareQuote aria-hidden className="mt-0.5 size-5 shrink-0 text-neel" />
+          <div className="min-w-0 flex-1">
+            <h2 className="font-semibold">{t(lang, "supervisor.feedback")}</h2>
+            <p className="text-[13px] text-muted">{latest.supervisorName} · {fmtDate(lang, String(latest.createdAt))}</p>
+            <p className="mt-2 break-words">{latest.feedback}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button asChild variant="secondary" size="sm"><Link href={sync.online ? recordHref(latest.recordType, latest.recordId) : offlineDetailHref(recordHref(latest.recordType, latest.recordId))}>{t(lang, "records.title")}</Link></Button>
+              {!latest.seenByWorkerAt && !queuedSeen && seen !== latest.id && <Button type="button" variant="plain" size="sm" onClick={() => void acknowledge(latest.id)}>{copy(lang, "feedbackSeen")}</Button>}
+            </div>
+            {feedbackError && <p className="mt-2 text-sm text-danger" role="alert">{t(lang, "errors.generic")}</p>}
           </div>
-        </> : <Notice tone="warning" title={copy(lang, "centreMissing")} />}
+        </div>
       </section>
-    </div>
+    )}
 
-    {latest && <section aria-label={t(lang, "supervisor.feedback")} className="rounded-md border border-neel/20 bg-neel-wash/60 p-4">
-      <h2 className="flex items-center gap-2 font-bold"><MessageSquareQuote aria-hidden size={20} className="text-neel" />{t(lang, "supervisor.feedback")}</h2>
-      <p className="mt-1 text-sm text-muted">{latest.supervisorName}, {fmtDate(lang, String(latest.createdAt))}</p>
-      <p className="mt-1 break-words">{latest.feedback}</p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <Button asChild variant="ghost" size="md"><Link href={sync.online ? recordHref(latest.recordType, latest.recordId) : offlineDetailHref(recordHref(latest.recordType, latest.recordId))}>{t(lang, "records.title")}</Link></Button>
-        {!latest.seenByWorkerAt && !queuedSeen && seen !== latest.id && <Button type="button" variant="secondary" size="md" onClick={() => void acknowledge(latest.id)}>{copy(lang, "feedbackSeen")}</Button>}
-      </div>
-      {feedbackError && <p className="text-danger" role="alert">{t(lang, "errors.generic")}</p>}
-    </section>}
-
-    <TaskList tasks={topTasks.slice(0, 3).map((task) => toTaskView(task, data))} lang={lang} today={summary.today} heading={t(lang, "tasks.title")}
-      onOpen={(id) => openWorkerDetail(sync.online, taskHref(id), router.push)} />
-    {topTasks.length > 3 && <Button asChild variant="ghost" className="justify-self-start"><Link href="/w/tasks">{t(lang, "home.viewAll")}</Link></Button>}
     {status === "offline-cache" && sync.online && <Button type="button" variant="secondary" className="justify-self-start" onClick={() => void refresh()}>{t(lang, "common.retry")}</Button>}
   </>;
 }

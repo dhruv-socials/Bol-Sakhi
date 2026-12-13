@@ -73,8 +73,8 @@ export function SupervisorShell({
     const cls =
       variant === "side"
         ? cn(
-            "flex h-11 w-full items-center gap-3 rounded-sm px-3 text-sm font-semibold transition-colors",
-            active ? "bg-white/12 text-white" : "text-white/72 hover:bg-white/8 hover:text-white",
+            "flex h-11 w-full items-center gap-3 rounded-[10px] px-3 text-[15px] font-medium transition-colors",
+            active ? "bg-[#dce8d9] text-neel" : "text-[#faf7f0]/85 hover:bg-white/8 hover:text-white",
           )
         : cn(
             "relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[0.7rem] font-semibold leading-tight",
@@ -83,16 +83,16 @@ export function SupervisorShell({
     const content = (
       <>
         {variant === "side" && (
-          <span aria-hidden className={cn("h-5 w-1 -ml-3 mr-0 rounded-r-full", active ? "bg-haldi" : "bg-transparent")} />
+          <span aria-hidden className="hidden" />
         )}
         <span className="relative">
           <Icon aria-hidden className={variant === "side" ? "size-5" : "size-6"} />
           {variant === "bottom" && item.count ? (
-            <span className="num absolute -right-3 -top-1.5 min-w-5 rounded-full bg-haldi px-1 text-center text-xs leading-5 text-ink">{item.count}</span>
+            <span className="num absolute -right-3 -top-1.5 min-w-5 rounded-full bg-neel px-1 text-center text-xs leading-5 text-page">{item.count}</span>
           ) : null}
         </span>
         <span className={cn(variant === "side" ? "flex-1 text-left" : "text-center")}>{item.label}</span>
-        {variant === "side" && item.count ? <span className="num rounded-full bg-haldi px-2 text-sm text-ink">{item.count}</span> : null}
+        {variant === "side" && item.count ? <span className={cn("num rounded-full px-2 text-sm", active ? "bg-neel text-page" : "bg-[#faf7f0]/15")}>{item.count}</span> : null}
         {variant === "bottom" && active && <span aria-hidden className="absolute inset-x-6 top-0 h-[3px] rounded-b-full bg-neel" />}
       </>
     );
@@ -109,7 +109,7 @@ export function SupervisorShell({
 
   return (
     <div lang={lang} className={cn("min-h-dvh bg-page lg:grid lg:grid-cols-[15.5rem_1fr]", className)}>
-      <aside className="hidden lg:flex lg:sticky lg:top-0 lg:h-dvh flex-col gap-6 bg-ink px-3 py-5 text-white">
+      <aside className="hidden lg:flex lg:sticky lg:top-0 lg:h-dvh flex-col gap-6 bg-[#203a32] px-3 py-5 text-[#faf7f0]">
         <div className="px-3">
           <Logo surface="on-dark" size={30} />
         </div>
@@ -118,7 +118,7 @@ export function SupervisorShell({
             renderItem(item, "side")
           ))}
         </nav>
-        <div className="mt-auto flex items-center gap-3 rounded-md bg-white/6 px-3 py-2.5">
+        <div className="mt-auto flex items-center gap-3 rounded-md px-3 py-2.5">
           <Avatar name={user.name} size="sm" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">{user.name}</p>
@@ -133,17 +133,17 @@ export function SupervisorShell({
       </aside>
 
       <div className="flex min-w-0 flex-col pb-20 lg:pb-0">
-        <header className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur-[2px]">
+        <header className="sticky top-0 z-20 border-b border-line bg-[#f3f3ea]">
           <div className="flex min-h-14 items-center gap-3 px-4 lg:px-8">
             <LogoMark size={28} className="lg:hidden" />
-            <h1 className="flex-1 truncate text-xl font-bold" style={{ fontStretch: "92%" }}>
+            <h1 className="flex-1 truncate text-xl font-bold">
               {title}
             </h1>
             <div className="flex items-center gap-2">{actions}</div>
           </div>
           {toolbar && <div className="border-t border-line px-4 py-2 lg:px-8">{toolbar}</div>}
         </header>
-        <main className="flex-1 px-4 py-5 lg:px-8 lg:py-6">{children}</main>
+        <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-5 lg:px-8 lg:py-6">{children}</main>
       </div>
 
       <nav

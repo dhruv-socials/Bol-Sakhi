@@ -16,13 +16,13 @@ export type Tone = "neutral" | "accent" | "success" | "warning" | "danger" | "in
 
 const toneClass: Record<Tone, string> = {
   neutral: "bg-surface-sunk text-ink-soft border-line",
-  accent: "bg-neel-wash text-neel border-neel/20",
-  success: "bg-success-wash text-success border-success/20",
-  warning: "bg-warning-wash text-warning border-warning/25",
-  danger: "bg-danger-wash text-danger border-danger/20",
-  info: "bg-info-wash text-info border-info/20",
-  offline: "bg-offline-wash text-offline border-offline/20",
-  pending: "bg-pending-wash text-pending border-pending/25",
+  accent: "bg-neel-wash text-neel",
+  success: "bg-success-wash text-success",
+  warning: "bg-warning-wash text-warning",
+  danger: "bg-danger-wash text-danger",
+  info: "bg-info-wash text-info",
+  offline: "bg-offline-wash text-offline",
+  pending: "bg-pending-wash text-pending",
 };
 
 const toneIcon: Record<Tone, React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>> = {
@@ -45,7 +45,7 @@ export function Badge({ tone = "neutral", className, ...props }: BadgeProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-xs border px-1.5 py-px text-xs font-semibold leading-5 whitespace-nowrap",
+        "inline-flex items-center gap-1 rounded-[6px] px-1.5 py-px text-xs font-semibold leading-5 whitespace-nowrap",
         toneClass[tone],
         className,
       )}
@@ -72,7 +72,7 @@ export function StatusPill({ tone, children, icon, busy, size = "md", className 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border font-semibold whitespace-nowrap",
+        "inline-flex items-center gap-1.5 rounded-full font-medium whitespace-nowrap",
         size === "sm" ? "px-2 py-0.5 text-xs" : "px-2.5 py-1 text-sm",
         toneClass[tone],
         className,

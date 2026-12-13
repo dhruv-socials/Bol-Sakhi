@@ -64,22 +64,14 @@ const icons: Record<SakhiState, React.ComponentType<{ className?: string; "aria-
   paused: Pause,
 };
 
-const discTone: Record<DiscTone, string> = {
-  haldi: "bg-haldi text-ink",
-  ink: "bg-ink text-haldi",
-  success: "bg-success text-white",
-  warning: "bg-warning-wash text-warning ring-4 ring-inset ring-warning/60",
-  offline: "bg-offline-wash text-offline ring-4 ring-inset ring-offline/40",
-  muted: "bg-surface-sunk text-ink-soft ring-4 ring-inset ring-line-strong/60",
-};
-
-const ringTone: Record<DiscTone, string> = {
-  haldi: "bg-haldi",
-  ink: "bg-ink",
-  success: "bg-success",
-  warning: "bg-warning",
-  offline: "bg-offline",
-  muted: "bg-line-strong",
+/** Orb material per tone (see .sakhi-orb in globals.css) and icon colour on it. */
+export const orbTone: Record<DiscTone, { tone?: "calm" | "muted" | "danger"; text: string }> = {
+  haldi: { text: "text-page" },
+  ink: { tone: "calm", text: "text-white" },
+  success: { tone: "calm", text: "text-white" },
+  warning: { tone: "muted", text: "text-warning" },
+  offline: { tone: "muted", text: "text-offline" },
+  muted: { tone: "muted", text: "text-ink-soft" },
 };
 
 /**
@@ -197,7 +189,7 @@ export function SakhiVoice({
             <button
               type="button"
               onClick={onCancel}
-              className="inline-flex h-12 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-ink-soft hover:bg-neel-wash"
+              className="inline-flex h-11 items-center gap-1.5 rounded-full bg-black/[0.05] px-3.5 text-sm font-medium text-ink-soft transition-colors hover:bg-black/[0.08]"
             >
               <X aria-hidden className="size-4" />
               {t(lang, "common.cancel")}
@@ -211,20 +203,22 @@ export function SakhiVoice({
             <>
               <span
                 aria-hidden
+                data-tone={orbTone[meta.tone].tone}
                 className={cn(
-                  "absolute rounded-full opacity-25",
-                  ringTone[meta.tone],
+                  "sakhi-glow absolute rounded-full",
                   listening && "sakhi-ring",
-                  state === "idle" && "animate-[sakhi-breathe_3.2s_var(--ease-in-out)_infinite]",
+                  state === "idle" && "animate-[sakhi-breathe_3.6s_var(--ease-in-out)_infinite]",
                   state === "speaking" && "animate-[sakhi-speak_1.4s_var(--ease-in-out)_infinite]",
                 )}
-                style={{ width: disc * 1.32, height: disc * 1.32, ["--ring-gain" as string]: 0.3 }}
+                style={{ width: disc * 1.5, height: disc * 1.5, ["--ring-gain" as string]: 0.45 }}
               />
-              <span
-                aria-hidden
-                className={cn("absolute rounded-full opacity-15", ringTone[meta.tone], listening && "sakhi-ring")}
-                style={{ width: disc * 1.5, height: disc * 1.5, ["--ring-gain" as string]: 0.22, transformOrigin: "center" }}
-              />
+              {listening && (
+                <span
+                  aria-hidden
+                  className="sakhi-ring absolute rounded-full border-2 border-haldi/50"
+                  style={{ width: disc * 1.18, height: disc * 1.18, ["--ring-gain" as string]: 0.35 }}
+                />
+              )}
             </>
           )}
           {/* Processing / saving: an orbiting arc, not a spinner-on-a-button. */}
@@ -236,8 +230,8 @@ export function SakhiVoice({
               height={disc * 1.34}
               viewBox="0 0 100 100"
             >
-              <circle cx="50" cy="50" r="47" fill="none" stroke="var(--color-line)" strokeWidth="3" />
-              <circle cx="50" cy="50" r="47" fill="none" stroke="var(--color-haldi-strong)" strokeWidth="3" strokeLinecap="round" strokeDasharray="70 300" />
+              <circle cx="50" cy="50" r="47" fill="none" stroke="rgb(0 0 0 / 0.06)" strokeWidth="2.5" />
+              <circle cx="50" cy="50" r="47" fill="none" stroke="var(--color-neel)" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="60 300" />
             </svg>
           )}
 
@@ -247,13 +241,13 @@ export function SakhiVoice({
             aria-disabled={meta.inert || undefined}
             aria-pressed={ptt ? listening : undefined}
             {...handlers}
+            data-tone={orbTone[meta.tone].tone}
             className={cn(
-              "relative grid place-items-center rounded-full touch-none",
-              "shadow-[0_2px_0_rgb(22_28_69/0.12),0_10px_24px_-10px_rgb(22_28_69/0.45)]",
-              "transition-[transform,background-color] duration-[var(--duration-base)] ease-[var(--ease-out)]",
-              "active:scale-[0.96] focus-visible:outline-offset-4",
+              "sakhi-orb relative grid place-items-center rounded-full touch-none",
+              "transition-[transform,filter] duration-[var(--duration-base)] ease-[var(--ease-spring)]",
+              "hover:brightness-[1.03] active:scale-[0.94] focus-visible:outline-offset-4",
               meta.inert && "cursor-progress",
-              discTone[meta.tone],
+              orbTone[meta.tone].text,
             )}
             style={{ width: disc, height: disc }}
           >
@@ -281,12 +275,12 @@ export function SakhiVoice({
           aria-valuemax={1}
           className="hidden motion-reduce:block h-2 w-40 overflow-hidden rounded-full bg-line"
         >
-          <span ref={meterRef} className="block h-full w-full origin-left rounded-full bg-haldi-strong" />
+          <span ref={meterRef} className="block h-full w-full origin-left rounded-full bg-neel" />
         </span>
       )}
 
       <div aria-live="polite" className="flex min-h-[3.25rem] max-w-[22rem] flex-col items-center text-center">
-        <p className={cn("font-semibold", size === "lg" ? "text-lg" : "text-base")}>{meta.label}</p>
+        <p className={cn("font-semibold tracking-tight", size === "lg" ? "text-lg" : "text-base")}>{meta.label}</p>
         {caption && <p className="text-sm text-ink-soft line-clamp-2">{caption}</p>}
       </div>
     </div>

@@ -16,6 +16,7 @@ import { useSakhiSession } from "@/lib/client/use-sakhi-session";
 import { useWorker } from "@/lib/client/worker-data";
 import { t, type MessageKey } from "@/lib/i18n";
 import type { WorkerBootstrap } from "@/server/services/worker";
+import { dueVisitNames } from "../_data";
 
 const flows = {
   daily_record: { icon: ClipboardList, title: "tasks.typeDailyRecord" },
@@ -94,9 +95,12 @@ function TalkRoute() {
   const kind = incomingKinds[search.get("kind") ?? ""];
   const taskId = search.get("taskId") ?? undefined;
   const beneficiaryId = search.get("beneficiaryId") ?? undefined;
+  const say = search.get("say")?.trim().slice(0, 500) || undefined;
+  const resume = search.get("resume") === "1";
   return (
-    <Talk key={JSON.stringify([data.me.id, kind, taskId, beneficiaryId])} data={data} kind={kind}
-      taskId={taskId} beneficiaryId={beneficiaryId} offline={status === "offline-cache" || !sync.online} refresh={refresh} />
+    <Talk key={JSON.stringify([data.me.id, kind, taskId, beneficiaryId, say, resume])} data={data} kind={kind}
+      taskId={taskId} beneficiaryId={beneficiaryId} say={say} resume={resume}
+      offline={status === "offline-cache" || !sync.online} refresh={refresh} />
   );
 }
 
@@ -114,11 +118,15 @@ function formatValue(lang: Lang, field: FieldKey, value: unknown) {
   return String(value);
 }
 
-function Talk({ data, kind, taskId, beneficiaryId, offline, refresh }: {
+function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline, refresh }: {
   data: WorkerBootstrap;
   kind?: DraftKind;
   taskId?: string;
   beneficiaryId?: string;
+  /** Words already spoken to the dock ("28 bachche aaye"): replayed as the first turn. */
+  say?: string;
+  /** Open the most recent unfinished draft. */
+  resume?: boolean;
   offline: boolean;
   refresh: () => Promise<void>;
 }) {
@@ -144,7 +152,7 @@ function Talk({ data, kind, taskId, beneficiaryId, offline, refresh }: {
       followUps: data.summary.followUps,
       dailyPending: !data.summary.dailyRecordDone,
       overdue: data.summary.overdue,
-      names: [],
+      names: dueVisitNames(data, 3),
     },
     quiet: data.prefs?.quietMode ?? false,
     noisy: data.prefs?.noisyMode ?? false,
@@ -158,15 +166,36 @@ function Talk({ data, kind, taskId, beneficiaryId, offline, refresh }: {
   const input = useRef<HTMLTextAreaElement>(null);
   const initialized = useRef(false);
   const startSession = session.start;
+  const sayFirst = session.input;
+  const restoreDraft = session.restore;
+  const latestDraft = session.resumable[0];
+
+  // Dock hand-over: replay the spoken words as the first turn, so the flow's own
+  // extraction starts the right record pre-filled (read-back and confirm still apply).
+  useEffect(() => {
+    if (initialized.current || !say || taskId) return;
+    const timer = setTimeout(() => {
+      initialized.current = true;
+      void sayFirst(say);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [say, taskId, sayFirst]);
 
   useEffect(() => {
-    if (initialized.current || !linkedKind || unavailable) return;
+    if (initialized.current || !resume || !latestDraft) return;
+    initialized.current = true;
+    setEditing(null);
+    restoreDraft(latestDraft);
+  }, [resume, latestDraft, restoreDraft]);
+
+  useEffect(() => {
+    if (initialized.current || !linkedKind || unavailable || (say && !taskId)) return;
     const timer = setTimeout(() => {
       initialized.current = true;
       void startSession(linkedKind, task?.id, selected?.id);
     }, 0);
     return () => clearTimeout(timer);
-  }, [linkedKind, unavailable, task?.id, selected?.id, startSession]);
+  }, [linkedKind, unavailable, task?.id, taskId, say, selected?.id, startSession]);
 
   const { context, question } = session;
   const draft = context.draft ?? (context.state === "saved" ? session.savedDraft : null);
