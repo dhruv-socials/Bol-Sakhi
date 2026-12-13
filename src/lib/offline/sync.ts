@@ -111,7 +111,9 @@ export async function enqueue(op: ClientOp, label: string): Promise<QueuedOp> {
 /** Enqueue and try to deliver right away; resolves with the server result or `queued` when offline. */
 export async function submit(op: ClientOp, label: string): Promise<{ queued: boolean; result?: OpResult }> {
   await enqueue(op, label);
-  await flush({ force: true });
+  // Deliver this op on its own, right after any flush already running: older failed
+  // ops never ride ahead of it (they keep retrying in the background).
+  await flush({ only: [op.clientOpId] });
   const row = await localDb().queue.get(op.clientOpId);
   if (row?.result) return { queued: false, result: row.result };
   return { queued: true };
@@ -119,8 +121,10 @@ export async function submit(op: ClientOp, label: string): Promise<{ queued: boo
 
 const backoff = (attempts: number) => Math.min(60_000, 1500 * 2 ** attempts) * (0.75 + Math.random() * 0.5);
 
-export function flush(opts: { force?: boolean } = {}): Promise<void> {
-  if (flushing) return flushing;
+const BATCH = 5;
+
+export function flush(opts: { force?: boolean; only?: string[] } = {}): Promise<void> {
+  if (flushing) return opts.only ? flushing.then(() => flush(opts)) : flushing;
   flushing = (async () => {
     const user = currentUser;
     if (!user || state.authRequired) return;
@@ -131,9 +135,10 @@ export function flush(opts: { force?: boolean } = {}): Promise<void> {
     const db = localDb();
     const now = Date.now();
     const due = (await db.queue.where("userId").equals(user).toArray())
-      .filter((r) => (r.status === "pending" || r.status === "failed" || r.status === "syncing") && (opts.force || r.nextAttemptAt <= now))
+      .filter((r) => (r.status === "pending" || r.status === "failed" || r.status === "syncing")
+        && (opts.only ? opts.only.includes(r.clientOpId) : opts.force || r.nextAttemptAt <= now))
       .sort((a, b) => a.createdAt - b.createdAt)
-      .slice(0, 25);
+      .slice(0, BATCH);
     if (!due.length || user !== currentUser) return;
     emit({ syncing: true });
     await db.queue.bulkPut(due.map((r) => ({ ...r, status: "syncing" as const, updatedAt: now })));

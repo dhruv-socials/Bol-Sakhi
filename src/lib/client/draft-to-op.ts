@@ -68,6 +68,7 @@ export function draftToOp(d: Draft, today: string, opts: { taskId?: string } = {
         dateOfBirth: ageMonths != null ? addDays(today, -Math.round(ageMonths * 30.44)) : null,
         expectedDeliveryDate: val<string>(d, "expectedDeliveryDate") ?? null,
         guardianName: val<string>(d, "guardianName") ?? null,
+        sex: category === "child" ? (val<"female" | "male">(d, "sex") ?? null) : "female",
       },
     },
     label: `New beneficiary · ${val<string>(d, "name") ?? ""}`,

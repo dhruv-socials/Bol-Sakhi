@@ -32,6 +32,6 @@ export {
   type BriefingSummary,
 } from "./prompts";
 export { initialContext, step, KIND_FIELDS } from "./flow";
-export { parseCommand, COMMAND_EXAMPLES, type Command, type CommandContext, type NavTarget } from "./commands";
+export { parseCommand, spokenOrdinal, saysGoAhead, COMMAND_EXAMPLES, type Command, type CommandContext, type NavTarget } from "./commands";
 export { deriveConcerns, type ConcernFlag, type ConcernKind, type VisitForConcerns } from "./concerns";
 export { runTextBenchmark, formatBenchmark, type BenchFixture, type BenchResult, type CategoryScore } from "./bench";

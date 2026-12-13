@@ -90,7 +90,8 @@ export interface HomeVisitFields {
 export interface RegistrationFields {
   name?: string;
   category?: BeneficiaryCategory;
-  ageMonths?: number; // children
+  ageMonths?: number; // children in months; adults stored as months too (years x 12)
+  sex?: "female" | "male"; // children; women are female
   guardianName?: string;
   expectedDeliveryDate?: string; // pregnant, ISO
 }
@@ -214,6 +215,9 @@ export type PromptKey =
   | "offer_guided"
   | "correction_applied"
   | "confirm_ambiguous" // "Please say yes to save or tell me what to change"
+  | "ask_all" // params.kind, params.name (visit): one open question for the whole record
+  | "ask_missing" // params.fields: pre-rendered list of the still-missing fields
+  | "duplicate_daily" // params.dateText: a record already exists for that day
   | "briefing"; // params rendered by briefing builder
 
 export interface Draft {
@@ -238,6 +242,8 @@ export interface FlowContext {
   failedAttempts: number;
   silenceCount: number;
   lastPrompt?: Prompt;
+  /** The open "tell me about the visit" question was already asked for this draft. */
+  detailsAsked?: boolean;
   /** guided = ask one field at a time (noisy env / repeated failures). */
   mode: "conversational" | "guided";
 }
@@ -271,6 +277,8 @@ export interface FlowDeps {
   candidates: BeneficiaryCandidate[];
   limits: DomainLimits;
   today: string; // ISO date, injected for determinism
+  /** ISO dates that already have a daily record for this centre (duplicate check). */
+  existingDailyDates?: string[];
   newId: () => string;
   now: () => string;
 }

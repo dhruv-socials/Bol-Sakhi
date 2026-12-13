@@ -59,7 +59,10 @@ export const en = {
   },
   home: {
     title: "Today's work",
-    greeting: "Namaste, {name}",
+    greeting: "Hello, {name}",
+    greetingMorning: "Good morning, {name}",
+    greetingAfternoon: "Good afternoon, {name}",
+    greetingEvening: "Good evening, {name}",
     // REVIEW: workers often just say "visits"; confirm the short Hindi label.
     visitsDue: "Visits due",
     visitsDueCount: "{count} visits due",

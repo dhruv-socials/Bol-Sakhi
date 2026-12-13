@@ -26,6 +26,8 @@ export type Command =
   | { kind: "set_language"; lang: Lang }
   | { kind: "quiet"; on: boolean }
   | { kind: "help" }
+  | { kind: "back" }
+  | { kind: "voice_mode"; on: boolean }
   | { kind: "unknown" };
 
 export interface CommandContext {
@@ -138,6 +140,49 @@ const OPEN_CUES = [
   "திற*", "காட்டு*", "விவரம்*", "தேடு*", "తెరువు*", "చూపించు*", "వివరాలు", "వెతుకు*",
 ];
 
+const BACK_WORDS = [
+  "back", "go back", "previous page", "wapas", "vapas", "wapas jao", "peeche", "peeche jao",
+  "वापस", "वापस जाओ", "पीछे", "पीछे जाओ", "பின்னால்*", "திரும்பி போ*", "முன் பக்கம்", "వెనక్కి*", "వెనుకకు*",
+];
+
+const VOICE_MODE_OFF = [
+  "voice mode off", "turn off voice mode", "stop voice mode", "screen mode", "touch mode", "tap mode",
+  "voice mode band", "awaaz se chalana band", "स्क्रीन मोड", "वॉइस मोड बंद", "बोलकर चलाना बंद",
+  "குரல் முறை நிறுத்து*", "திரை முறை*", "వాయిస్ మోడ్ ఆపు*", "స్క్రీన్ మోడ్*",
+];
+const VOICE_MODE_ON = [
+  "voice mode", "voice mode on", "turn on voice mode", "hands free", "handsfree", "bolkar chalao", "bol kar chalao", "awaaz se chalao",
+  "वॉइस मोड", "बोलकर चलाओ", "बोल कर चलाओ", "आवाज़ से चलाओ", "குரல் முறை*", "வாய்ஸ் மோட்*", "వాయిస్ మోడ్*", "మాటతో నడుపు*",
+];
+
+/** "first", "doosra", "மூன்றாவது": a position in the list on screen (0-based). */
+const ORDINALS: string[][] = [
+  ["first", "1st", "number one", "pehla", "pehli", "pahla", "pahli", "पहला", "पहली", "पहले वाला", "முதல்*", "ஒன்றாவது*", "మొదటి*", "ఒకటో*"],
+  ["second", "2nd", "number two", "doosra", "dusra", "doosri", "dusri", "दूसरा", "दूसरी", "இரண்டா*", "ரெண்டா*", "రెండో*", "రెండవ*"],
+  ["third", "3rd", "number three", "teesra", "tisra", "teesri", "तीसरा", "तीसरी", "மூன்றா*", "மூணா*", "మూడో*", "మూడవ*"],
+  ["fourth", "4th", "number four", "chautha", "chauthi", "चौथा", "चौथी", "நான்கா*", "నాలుగో*", "నాలుగవ*"],
+  ["fifth", "5th", "number five", "panchva", "panchvi", "पाँचवाँ", "पांचवा", "पाँचवीं", "ஐந்தா*", "ఐదో*", "ఐదవ*"],
+];
+
+/** "yes", "start", "next one": take the screen's main next step. */
+const GO_AHEAD = [
+  "start", "begin", "next", "next one", "go", "let's go", "lets go", "chalo", "shuru karo", "shuru", "agla", "agli", "aage",
+  "शुरू करो", "शुरू", "चलो", "अगला", "अगली", "आगे", "தொடங்கு*", "ஆரம்பி*", "அடுத்து*", "போகலாம்", "మొదలుపెట్టు*", "ప్రారంభించు*", "తర్వాత*", "పదండి",
+];
+
+/** Position said in the utterance ("doosra wala" -> 1), or -1. */
+export function spokenOrdinal(transcript: string): number {
+  const toks = tokenize(transcript ?? "");
+  for (let i = 0; i < ORDINALS.length; i++) if (findPhrases(toks, ORDINALS[i]).length) return i;
+  return -1;
+}
+
+/** True for a short "start" / "next" / "chalo" (the screen's main action). */
+export function saysGoAhead(transcript: string): boolean {
+  const toks = tokenize(transcript ?? "");
+  return wordCount(toks) <= 4 && findPhrases(toks, GO_AHEAD).length > 0;
+}
+
 /** Destructive verbs: voice never deletes or erases anything, so these are refused. */
 const DESTRUCTIVE = [
   "delete", "remove", "erase", "wipe", "clear all", "reset", "mita", "mitao", "hatao", "delete karo",
@@ -221,6 +266,9 @@ export function parseCommand(transcript: string, ctx: CommandContext): Command {
   }
 
   if (has(DESTRUCTIVE).length) return { kind: "unknown" };
+  if (has(VOICE_MODE_OFF).length) return { kind: "voice_mode", on: false };
+  if (has(VOICE_MODE_ON).length && words <= 6) return { kind: "voice_mode", on: true };
+  if (words <= 4 && has(BACK_WORDS).length && !has(NAV.home).length) return { kind: "back" };
   if (has(QUIET_OFF).length) return { kind: "quiet", on: false };
   if (has(QUIET_ON).length) return { kind: "quiet", on: true };
   if (has(HELP_WORDS).length && words <= 6) return { kind: "help" };
@@ -264,8 +312,8 @@ export function parseCommand(transcript: string, ctx: CommandContext): Command {
 
 /** Example phrases shown and spoken by "help", one per command family. */
 export const COMMAND_EXAMPLES: Record<Lang, string[]> = {
-  en: ["28 children came today", "Start a home visit for Priya", "Who do I need to visit?", "Show my tasks", "Open Meena", "Speak in Hindi"],
-  hi: ["आज 28 बच्चे आए", "प्रिया के घर का विज़िट", "आज किसके घर जाना है?", "काम दिखाओ", "मीना खोलो", "तमिल में बोलो"],
-  ta: ["இன்று 28 குழந்தைகள் வந்தார்கள்", "பிரியா வீட்டுக்கு விசிட்", "யாரை பார்க்கணும்?", "பணிகள்", "மீனா திற", "இந்தியில் பேசு"],
-  te: ["ఈరోజు 28 మంది పిల్లలు వచ్చారు", "ప్రియ ఇంటికి విజిట్", "ఎవరిని చూడాలి?", "పనులు", "మీనా తెరువు", "హిందీలో మాట్లాడు"],
+  en: ["28 children came today", "Start a home visit for Priya", "Who do I need to visit?", "Show my tasks", "Open Meena", "Add a new person", "Go back", "Voice mode on"],
+  hi: ["आज 28 बच्चे आए", "प्रिया के घर का विज़िट", "आज किसके घर जाना है?", "काम दिखाओ", "मीना खोलो", "नया व्यक्ति जोड़ो", "वापस जाओ", "बोलकर चलाओ"],
+  ta: ["இன்று 28 குழந்தைகள் வந்தார்கள்", "பிரியா வீட்டுக்கு விசிட்", "யாரை பார்க்கணும்?", "பணிகள்", "மீனா திற", "புதிய பயனாளி பதிவு", "பின்னால் போ", "குரல் முறை"],
+  te: ["ఈరోజు 28 మంది పిల్లలు వచ్చారు", "ప్రియ ఇంటికి విజిట్", "ఎవరిని చూడాలి?", "పనులు", "మీనా తెరువు", "కొత్త నమోదు", "వెనక్కి వెళ్ళు", "వాయిస్ మోడ్"],
 };

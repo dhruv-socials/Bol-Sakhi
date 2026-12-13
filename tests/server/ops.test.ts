@@ -6,7 +6,7 @@ vi.mock("server-only", () => ({}));
 import { freshDb, actor, opId } from "./helpers";
 import type { Db } from "@/server/db/client";
 import { applyOps } from "@/server/services/ops";
-import { concernFlags, dailyRecords, homeVisits, recordVersions, tasks } from "@/server/db/schema";
+import { beneficiaries, concernFlags, dailyRecords, homeVisits, recordVersions, tasks } from "@/server/db/schema";
 import { todayIST, addDays } from "@/lib/dates";
 import { workerBootstrap, recordDetail } from "@/server/services/worker";
 import { submitReview, createTask, assignBeneficiary, dashboard, reviewQueue, listBeneficiaries } from "@/server/services/supervisor";
@@ -156,7 +156,50 @@ describe("home visits, tasks and concerns", () => {
   });
 });
 
+describe("task closing", () => {
+  it("a daily record closes the worker's open daily-register task without an explicit task id", async () => {
+    const sunita = await actor(db, "usr_sunita");
+    const [r] = await applyOps(db, sunita, [{ clientOpId: opId(), type: "daily_record.create", payload: { date: today, attendance: 28, hotMeals: 26, thrDistributed: 20 } }]);
+    expect(r.status).toBe("applied");
+    const [task] = await db.select().from(tasks).where(eq(tasks.id, "tsk_daily_sunita"));
+    expect(task).toMatchObject({ status: "completed", completedRecordType: "daily_record", completedRecordId: r.entityId });
+  });
+
+  it("a correction answering a clarification task completes it; a mismatched record is refused", async () => {
+    const sunita = await actor(db, "usr_sunita");
+    const [wrong] = await applyOps(db, sunita, [{ clientOpId: opId(), type: "record.correct", payload: { recordType: "daily_record", recordId: "day_ctr_rampur_3", baseVersion: 1, changes: { hotMeals: 20 }, taskId: "tsk_clar_sunita" } }]);
+    expect(wrong.status).toBe("rejected");
+    const [day] = await db.select().from(dailyRecords).where(eq(dailyRecords.id, "day_ctr_rampur_2"));
+    const [r] = await applyOps(db, sunita, [{ clientOpId: opId(), type: "record.correct", payload: { recordType: "daily_record", recordId: day.id, baseVersion: 1, changes: { hotMeals: day.attendance }, taskId: "tsk_clar_sunita" } }]);
+    expect(r.status).toBe("applied");
+    const [task] = await db.select().from(tasks).where(eq(tasks.id, "tsk_clar_sunita"));
+    expect(task.status).toBe("completed");
+  });
+});
+
 describe("beneficiary registration", () => {
+  it("stores sex for a child and female for a mother", async () => {
+    const sunita = await actor(db, "usr_sunita");
+    const boy = crypto.randomUUID();
+    const mother = crypto.randomUUID();
+    const results = await applyOps(db, sunita, [
+      { clientOpId: opId(), type: "beneficiary.create", payload: { id: boy, name: "Mohan Lal", category: "child", sex: "male", dateOfBirth: addDays(today, -500), guardianName: "Kamla" } },
+      { clientOpId: opId(), type: "beneficiary.create", payload: { id: mother, name: "Rani Devi", category: "pregnant" } },
+    ]);
+    expect(results.map((x) => x.status)).toEqual(["applied", "applied"]);
+    const rows = await db.select({ id: beneficiaries.id, sex: beneficiaries.sex, guardianName: beneficiaries.guardianName }).from(beneficiaries);
+    expect(rows.find((x) => x.id === boy)).toMatchObject({ sex: "male", guardianName: "Kamla" });
+    expect(rows.find((x) => x.id === mother)?.sex).toBe("female");
+  });
+
+  it("seeds a full demo roster for each worker", async () => {
+    for (const id of ["usr_sunita", "usr_kavitha", "usr_lakshmi"]) {
+      const boot = await workerBootstrap(db, await actor(db, id));
+      expect(boot.beneficiaries.length).toBeGreaterThanOrEqual(14);
+      expect(boot.tasks.filter((t) => ["assigned", "in_progress", "reopened"].includes(t.status)).length).toBeGreaterThanOrEqual(4);
+    }
+  });
+
   it("assigns stable unique display ids and allows duplicate names", async () => {
     const sunita = await actor(db, "usr_sunita");
     const id = crypto.randomUUID();

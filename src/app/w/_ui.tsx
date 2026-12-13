@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AlertTriangle, CircleDashed, ClipboardList, CloudOff, FileText, House, RefreshCw, Settings, UsersRound } from "lucide-react";
+import { AlertTriangle, CircleDashed, CircleUserRound, ClipboardList, CloudOff, FileText, House, RefreshCw, UsersRound } from "lucide-react";
 import type { ReactNode } from "react";
 import { LogoMark } from "@/components/brand/Logo";
 import { buttonVariants } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { cn } from "@/components/ui/cn";
 import { ErrorState, Notice, Skeleton } from "@/components/ui/feedback";
 import { SakhiDock } from "@/components/voice/SakhiDock";
 import { useVoiceCommand } from "@/lib/client/use-voice-command";
+import { VoiceScreenProvider } from "@/lib/client/voice-screen";
 import { useWorker } from "@/lib/client/worker-data";
 import { retryAll, type SyncSnapshot } from "@/lib/offline/sync";
 import { t, type MessageKey } from "@/lib/i18n";
@@ -22,8 +23,8 @@ const nav = [
   { href: "/w/tasks", label: "nav.tasks", Icon: ClipboardList },
   { href: "/w/beneficiaries", label: "nav.beneficiaries", Icon: UsersRound },
   { href: "/w/records", label: "nav.records", Icon: FileText },
-  { href: "/w/settings", label: "settings", Icon: Settings },
-] satisfies { href: string; label: MessageKey | "settings"; Icon: typeof House }[];
+  { href: "/w/settings", label: "profile", Icon: CircleUserRound },
+] satisfies { href: string; label: MessageKey | "profile"; Icon: typeof House }[];
 
 export function WorkerLoading() {
   const lang = useWorker().data?.me.lang ?? "en";
@@ -84,11 +85,12 @@ export function WorkerShell({ children }: { children: ReactNode }) {
   if (talk) return <div lang={lang} className="min-h-dvh bg-[#e5e8df]"><div className="mx-auto min-h-dvh max-w-[430px] bg-page">{children}</div></div>;
 
   const isActive = (href: string) => href === "/w" ? pathname === href : pathname === href || pathname.startsWith(href + "/");
-  const label = (key: MessageKey | "settings") => key === "settings" ? copy(lang, "settings") : t(lang, key);
+  const label = (key: MessageKey | "profile") => key === "profile" ? copy(lang, "profile") : t(lang, key);
 
   // Worker app is phone-only: it keeps phone width on every screen, centred on a
   // muted backdrop on laptops (supervisors use /s for the wide console).
   return (
+    <VoiceScreenProvider>
     <div lang={lang} className="min-h-dvh bg-[#e5e8df]">
       <div className="relative mx-auto min-h-dvh w-full max-w-[430px] bg-page pb-[calc(9.5rem+env(safe-area-inset-bottom))] min-[431px]:border-x min-[431px]:border-line">
         <a href="#worker-main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-2 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2">{copy(lang, "skip")}</a>
@@ -122,5 +124,6 @@ export function WorkerShell({ children }: { children: ReactNode }) {
 
       <Dock data={data} online={sync.online} refresh={refresh} />
     </div>
+    </VoiceScreenProvider>
   );
 }

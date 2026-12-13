@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCommand, type Command } from "@/lib/domain/commands";
+import { saysGoAhead, spokenOrdinal, parseCommand, type Command } from "@/lib/domain/commands";
 import type { Lang } from "@/lib/domain/types";
 import { CANDIDATES, TODAY } from "./helpers";
 
@@ -112,5 +112,39 @@ describe("parseCommand: starting records (hands the words to the flow)", () => {
 describe("parseCommand: refusal", () => {
   it.each(["", "   ", "tell me a joke", "delete all records", "transfer money"])("%j is unknown", (text) => {
     expect(kind(run(text))).toBe("unknown");
+  });
+});
+
+describe("voice mode navigation words", () => {
+  const ctx = { lang: "hi" as const, today: "2026-12-13", candidates: [] };
+  it("goes back", () => {
+    expect(parseCommand("वापस जाओ", ctx)).toEqual({ kind: "back" });
+    expect(parseCommand("go back", { ...ctx, lang: "en" })).toEqual({ kind: "back" });
+  });
+  it("switches voice mode on and off", () => {
+    expect(parseCommand("बोलकर चलाओ", ctx)).toEqual({ kind: "voice_mode", on: true });
+    expect(parseCommand("voice mode off", ctx)).toEqual({ kind: "voice_mode", on: false });
+  });
+  it("finds list positions and go-ahead words", () => {
+    expect(spokenOrdinal("doosra wala")).toBe(1);
+    expect(spokenOrdinal("पहला")).toBe(0);
+    expect(spokenOrdinal("aaj ka kaam")).toBe(-1);
+    expect(saysGoAhead("chalo shuru karo")).toBe(true);
+    expect(saysGoAhead("aaj 28 bachche aaye aur 25 ko khana mila")).toBe(false);
+  });
+  it("still starts a registration from 'add a new person'", () => {
+    expect(parseCommand("naya vyakti jodo", ctx)).toMatchObject({ kind: "start", draft: "register_beneficiary" });
+    expect(parseCommand("add a new person", { ...ctx, lang: "en" })).toMatchObject({ kind: "start", draft: "register_beneficiary" });
+  });
+});
+
+describe("wake word", () => {
+  it("hears Sakhi in any script", async () => {
+    const { hasWakeWord } = await import("@/lib/voice/client/wake-word");
+    expect(hasWakeWord("Sakhi")).toBe(true);
+    expect(hasWakeWord("सखी सुनो")).toBe(true);
+    expect(hasWakeWord("சகி")).toBe(true);
+    expect(hasWakeWord("సఖి")).toBe(true);
+    expect(hasWakeWord("aaj kya karna hai")).toBe(false);
   });
 });

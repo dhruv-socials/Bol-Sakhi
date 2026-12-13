@@ -67,6 +67,8 @@ export function sarvamConfig(env: Env = process.env) {
     ttsModel: str(env, "SARVAM_TTS_MODEL", "bulbul:v4-flash"),
     ttsSpeaker: env.SARVAM_TTS_SPEAKER?.trim() || undefined,
     ttsSampleRate: num(env, "SARVAM_TTS_SAMPLE_RATE", 22050),
+    /** Compressed by default: a spoken read-back is ~40 KB as mp3 vs ~400 KB as wav on a rural link. */
+    ttsCodec: str(env, "SARVAM_TTS_CODEC", "mp3"),
     ttsPace: env.SARVAM_TTS_PACE ? num(env, "SARVAM_TTS_PACE", 1) : undefined,
     llmModel: str(env, "SARVAM_LLM_MODEL", "sarvam-105b"),
   };

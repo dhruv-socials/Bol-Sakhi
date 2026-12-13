@@ -13,10 +13,27 @@ export function router(): VoiceRouter {
   return getVoiceRouter(dbProviderEventSink);
 }
 
+/**
+ * Simulation flags change only from the diagnostics screen, so voice requests reuse a
+ * short-lived copy instead of paying an extra database round trip on every turn.
+ */
+const SIM_TTL_MS = 10_000;
+const simCache = new Map<string, { flags: SimulationFlags; at: number }>();
+
+/** Drop the cached flags after a change (same server instance; others expire within the TTL). */
+export function forgetSimFlags(userId: string) {
+  simCache.delete(userId);
+}
+
 /** Per-user server-side simulation flags; a lookup failure must never break the voice path. */
 export async function loadSimFlags(userId: string): Promise<SimulationFlags> {
+  const hit = simCache.get(userId);
+  if (hit && Date.now() - hit.at < SIM_TTL_MS) return hit.flags;
   try {
-    return await getSimFlags(getDb(), userId);
+    const flags = await getSimFlags(getDb(), userId);
+    if (simCache.size > 500) simCache.clear();
+    simCache.set(userId, { flags, at: Date.now() });
+    return flags;
   } catch {
     return NO_SIMULATION;
   }

@@ -19,32 +19,46 @@ export async function api<T>(url: string, init?: RequestInit & { json?: unknown 
   return (body?.data ?? body) as T;
 }
 
+type Loaded<T> = { ok: true; data: T } | { ok: false; error: ApiError };
+
+async function fetchOnce<T>(url: string): Promise<Loaded<T>> {
+  try {
+    return { ok: true, data: await api<T>(url) };
+  } catch (e) {
+    return { ok: false, error: e instanceof ApiError ? e : new ApiError(0, "network", "You appear to be offline") };
+  }
+}
+
 /** Tiny polling fetch hook: lightweight live updates without websockets. */
 export function useApi<T>(url: string | null, opts: { pollMs?: number } = {}) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(!!url);
   const alive = useRef(true);
+  // A new URL starts loading again (adjusting state during render, not in an effect).
+  const [loadingUrl, setLoadingUrl] = useState(url);
+  if (loadingUrl !== url) {
+    setLoadingUrl(url);
+    setLoading(!!url);
+  }
+  const apply = useCallback((result: Loaded<T>) => {
+    if (!alive.current) return;
+    if (result.ok) { setData(result.data); setError(null); } else setError(result.error);
+    setLoading(false);
+  }, []);
   const load = useCallback(async () => {
     if (!url) return;
-    try {
-      const d = await api<T>(url);
-      if (alive.current) { setData(d); setError(null); }
-    } catch (e) {
-      if (alive.current) setError(e instanceof ApiError ? e : new ApiError(0, "network", "You appear to be offline"));
-    } finally {
-      if (alive.current) setLoading(false);
-    }
-  }, [url]);
+    apply(await fetchOnce<T>(url));
+  }, [url, apply]);
   useEffect(() => {
     alive.current = true;
-    setLoading(!!url);
-    void load();
+    if (!url) return () => { alive.current = false; };
+    const run = () => { void fetchOnce<T>(url).then(apply); };
+    run();
     if (!opts.pollMs) return () => { alive.current = false; };
-    const id = setInterval(() => { if (document.visibilityState === "visible") void load(); }, opts.pollMs);
-    const onFocus = () => void load();
-    window.addEventListener("focus", onFocus);
-    return () => { alive.current = false; clearInterval(id); window.removeEventListener("focus", onFocus); };
-  }, [load, opts.pollMs, url]);
+    const id = setInterval(() => { if (document.visibilityState === "visible") run(); }, opts.pollMs);
+    window.addEventListener("focus", run);
+    return () => { alive.current = false; clearInterval(id); window.removeEventListener("focus", run); };
+  }, [apply, opts.pollMs, url]);
   return { data, error, loading, reload: load, setData };
 }

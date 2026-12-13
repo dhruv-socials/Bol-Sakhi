@@ -22,7 +22,8 @@ interface SessionOptions {
   quiet: boolean;
   noisy: boolean;
   handsFree: boolean;
-  refresh: () => Promise<void>;
+  /** Dates that already have a daily record (no duplicates). */
+  existingDailyDates: string[];
 }
 
 type TurnStatus = "recording" | "transcribing" | "browser" | "interpreting" | null;
@@ -140,6 +141,7 @@ export function useSakhiSession(options: SessionOptions) {
       responseLang,
       limits: DEFAULT_LIMITS,
       today,
+      existingDailyDates: options.existingDailyDates,
       newId: () => crypto.randomUUID(),
       now: () => new Date().toISOString(),
     });
@@ -188,8 +190,8 @@ export function useSakhiSession(options: SessionOptions) {
             }
             setSavedDraft(effect.draft);
             setQueued(saved.queued);
+            // The worker data provider refreshes itself after every sync.
             await send({ type: "SAVE_OK", offline: saved.queued }, live);
-            if (!saved.queued) void options.refresh();
           } catch (failure) {
             if (live.aborted) return;
             const reason = failure instanceof Error ? failure.message : "";
@@ -294,7 +296,8 @@ export function useSakhiSession(options: SessionOptions) {
 
   async function start(kind: DraftKind, taskId?: string, beneficiaryId?: string) {
     if (current.current.state === "saving") return;
-    autoListen.current = false;
+    // Hands-free (Voice mode): answer the first question without tapping.
+    autoListen.current = handsFree;
     const signal = beginTurn();
     activeTask.current = taskId;
     setTranscript("");

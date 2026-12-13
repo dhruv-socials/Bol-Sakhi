@@ -81,6 +81,7 @@ function CreateTask({ initialCentre, initialBeneficiary, onClose, onSave }: {
   const [dueDate, setDue] = useState(todayIST);
   const [priority, setPriority] = useState<Priority>("routine");
   const [instructions, setInstructions] = useState("");
+  const [search, setSearch] = useState("");
   const [reassign, setReassign] = useState(false);
   const mutation = useMutation();
   const workers = useResource<Worker[]>(centreId ? endpoint("/api/sup/workers", { centre: centreId }) : null);
@@ -105,7 +106,7 @@ function CreateTask({ initialCentre, initialBeneficiary, onClose, onSave }: {
         } }), onSave);
       }}>
         <SelectField label="Centre" required value={centreId} onChange={(event) => {
-          setCentre(event.target.value); setBeneficiary(""); setWorker(""); setReassign(false);
+          setCentre(event.target.value); setBeneficiary(""); setWorker(""); setReassign(false); setSearch("");
         }}>
           <option value="">Choose a centre</option>{centres.map((centre) => <option key={centre.id} value={centre.id}>{centre.code} · {centre.name}</option>)}
         </SelectField>
@@ -116,14 +117,23 @@ function CreateTask({ initialCentre, initialBeneficiary, onClose, onSave }: {
         }}>
           {types.map((item) => <option key={item} value={item}>{humanize(item)}</option>)}
         </SelectField>
-        {type !== "daily_record" && <DataState resource={beneficiaries}>{(data) =>
-          <SelectField label="Beneficiary" value={beneficiaryId} required={requiresBeneficiary} onChange={(event) => {
-            setBeneficiary(event.target.value); setWorker(""); setReassign(false);
-          }}>
-            <option value="">{requiresBeneficiary ? "Choose a beneficiary" : "No beneficiary"}</option>
-            {data.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.displayId}</option>)}
-          </SelectField>
-        }</DataState>}
+        {type !== "daily_record" && <DataState resource={beneficiaries}>{(data) => {
+          const needle = search.trim().toLowerCase();
+          const shown = needle
+            ? data.filter((item) => item.id === beneficiaryId || [item.name, item.displayId, item.guardianName ?? ""].some((text) => text.toLowerCase().includes(needle)))
+            : data;
+          return <div className="grid gap-2">
+            {data.length > 8 && <label className="grid gap-1 text-sm font-semibold">Find beneficiary
+              <Input type="search" value={search} placeholder="Name or ID" onChange={(event) => setSearch(event.target.value)} />
+            </label>}
+            <SelectField label="Beneficiary" value={beneficiaryId} required={requiresBeneficiary} onChange={(event) => {
+              setBeneficiary(event.target.value); setWorker(""); setReassign(false);
+            }}>
+              <option value="">{requiresBeneficiary ? (shown.length ? `Choose a beneficiary (${shown.length})` : "No match") : "No beneficiary"}</option>
+              {shown.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.displayId} · {humanize(item.category)}{item.workerName ? ` · ${item.workerName}` : ""}</option>)}
+            </SelectField>
+          </div>;
+        }}</DataState>}
         <DataState resource={workers}>{() =>
           <SelectField label="Assigned worker" value={candidates.some((worker) => worker.id === assigneeId) ? assigneeId : ""} required
             onChange={(event) => { setWorker(event.target.value); setReassign(false); }}>

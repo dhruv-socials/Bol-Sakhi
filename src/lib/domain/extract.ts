@@ -30,6 +30,7 @@ import {
   DATE_WORDS,
   DENY_WORDS,
   FIELD_KEYWORDS,
+  GUARDIAN_CUES,
   INTENT_KEYWORDS,
   MONTHS,
   MONTH_AGE_WORDS,
@@ -40,6 +41,7 @@ import {
   OBSERVATION_KEYWORDS,
   RECIPIENT_WORDS,
   REPEAT_WORDS,
+  SEX_KEYWORDS,
   STOP_WORDS,
   YEAR_WORDS,
   findPhrases,
@@ -471,19 +473,38 @@ export function extract(transcript: string, ctx: ExtractContext): ExtractionResu
     }
   }
 
-  // 10. Names
-  const name = extractName(transcript, toks, ctx);
+  // 9b. Sex (registration of a child: "ladka", "girl", "பையன்")
+  for (const [sex, list] of Object.entries(SEX_KEYWORDS) as ["male" | "female", string[]][]) {
+    const h = findPhrases(toks, list)[0];
+    if (h && !fields.sex) fields.sex = field(sex, [evSpan(transcript, h.start, h.end)], 0.85);
+  }
+
+  // 10. Names: the guardian ("maa ka naam Kamla") first, then the person, from the remaining words
+  const guardian = extractGuardian(transcript, toks);
+  const nameToks = guardian ? toks.filter((_, i) => !guardian.used.has(i)) : toks;
+  let name = extractName(transcript, nameToks, ctx);
   // 11. Intent
-  const { intent, confidence } = detectIntent(toks, ctx, fields, observations, name !== undefined);
+  const { intent, confidence } = detectIntent(toks, ctx, fields, observations, name !== undefined || guardian !== undefined);
   base.intent = intent;
   base.intentConfidence = confidence;
 
   const kind: DraftKind | undefined =
     ctx.draftKind ?? (intent === "daily_record" || intent === "home_visit" || intent === "register_beneficiary" ? intent : undefined);
 
+  // Registration said in one breath ("Ravi, 2 saal ka ladka"): the first plausible name is the person.
+  if (!name && kind === "register_beneficiary" && ctx.expecting !== "guardianName") {
+    const skip = new Set<number>();
+    for (const list of [...Object.values(INTENT_KEYWORDS), ...Object.values(CATEGORY_KEYWORDS)]) {
+      for (const h of findPhrases(nameToks, list)) for (let i = h.first; i <= h.last; i++) skip.add(i);
+    }
+    for (let i = 0; i < nameToks.length && !name; i++) if (!skip.has(i)) name = nameSpan(transcript, nameToks, i, true, 0.7);
+  }
+  if (guardian && (kind === "register_beneficiary" || ctx.expecting === "guardianName")) {
+    fields.guardianName = field(guardian.hit.value, [guardian.hit.evidence], guardian.hit.confidence);
+  }
   if (name) {
-    if (kind === "register_beneficiary" || ctx.expecting === "name") fields.name = field(name.value, [name.evidence], name.confidence);
-    else if (ctx.expecting === "guardianName") fields.guardianName = field(name.value, [name.evidence], name.confidence);
+    if (ctx.expecting === "guardianName" && !fields.guardianName) fields.guardianName = field(name.value, [name.evidence], name.confidence);
+    else if (kind === "register_beneficiary" || ctx.expecting === "name") fields.name = field(name.value, [name.evidence], name.confidence);
     else fields.beneficiaryName = field(name.value, [name.evidence], name.confidence);
   }
   if (dates.length) {
@@ -495,6 +516,7 @@ export function extract(transcript: string, ctx: ExtractContext): ExtractionResu
     }
   }
   // Drop fields that don't belong to the active kind
+  if (kind !== "register_beneficiary") delete fields.sex;
   if (kind === "daily_record") {
     delete fields.beneficiaryName;
     delete fields.weightKg;
@@ -594,6 +616,27 @@ const NAME_BEFORE_CUES = [
   "house", "home", "'s house", "'s home",
 ];
 
+const GUARDIAN_GLUE = ["ka", "ki", "ke", "naam", "name", "is", "hai", "ji", "का", "की", "के", "नाम", "है", "जी", "பெயர்", "పేరు"];
+
+/** "maa ka naam Kamla", "mother Selvi", "அம்மா பெயர் செல்வி": the guardian's name and the words it used. */
+function extractGuardian(transcript: string, toks: Token[]): { hit: NameHit; used: Set<number> } | undefined {
+  const category = new Set<number>();
+  for (const list of Object.values(CATEGORY_KEYWORDS)) for (const h of findPhrases(toks, list)) for (let i = h.first; i <= h.last; i++) category.add(i);
+  for (const h of findPhrases(toks, GUARDIAN_CUES)) {
+    // "lactating mother", "धात्री माँ" describe the person, not a guardian.
+    if (category.has(h.first) || category.has(h.first - 1)) continue;
+    const used = new Set<number>();
+    for (let i = h.first; i <= h.last; i++) used.add(i);
+    let j = h.last + 1;
+    while (toks[j] && (toks[j].kind === "punct" || GUARDIAN_GLUE.includes(toks[j].norm))) used.add(j++);
+    const hit = nameSpan(transcript, toks, j, true, 0.8);
+    if (!hit) continue;
+    for (let i = j; i < toks.length && toks[i].start < hit.evidence.end; i++) used.add(i);
+    return { hit, used };
+  }
+  return undefined;
+}
+
 function extractName(transcript: string, toks: Token[], ctx: ExtractContext): NameHit | undefined {
   // a) explicit name cue: "naam Priya hai", "name is Priya", "பெயர் பிரியா", "పేరు ప్రియ"
   for (const h of findPhrases(toks, NAME_CUES)) {
@@ -637,7 +680,10 @@ function extractName(transcript: string, toks: Token[], ctx: ExtractContext): Na
   }
   // d) expecting a name: take the first plausible name token(s)
   if (ctx.expecting === "beneficiaryName" || ctx.expecting === "name" || ctx.expecting === "guardianName") {
+    const intentWords = new Set<number>();
+    for (const list of Object.values(INTENT_KEYWORDS)) for (const h of findPhrases(toks, list)) for (let i = h.first; i <= h.last; i++) intentWords.add(i);
     for (let i = 0; i < toks.length; i++) {
+      if (intentWords.has(i)) continue;
       const nh = nameSpan(transcript, toks, i, true, 0.75);
       if (nh) return nh;
     }

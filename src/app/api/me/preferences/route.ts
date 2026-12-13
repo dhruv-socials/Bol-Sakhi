@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { after } from "next/server";
 import { z } from "zod";
 import { requireActor } from "@/server/auth/guard";
 import { getDb } from "@/server/db/client";
@@ -32,7 +33,13 @@ export const PUT = route(async (req: Request) => {
     const [saved] = await tx.select().from(userPreferences).where(eq(userPreferences.userId, actor.id));
     return saved;
   });
-  // Optional, non-blocking mirror of NON-SENSITIVE preferences to Lighthouse Memory (opt-in only).
-  const memory = await syncPreferenceMemory(actor.id, row ?? null, uiLang ?? actor.lang);
-  return Response.json({ ok: true, data: row, memory });
+  // Optional mirror of NON-SENSITIVE preferences to Lighthouse Memory (opt-in only).
+  // Runs after the response so a slow memory service never delays a settings change.
+  const mirror = () => syncPreferenceMemory(actor.id, row ?? null, uiLang ?? actor.lang).then(() => undefined, () => undefined);
+  try {
+    after(mirror);
+  } catch {
+    void mirror(); // outside a request scope (tests, scripts)
+  }
+  return Response.json({ ok: true, data: row });
 });

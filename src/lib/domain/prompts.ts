@@ -34,6 +34,11 @@ const TODAY_WORD: Record<Lang, string> = { en: "Today", hi: "आज", ta: "இ�
 const YESTERDAY_WORD: Record<Lang, string> = { en: "Yesterday", hi: "कल", ta: "நேற்று", te: "నిన్న" };
 
 /** "13 December", prefixed with "Today,"/"आज," when it is today. */
+/** Read-backs say just "Today" for today's records; any other day is spoken in full. */
+function readbackDate(lang: Lang, iso: string | undefined, today?: string): string {
+  return today && iso === today ? TODAY_WORD[lang] : spokenDate(lang, iso, today);
+}
+
 export function spokenDate(lang: Lang, iso: string | undefined, today?: string): string {
   if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso ?? "";
   const [, m, d] = iso.split("-").map(Number);
@@ -51,24 +56,24 @@ export const FIELD_LABELS: Record<Lang, Partial<Record<FieldKey | "change", stri
   en: {
     date: "date", attendance: "attendance", hotMeals: "hot meals", thrDistributed: "take-home ration packets",
     beneficiaryName: "name", beneficiaryId: "beneficiary", visitDate: "visit date", weightKg: "weight", observations: "observations",
-    notes: "notes", name: "name", category: "category", ageMonths: "age", guardianName: "guardian's name", expectedDeliveryDate: "expected delivery date",
+    notes: "notes", name: "name", category: "category", ageMonths: "age", sex: "boy or girl", guardianName: "mother's or guardian's name", expectedDeliveryDate: "expected delivery date",
   },
   hi: {
     date: "तारीख", attendance: "उपस्थिति", hotMeals: "गरम खाना", thrDistributed: "राशन पैकेट",
     beneficiaryName: "नाम", beneficiaryId: "लाभार्थी", visitDate: "दौरे की तारीख", weightKg: "वज़न", observations: "लक्षण",
-    notes: "नोट", name: "नाम", category: "श्रेणी", ageMonths: "उम्र", guardianName: "अभिभावक का नाम", expectedDeliveryDate: "डिलीवरी की तारीख",
+    notes: "नोट", name: "नाम", category: "श्रेणी", ageMonths: "उम्र", sex: "लड़का या लड़की", guardianName: "माँ या अभिभावक का नाम", expectedDeliveryDate: "डिलीवरी की तारीख",
   },
   ta: {
     // REVIEW
     date: "தேதி", attendance: "வருகை", hotMeals: "சூடான உணவு", thrDistributed: "ரேஷன் பாக்கெட்",
     beneficiaryName: "பெயர்", beneficiaryId: "பயனாளி", visitDate: "வருகை தேதி", weightKg: "எடை", observations: "அறிகுறிகள்",
-    notes: "குறிப்பு", name: "பெயர்", category: "வகை", ageMonths: "வயது", guardianName: "பாதுகாவலர் பெயர்", expectedDeliveryDate: "பிரசவ தேதி",
+    notes: "குறிப்பு", name: "பெயர்", category: "வகை", ageMonths: "வயது", sex: "பையனா பொண்ணா", guardianName: "அம்மா அல்லது பாதுகாவலர் பெயர்", expectedDeliveryDate: "பிரசவ தேதி",
   },
   te: {
     // REVIEW
     date: "తేదీ", attendance: "హాజరు", hotMeals: "వేడి భోజనం", thrDistributed: "రేషన్ ప్యాకెట్లు",
     beneficiaryName: "పేరు", beneficiaryId: "లబ్ధిదారు", visitDate: "సందర్శన తేదీ", weightKg: "బరువు", observations: "లక్షణాలు",
-    notes: "నోట్", name: "పేరు", category: "వర్గం", ageMonths: "వయసు", guardianName: "సంరక్షకుల పేరు", expectedDeliveryDate: "ప్రసవ తేదీ",
+    notes: "నోట్", name: "పేరు", category: "వర్గం", ageMonths: "వయసు", sex: "అబ్బాయా అమ్మాయా", guardianName: "తల్లి లేదా సంరక్షకుల పేరు", expectedDeliveryDate: "ప్రసవ తేదీ",
   },
 };
 
@@ -132,7 +137,8 @@ const ASK: Record<Lang, Partial<Record<FieldKey | "change", string>>> = {
     weightKg: "What was the weight, in kilos?",
     name: "What is the name?",
     category: "Is this a child, a pregnant woman, or a lactating mother?",
-    ageMonths: "How old is the child?",
+    ageMonths: "How old? Say it in years, or in months for a baby.",
+    sex: "Is the child a boy or a girl?",
     guardianName: "What is the mother's or guardian's name?",
     expectedDeliveryDate: "What is the expected delivery date?",
     change: "What should I change? Please tell me.",
@@ -147,7 +153,8 @@ const ASK: Record<Lang, Partial<Record<FieldKey | "change", string>>> = {
     weightKg: "वज़न कितना था, किलो में?",
     name: "नाम क्या है?",
     category: "बच्चा है, गर्भवती है, या धात्री माँ?",
-    ageMonths: "बच्चे की उम्र कितनी है?",
+    ageMonths: "उम्र कितनी है? साल में बताइए, छोटे बच्चे की महीनों में।",
+    sex: "बच्चा लड़का है या लड़की?",
     guardianName: "माँ या अभिभावक का नाम क्या है?",
     expectedDeliveryDate: "डिलीवरी की संभावित तारीख क्या है?",
     change: "क्या बदलना है? बताइए।",
@@ -163,7 +170,8 @@ const ASK: Record<Lang, Partial<Record<FieldKey | "change", string>>> = {
     weightKg: "எடை எத்தனை கிலோ?",
     name: "பெயர் என்ன?",
     category: "குழந்தையா, கர்ப்பிணியா, இல்ல பாலூட்டும் தாயா?",
-    ageMonths: "குழந்தைக்கு எத்தனை வயசு?",
+    ageMonths: "வயசு என்ன? வருஷத்துல சொல்லுங்க, சின்ன குழந்தைக்கு மாசத்துல.",
+    sex: "பையனா, பொண்ணா?",
     guardianName: "அம்மா அல்லது பாதுகாவலர் பெயர் என்ன?",
     expectedDeliveryDate: "பிரசவ தேதி எப்போ?",
     change: "எதை மாத்தணும்? சொல்லுங்க.",
@@ -179,12 +187,55 @@ const ASK: Record<Lang, Partial<Record<FieldKey | "change", string>>> = {
     weightKg: "బరువు ఎన్ని కిలోలు?",
     name: "పేరు ఏమిటి?",
     category: "పిల్లలా, గర్భిణీనా, లేదా బాలింతనా?",
-    ageMonths: "పిల్లల వయసు ఎంత?",
+    ageMonths: "వయసు ఎంత? సంవత్సరాల్లో చెప్పండి, చిన్న బిడ్డకు నెలల్లో.",
+    sex: "అబ్బాయా, అమ్మాయా?",
     guardianName: "తల్లి లేదా సంరక్షకుల పేరు ఏమిటి?",
     expectedDeliveryDate: "ప్రసవ తేదీ ఎప్పుడు?",
     change: "ఏమి మార్చాలి? చెప్పండి.",
   },
 };
+
+const SEX_LABELS: Record<Lang, Record<"male" | "female", string>> = {
+  en: { male: "boy", female: "girl" },
+  hi: { male: "लड़का", female: "लड़की" },
+  ta: { male: "பையன்", female: "பொண்ணு" }, // REVIEW
+  te: { male: "అబ్బాయి", female: "అమ్మాయి" }, // REVIEW
+};
+
+const AND: Record<Lang, string> = { en: "and", hi: "और", ta: "மற்றும்", te: "మరియు" };
+
+/** "attendance, hot meals and ration packets" from a comma-separated list of field keys. */
+function fieldList(lang: Lang, keys: unknown): string {
+  const names = String(keys ?? "").split(",").filter(Boolean).map((k) => FIELD_LABELS[lang][k as FieldKey] ?? k);
+  if (names.length <= 1) return names.join("");
+  return `${names.slice(0, -1).join(", ")} ${AND[lang]} ${names[names.length - 1]}`;
+}
+
+const ASK_ALL: Record<Lang, Record<DraftKindKey, (p: P) => string>> = {
+  en: {
+    daily_record: () => "Tell me today's attendance, how many got a hot meal, and how many ration packets were given.",
+    home_visit: (p) => `Tell me about the visit${p.name ? ` to ${p.name}` : ""}: the weight if you measured it, and anything you noticed. Or say "nothing else".`,
+    register_beneficiary: () => "Tell me about the new person: name, child, pregnant or lactating mother, age, and the mother's or guardian's name.",
+  },
+  hi: {
+    daily_record: () => "आज की हाज़िरी, कितनों को गरम खाना मिला, और कितने राशन पैकेट बाँटे — एक साथ बता दीजिए।",
+    home_visit: (p) => `${p.name ? `${p.name} के ` : ""}दौरे के बारे में बताइए: वज़न लिया हो तो वज़न, और कुछ ध्यान दिया हो तो वह। नहीं तो "बस इतना" बोलिए।`,
+    register_beneficiary: () => "नए व्यक्ति के बारे में बताइए: नाम, बच्चा है, गर्भवती या धात्री माँ, उम्र, और माँ या अभिभावक का नाम।",
+  },
+  ta: {
+    // REVIEW
+    daily_record: () => "இன்னைக்கு வருகை, எத்தனை பேருக்கு சூடான உணவு, எத்தனை ரேஷன் பாக்கெட் — எல்லாம் சேர்த்து சொல்லுங்க.",
+    home_visit: (p) => `${p.name ? `${p.name} ` : ""}வருகை பற்றி சொல்லுங்க: எடை பார்த்திருந்தா எடை, கவனிச்சது ஏதாவது. இல்லன்னா "அவ்வளவுதான்" சொல்லுங்க.`,
+    register_beneficiary: () => "புதிய நபர் பற்றி சொல்லுங்க: பெயர், குழந்தையா கர்ப்பிணியா பாலூட்டும் தாயா, வயசு, அம்மா அல்லது பாதுகாவலர் பெயர்.",
+  },
+  te: {
+    // REVIEW
+    daily_record: () => "ఈరోజు హాజరు, ఎంత మందికి వేడి భోజనం, ఎన్ని రేషన్ ప్యాకెట్లు — అన్నీ కలిపి చెప్పండి.",
+    home_visit: (p) => `${p.name ? `${p.name} ` : ""}సందర్శన గురించి చెప్పండి: బరువు చూసి ఉంటే బరువు, ఏమైనా గమనించి ఉంటే అది. లేకపోతే "అంతే" అనండి.`,
+    register_beneficiary: () => "కొత్త వ్యక్తి గురించి చెప్పండి: పేరు, పిల్లలా గర్భిణీనా బాలింతనా, వయసు, తల్లి లేదా సంరక్షకుల పేరు.",
+  },
+};
+type DraftKindKey = "daily_record" | "home_visit" | "register_beneficiary";
 
 const label = (lang: Lang, f: unknown) => FIELD_LABELS[lang][f as FieldKey] ?? String(f ?? "");
 const opt = (v: unknown, s: string) => (v !== undefined && v !== null && v !== "" ? s : "");
@@ -207,7 +258,7 @@ const COPY: Record<Lang, Copy> = {
     readback_visit: (p) =>
       `Home visit to ${p.name}, ID ${p.displayId}, ${p.dateText}.${opt(p.weight, ` Weight ${p.weight} kg.`)}${opt(p.observations, ` Reported: ${obsList("en", p.observations)}.`)}${opt(p.absent, ` Not present: ${obsList("en", p.absent)}.`)} Is this correct?`,
     readback_registration: (p) =>
-      `New registration: ${p.name}${opt(p.categoryText, `, ${p.categoryText}`)}${opt(p.ageText, `, ${p.ageText}`)}${opt(p.guardianName, `, guardian ${p.guardianName}`)}${opt(p.eddText, `, expected delivery ${p.eddText}`)}. Is this correct?`,
+      `New registration: ${p.name}${opt(p.categoryText, `, ${p.categoryText}`)}${opt(p.sexText, `, ${p.sexText}`)}${opt(p.ageText, `, ${p.ageText}`)}${opt(p.guardianName, `, guardian ${p.guardianName}`)}${opt(p.eddText, `, expected delivery ${p.eddText}`)}. Is this correct?`,
     confirm_question: () => "Is this correct? Say yes to save, or tell me what to change.",
     saved: () => "Saved. Thank you!",
     saved_offline: () => "Saved on this phone. It will sync when the internet is back.",
@@ -219,6 +270,9 @@ const COPY: Record<Lang, Copy> = {
     offer_guided: () => "Let's go step by step. I'll ask one thing at a time.",
     correction_applied: (p) => `Okay, changed ${label("en", p.field)} to ${p.value}.`,
     confirm_ambiguous: () => "Please say yes to save, or tell me what to change.",
+    ask_all: (p) => ASK_ALL.en[p.kind as DraftKindKey]?.(p) ?? "",
+    ask_missing: (p) => `I still need the ${fieldList("en", p.fields)}.`,
+    duplicate_daily: (p) => `A record for ${spokenDate("en", String(p.date), String(p.today) || undefined)} is already saved. You can change it from Records.`,
     briefing: (p) => String(p.text ?? ""),
   },
   hi: {
@@ -234,7 +288,7 @@ const COPY: Record<Lang, Copy> = {
     readback_visit: (p) =>
       `${p.name} (आईडी ${p.displayId}) के घर का दौरा, ${p.dateText}।${opt(p.weight, ` वज़न ${p.weight} किलो।`)}${opt(p.observations, ` बताया गया: ${obsList("hi", p.observations)}।`)}${opt(p.absent, ` नहीं है: ${obsList("hi", p.absent)}।`)} क्या यह सही है?`,
     readback_registration: (p) =>
-      `नया पंजीकरण: ${p.name}${opt(p.categoryText, `, ${p.categoryText}`)}${opt(p.ageText, `, ${p.ageText}`)}${opt(p.guardianName, `, अभिभावक ${p.guardianName}`)}${opt(p.eddText, `, डिलीवरी ${p.eddText}`)}। क्या यह सही है?`,
+      `नया पंजीकरण: ${p.name}${opt(p.categoryText, `, ${p.categoryText}`)}${opt(p.sexText, `, ${p.sexText}`)}${opt(p.ageText, `, ${p.ageText}`)}${opt(p.guardianName, `, अभिभावक ${p.guardianName}`)}${opt(p.eddText, `, डिलीवरी ${p.eddText}`)}। क्या यह सही है?`,
     confirm_question: () => "क्या यह सही है? सेव करने के लिए हाँ बोलिए, या बताइए क्या बदलना है।",
     saved: () => "सेव हो गया। धन्यवाद!",
     saved_offline: () => "फ़ोन में सेव हो गया। इंटरनेट आने पर अपने आप भेज दिया जाएगा।",
@@ -246,6 +300,9 @@ const COPY: Record<Lang, Copy> = {
     offer_guided: () => "चलिए एक-एक करके करते हैं। मैं एक बार में एक ही बात पूछूँगी।",
     correction_applied: (p) => `ठीक है, ${label("hi", p.field)} ${p.value} कर दिया।`,
     confirm_ambiguous: () => "सेव करने के लिए हाँ बोलिए, या बताइए क्या बदलना है।",
+    ask_all: (p) => ASK_ALL.hi[p.kind as DraftKindKey]?.(p) ?? "",
+    ask_missing: (p) => `अभी ${fieldList("hi", p.fields)} बताना बाकी है।`,
+    duplicate_daily: (p) => `${spokenDate("hi", String(p.date), String(p.today) || undefined)} का रिकॉर्ड पहले से सेव है। बदलना हो तो रिकॉर्ड में जाकर बदलिए।`,
     briefing: (p) => String(p.text ?? ""),
   },
   ta: {
@@ -262,7 +319,7 @@ const COPY: Record<Lang, Copy> = {
     readback_visit: (p) =>
       `${p.name} (ஐடி ${p.displayId}) வீட்டு வருகை, ${p.dateText}.${opt(p.weight, ` எடை ${p.weight} கிலோ.`)}${opt(p.observations, ` சொன்னது: ${obsList("ta", p.observations)}.`)}${opt(p.absent, ` இல்லாதது: ${obsList("ta", p.absent)}.`)} இது சரியா?`,
     readback_registration: (p) =>
-      `புதிய பதிவு: ${p.name}${opt(p.categoryText, `, ${p.categoryText}`)}${opt(p.ageText, `, ${p.ageText}`)}${opt(p.guardianName, `, பாதுகாவலர் ${p.guardianName}`)}${opt(p.eddText, `, பிரசவ தேதி ${p.eddText}`)}. இது சரியா?`,
+      `புதிய பதிவு: ${p.name}${opt(p.categoryText, `, ${p.categoryText}`)}${opt(p.sexText, `, ${p.sexText}`)}${opt(p.ageText, `, ${p.ageText}`)}${opt(p.guardianName, `, பாதுகாவலர் ${p.guardianName}`)}${opt(p.eddText, `, பிரசவ தேதி ${p.eddText}`)}. இது சரியா?`,
     confirm_question: () => "இது சரியா? சேமிக்க 'ஆமா' சொல்லுங்க, இல்லன்னா எதை மாத்தணும்னு சொல்லுங்க.",
     saved: () => "சேமிச்சாச்சு. நன்றி!",
     saved_offline: () => "இந்த போன்ல சேமிச்சாச்சு. இணையம் வந்ததும் அனுப்பப்படும்.",
@@ -274,6 +331,9 @@ const COPY: Record<Lang, Copy> = {
     offer_guided: () => "ஒவ்வொண்ணா பண்ணலாம். ஒரு நேரத்துல ஒரு கேள்வி கேட்கிறேன்.",
     correction_applied: (p) => `சரி, ${label("ta", p.field)} ${p.value} ஆக மாத்திட்டேன்.`,
     confirm_ambiguous: () => "சேமிக்க 'ஆமா' சொல்லுங்க, இல்லன்னா எதை மாத்தணும்னு சொல்லுங்க.",
+    ask_all: (p) => ASK_ALL.ta[p.kind as DraftKindKey]?.(p) ?? "",
+    ask_missing: (p) => `இன்னும் ${fieldList("ta", p.fields)} சொல்லணும்.`,
+    duplicate_daily: (p) => `${spokenDate("ta", String(p.date), String(p.today) || undefined)} பதிவு ஏற்கனவே சேமிச்சாச்சு. மாத்தணும்னா பதிவுகள்ல மாத்துங்க.`,
     briefing: (p) => String(p.text ?? ""),
   },
   te: {
@@ -290,7 +350,7 @@ const COPY: Record<Lang, Copy> = {
     readback_visit: (p) =>
       `${p.name} (ఐడి ${p.displayId}) ఇంటి సందర్శన, ${p.dateText}.${opt(p.weight, ` బరువు ${p.weight} కిలోలు.`)}${opt(p.observations, ` చెప్పినవి: ${obsList("te", p.observations)}.`)}${opt(p.absent, ` లేనివి: ${obsList("te", p.absent)}.`)} ఇది సరైనదేనా?`,
     readback_registration: (p) =>
-      `కొత్త నమోదు: ${p.name}${opt(p.categoryText, `, ${p.categoryText}`)}${opt(p.ageText, `, ${p.ageText}`)}${opt(p.guardianName, `, సంరక్షకులు ${p.guardianName}`)}${opt(p.eddText, `, ప్రసవ తేదీ ${p.eddText}`)}. ఇది సరైనదేనా?`,
+      `కొత్త నమోదు: ${p.name}${opt(p.categoryText, `, ${p.categoryText}`)}${opt(p.sexText, `, ${p.sexText}`)}${opt(p.ageText, `, ${p.ageText}`)}${opt(p.guardianName, `, సంరక్షకులు ${p.guardianName}`)}${opt(p.eddText, `, ప్రసవ తేదీ ${p.eddText}`)}. ఇది సరైనదేనా?`,
     confirm_question: () => "ఇది సరైనదేనా? సేవ్ చేయడానికి 'అవును' అనండి, లేదా ఏమి మార్చాలో చెప్పండి.",
     saved: () => "సేవ్ అయింది. ధన్యవాదాలు!",
     saved_offline: () => "ఈ ఫోన్‌లో సేవ్ అయింది. ఇంటర్నెట్ వచ్చాక పంపబడుతుంది.",
@@ -302,6 +362,9 @@ const COPY: Record<Lang, Copy> = {
     offer_guided: () => "ఒక్కొక్కటిగా చేద్దాం. ఒకసారి ఒక ప్రశ్న మాత్రమే అడుగుతాను.",
     correction_applied: (p) => `సరే, ${label("te", p.field)} ${p.value} గా మార్చాను.`,
     confirm_ambiguous: () => "సేవ్ చేయడానికి 'అవును' అనండి, లేదా ఏమి మార్చాలో చెప్పండి.",
+    ask_all: (p) => ASK_ALL.te[p.kind as DraftKindKey]?.(p) ?? "",
+    ask_missing: (p) => `ఇంకా ${fieldList("te", p.fields)} చెప్పాలి.`,
+    duplicate_daily: (p) => `${spokenDate("te", String(p.date), String(p.today) || undefined)} నమోదు ఇప్పటికే సేవ్ అయింది. మార్చాలంటే రికార్డుల్లో మార్చండి.`,
     briefing: (p) => String(p.text ?? ""),
   },
 };
@@ -321,7 +384,7 @@ export function readbackDaily(lang: Lang, f: DailyRecordFields, today?: string):
     attendance: f.attendance ?? "",
     hotMeals: f.hotMeals ?? "",
     date: f.date ?? "",
-    dateText: spokenDate(lang, f.date, today),
+    dateText: readbackDate(lang, f.date, today),
   };
   if (f.thrDistributed != null) params.thr = f.thrDistributed;
   return { key: "readback_daily", params };
@@ -338,7 +401,7 @@ export function readbackVisit(
     name: beneficiary?.name ?? f.beneficiaryName ?? "",
     displayId: beneficiary?.displayId ?? "",
     date: f.visitDate ?? "",
-    dateText: spokenDate(lang, f.visitDate, today),
+    dateText: readbackDate(lang, f.visitDate, today),
   };
   if (f.weightKg != null) params.weight = f.weightKg;
   const reported = [...new Set(obs.filter((o) => !o.negated).map((o) => o.code))];
@@ -354,6 +417,10 @@ export function readbackRegistration(lang: Lang, f: RegistrationFields): Prompt 
     category: f.category ?? "",
     categoryText: f.category ? CATEGORY_LABELS[lang][f.category] : "",
   };
+  if (f.sex && f.category === "child") {
+    params.sex = f.sex;
+    params.sexText = SEX_LABELS[lang][f.sex];
+  }
   if (f.ageMonths != null) {
     params.ageMonths = f.ageMonths;
     params.ageText = ageText(lang, f.ageMonths);

@@ -47,7 +47,7 @@ export default function DashboardPage() {
               <h2 className="text-[28px] font-semibold tracking-[-0.02em]">Overview</h2>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button size="md" asChild><Link href="/s/reviews">Review submissions ({metrics.pendingReviews})</Link></Button>
-                <Button size="md" variant="secondary" asChild><Link href="/s/tasks">Assign visit</Link></Button>
+                <Button size="md" variant="secondary" asChild><Link href="/s/tasks?create=1">Assign visit</Link></Button>
                 <Button size="md" variant="plain" asChild><Link href={endpoint("/s/export", query)}>Export daily records</Link></Button>
               </div>
             </div>

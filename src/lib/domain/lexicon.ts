@@ -180,7 +180,7 @@ export const INTENT_KEYWORDS: Record<"daily_record" | "home_visit" | "register_b
     "ఇంటికి", "ఇల్లు", "ఇంటి*", "వెళ్ళాను", "వెళ్లాను", "చూశాను", "విజిట్*",
   ],
   register_beneficiary: [
-    "register", "registration", "new beneficiary", "new child", "new mother", "add beneficiary", "enrol", "enroll", "add new",
+    "register", "registration", "new registration", "new person", "new entry", "add person", "add a person", "new beneficiary", "new child", "new mother", "add beneficiary", "enrol", "enroll", "add new",
     "naya bachcha", "naya bacha", "nayi", "naya", "panjikaran", "darj karo", "naam likho", "register karo",
     "नया", "नई", "नया बच्चा", "पंजीकरण", "रजिस्टर", "दर्ज",
     "புதிய", "பதிவு செய்*", "ரெஜிஸ்டர்*", "சேர்*",
@@ -311,6 +311,27 @@ export const GUARDIAN_RELATION_WORDS = [
   "की बेटी", "का बेटा", "की बच्ची", "का बच्चा",
   "மகள்", "மகன்", "பொண்ணு", "பையன்",
   "కూతురు", "కొడుకు", "బిడ్డ",
+];
+
+/** Sex of a child being registered (women are recorded as female automatically). */
+export const SEX_KEYWORDS: Record<"male" | "female", string[]> = {
+  male: [
+    "boy", "male", "son", "ladka", "beta", "baalak", "balak", "लड़का", "बेटा", "बालक", "पुरुष",
+    "பையன்*", "ஆண்*", "மகன்*", "అబ్బాయి*", "మగ*", "కొడుకు*", "బాబు",
+  ],
+  female: [
+    "girl", "female", "daughter", "ladki", "beti", "bachchi", "baalika", "balika", "लड़की", "बेटी", "बच्ची", "बालिका", "महिला",
+    "பொண்ணு*", "பெண்*", "மகள்*", "అమ్మాయి*", "ఆడ*", "కూతురు*", "పాప",
+  ],
+};
+
+/** Words that introduce the mother's / father's / husband's / guardian's name. */
+export const GUARDIAN_CUES = [
+  "mother's name", "mother name", "mother", "mom", "father's name", "father name", "father", "husband's name", "husband", "guardian's name", "guardian",
+  "maa ka naam", "maa", "mata", "mummy", "ammi", "papa", "pita", "pati", "abhibhavak",
+  "माँ का नाम", "मां का नाम", "माँ", "मां", "माता", "पिता", "पति", "अभिभावक", "मम्मी", "पापा",
+  "அம்மா பெயர்*", "அம்மா*", "தாய்*", "அப்பா*", "கணவர்*", "பாதுகாவலர்*",
+  "తల్లి పేరు*", "తల్లి*", "అమ్మ*", "నాన్న*", "తండ్రి*", "భర్త*", "సంరక్షకు*",
 ];
 
 export const YEAR_WORDS = [

@@ -59,6 +59,7 @@ export const beneficiaryPayload = z.object({
   dateOfBirth: isoDate.optional().nullable(),
   expectedDeliveryDate: isoDate.optional().nullable(),
   guardianName: z.string().trim().max(80).optional().nullable(),
+  sex: z.enum(["female", "male"]).optional().nullable(),
   aliases: z.array(z.string().max(80)).max(5).optional(),
 });
 
@@ -81,6 +82,8 @@ export const correctionPayload = z.object({
     .strict()
     .refine((c) => Object.values(c).some((value) => value !== undefined), "No changes"),
   reason: z.string().max(300).optional(),
+  /** A record-clarification task this correction answers; completed with it. */
+  taskId: entityId.optional(),
   evidence: evidenceSchema,
 }).refine(({ recordType, changes }) => {
   const fields = recordType === "daily_record"

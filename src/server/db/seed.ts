@@ -36,8 +36,83 @@ type Ben = {
   ageMonths?: number;
   eddInDays?: number;
   guardian?: string;
+  sex?: "female" | "male";
   worker: string;
 };
+
+/** Existing named demo children who are boys (everyone else seeded before the roster expansion is a girl). */
+const BOYS = new Set(["ben_aarav", "ben_rohan", "ben_kabir", "ben_arun", "ben_ravi"]);
+
+type Extra = [first: string, last: string, native: string, sex: "female" | "male"];
+
+/**
+ * A fuller synthetic roster (~20 people per demo worker): about 60% children aged
+ * 6 months–6 years, 25% pregnant and 15% lactating women. First names avoid the
+ * scripted demo names (Priya, Meena, Sravani, Aarav, Sita, ...) so disambiguation
+ * demos keep exactly the intended matches.
+ */
+const EXTRA: { centre: string; prefix: string; workers: string[]; children: Extra[]; pregnant: Extra[]; lactating: Extra[]; guardians: string[] }[] = [
+  {
+    centre: "ctr_rampur", prefix: "rmp", workers: ["usr_sunita", "usr_sunita", "usr_asha"],
+    children: [
+      ["Anjali", "Verma", "अंजलि", "female"], ["Vikas", "Yadav", "विकास", "male"], ["Sonu", "Prajapati", "सोनू", "male"],
+      ["Khushi", "Maurya", "खुशी", "female"], ["Aditya", "Pal", "आदित्य", "male"], ["Muskan", "Khatoon", "मुस्कान", "female"],
+      ["Ankit", "Saini", "अंकित", "male"], ["Tanvi", "Gupta", "तन्वी", "female"], ["Harsh", "Chauhan", "हर्ष", "male"],
+      ["Pinki", "Kumari", "पिंकी", "female"], ["Rahul", "Nishad", "राहुल", "male"], ["Shreya", "Tiwari", "श्रेया", "female"],
+      ["Ayaan", "Ansari", "अयान", "male"],
+    ],
+    pregnant: [["Usha", "Devi", "उषा", "female"], ["Mamta", "Rajput", "ममता", "female"], ["Nisha", "Patel", "निशा", "female"], ["Rinki", "Sahu", "रिंकी", "female"]],
+    lactating: [["Sapna", "Kushwaha", "सपना", "female"], ["Lalita", "Bind", "ललिता", "female"], ["Sarita", "Jatav", "सरिता", "female"]],
+    guardians: ["Kamla", "Suman", "Rani", "Shanti", "Bharti", "Reena", "Poonam", "Asma", "Kusum", "Manju", "Sushila", "Farida", "Lata"],
+  },
+  {
+    centre: "ctr_kovil", prefix: "kvl", workers: ["usr_kavitha"],
+    children: [
+      ["Karthik", "Selvan", "கார்த்திக்", "male"], ["Nila", "Murugan", "நிலா", "female"], ["Harini", "Ganesh", "ஹரிணி", "female"],
+      ["Surya", "Pandian", "சூர்யா", "male"], ["Yazhini", "Raja", "யாழினி", "female"], ["Dinesh", "Kumar", "தினேஷ்", "male"],
+      ["Abinaya", "Senthil", "அபிநயா", "female"], ["Vetri", "Maran", "வெற்றி", "male"], ["Thamarai", "Selvi", "தாமரை", "female"],
+    ],
+    pregnant: [["Revathi", "Anand", "ரேவதி", "female"], ["Malathi", "Kannan", "மாலதி", "female"], ["Jothi", "Prakash", "ஜோதி", "female"]],
+    lactating: [["Saranya", "Bala", "சரண்யா", "female"], ["Gowri", "Shankar", "கௌரி", "female"], ["Ponni", "Arasu", "பொன்னி", "female"]],
+    guardians: ["Lakshmi", "Muthu", "Valli", "Chitra", "Kala", "Amutha", "Sumathi", "Bhuvana", "Geetha"],
+  },
+  {
+    centre: "ctr_konda", prefix: "knd", workers: ["usr_lakshmi"],
+    children: [
+      ["Harika", "Naidu", "హారిక", "female"], ["Varun", "Goud", "వరుణ్", "male"], ["Sindhu", "Reddy", "సింధు", "female"],
+      ["Akhil", "Varma", "అఖిల్", "male"], ["Deepika", "Chowdary", "దీపిక", "female"], ["Manoj", "Yadav", "మనోజ్", "male"],
+      ["Keerthi", "Sagar", "కీర్తి", "female"], ["Nikhil", "Babu", "నిఖిల్", "male"], ["Pranathi", "Devi", "ప్రణతి", "female"],
+    ],
+    pregnant: [["Swapna", "Kumari", "స్వప్న", "female"], ["Madhavi", "Latha", "మాధవి", "female"], ["Jyothi", "Goud", "జ్యోతి", "female"]],
+    lactating: [["Sirisha", "Ramesh", "శిరీష", "female"], ["Navya", "Sri", "నవ్య", "female"]],
+    guardians: ["Rani", "Saroja", "Vijaya", "Kalyani", "Uma", "Sujatha", "Aruna", "Lavanya", "Radhika"],
+  },
+];
+
+/** Deterministic ages (months) and due dates so the demo looks the same every reset. */
+const CHILD_AGES = [8, 14, 19, 25, 31, 37, 43, 49, 55, 61, 67, 11, 28];
+const EDD_DAYS = [25, 60, 95, 130];
+
+function extraBeneficiaries(): Ben[] {
+  const out: Ben[] = [];
+  for (const g of EXTRA) {
+    let i = 0;
+    const worker = () => g.workers[i++ % g.workers.length];
+    const id = (first: string) => `ben_${g.prefix}_${first.toLowerCase()}`;
+    g.children.forEach(([first, last, native, sex], k) => out.push({
+      id: id(first), centre: g.centre, name: `${first} ${last}`, aliases: [first, native], category: "child",
+      ageMonths: CHILD_AGES[k % CHILD_AGES.length], guardian: g.guardians[k % g.guardians.length], sex, worker: worker(),
+    }));
+    g.pregnant.forEach(([first, last, native], k) => out.push({
+      id: id(first), centre: g.centre, name: `${first} ${last}`, aliases: [first, native], category: "pregnant",
+      eddInDays: EDD_DAYS[k % EDD_DAYS.length], sex: "female", worker: worker(),
+    }));
+    g.lactating.forEach(([first, last, native]) => out.push({
+      id: id(first), centre: g.centre, name: `${first} ${last}`, aliases: [first, native], category: "lactating", sex: "female", worker: worker(),
+    }));
+  }
+  return out;
+}
 
 export async function seed(db: Db) {
   await db.execute(sql.raw(`TRUNCATE ${TABLES.map((t) => `"${t}"`).join(", ")} RESTART IDENTITY CASCADE`));
@@ -110,6 +185,8 @@ async function insertDemoData(db: Pick<Db, "insert" | "update" | "execute">) {
     { id: "ben_priya_x", centre: "ctr_other", name: "Priya Negi", aliases: ["Priya"], category: "child", ageMonths: 41, guardian: "Hema", worker: "usr_anita" },
   ];
 
+  bens.push(...extraBeneficiaries());
+
   const centreCodes: Record<string, string> = { ctr_rampur: "AWC12", ctr_kovil: "AWC07", ctr_konda: "AWC21", ctr_other: "AWC30" };
   const counters: Record<string, number> = {};
   for (const b of bens) {
@@ -125,6 +202,7 @@ async function insertDemoData(db: Pick<Db, "insert" | "update" | "execute">) {
       dateOfBirth: dob,
       expectedDeliveryDate: b.eddInDays != null ? addDays(today, b.eddInDays) : null,
       guardianName: b.guardian ?? null,
+      sex: b.category === "child" ? (b.sex ?? (BOYS.has(b.id) ? "male" : "female")) : "female",
       createdBy: "usr_meena",
     });
     await db.insert(s.beneficiaryAssignments).values({
@@ -137,12 +215,14 @@ async function insertDemoData(db: Pick<Db, "insert" | "update" | "execute">) {
     });
   }
 
-  // Daily records for the past 12 days (today intentionally left for the live demo; a few gaps).
+  // Daily records for the past three weeks (today intentionally left for the live demo; a few gaps).
+  // Rampur days 14–16 are left empty: the end-to-end tests record those dates.
   const daily: (typeof s.dailyRecords.$inferInsert)[] = [];
   const workerOf: Record<string, string> = { ctr_rampur: "usr_sunita", ctr_kovil: "usr_kavitha", ctr_konda: "usr_lakshmi", ctr_other: "usr_anita" };
   for (const centre of Object.keys(workerOf)) {
-    for (let d = 12; d >= 1; d--) {
+    for (let d = 21; d >= 1; d--) {
       if ((centre === "ctr_konda" && d % 5 === 0) || (centre === "ctr_kovil" && d === 3)) continue;
+      if (centre === "ctr_rampur" && d >= 14 && d <= 16) continue;
       const attendance = 22 + ((d * 7 + centre.length) % 9);
       const hotMeals = attendance - (d % 3);
       daily.push({
@@ -182,6 +262,19 @@ async function insertDemoData(db: Pick<Db, "insert" | "update" | "execute">) {
     { id: "vis_sravani_m_1", centreId: "ctr_konda", workerId: "usr_lakshmi", beneficiaryId: "ben_sravani_m", visitDate: addDays(today, -15), weightKg: 15.0, observations: [], reviewStatus: "reviewed", clientOpId: "seed-vis-6" },
     { id: "vis_divya_1", centreId: "ctr_kovil", workerId: "usr_kavitha", beneficiaryId: "ben_divya", visitDate: addDays(today, -9), weightKg: 58.5, observations: [{ code: "swelling", negated: false }], notes: "Feet swelling reported by worker", reviewStatus: "pending", clientOpId: "seed-vis-7" },
   ];
+  // Growth and antenatal visits for the wider roster: two readings a month apart, gaining weight.
+  for (const [k, b] of bens.filter((x) => x.id.startsWith("ben_rmp_") || x.id.startsWith("ben_kvl_") || x.id.startsWith("ben_knd_")).entries()) {
+    if (b.category === "lactating" || k % 3 === 2) continue;
+    const base = b.category === "child" ? Math.round((4 + Math.min(b.ageMonths ?? 12, 60) * 0.2) * 10) / 10 : 52 + (k % 9);
+    const worker = b.worker;
+    [[-40 - (k % 6), 0], [-12 - (k % 5), b.category === "child" ? 0.3 : 1.2]].forEach(([days, gain], n) => {
+      visits.push({
+        id: `vis_${b.id.slice(4)}_${n + 1}`, centreId: b.centre, workerId: worker, beneficiaryId: b.id,
+        visitDate: addDays(today, days), weightKg: Math.round((base + gain) * 10) / 10, observations: [],
+        reviewStatus: n === 0 || k % 4 ? "reviewed" : "pending", clientOpId: `seed-vis-${b.id}-${n + 1}`,
+      });
+    });
+  }
   await db.insert(s.homeVisits).values(visits);
   await db.insert(s.recordVersions).values(
     visits.map((v) => ({
@@ -216,6 +309,19 @@ async function insertDemoData(db: Pick<Db, "insert" | "update" | "execute">) {
     t({ id: "tsk_sravani_k", type: "home_visit", assigneeId: "usr_lakshmi", centreId: "ctr_konda", beneficiaryId: "ben_sravani_k", dueDate: today, instructions: "Growth check." }),
     t({ id: "tsk_anusha", type: "home_visit", assigneeId: "usr_lakshmi", centreId: "ctr_konda", beneficiaryId: "ben_anusha", dueDate: addDays(today, -2), instructions: "Pregnancy home visit." }),
     t({ id: "tsk_pooja_x", type: "home_visit", assigneeId: "usr_anita", centreId: "ctr_other", beneficiaryId: "ben_pooja_x", dueDate: today }),
+    // Wider roster: each demo worker has a daily-register task, overdue / today / upcoming visits and a clarification.
+    t({ id: "tsk_daily_sunita", type: "daily_record", assigneeId: "usr_sunita", centreId: "ctr_rampur", dueDate: today, instructions: "Submit today's attendance, hot meals and take-home ration." }),
+    t({ id: "tsk_usha", type: "home_visit", assigneeId: "usr_sunita", centreId: "ctr_rampur", beneficiaryId: "ben_rmp_usha", dueDate: addDays(today, -3), priority: "urgent", instructions: "Antenatal visit: due date is close. Check she has registered for delivery." }),
+    t({ id: "tsk_anjali", type: "home_visit", assigneeId: "usr_sunita", centreId: "ctr_rampur", beneficiaryId: "ben_rmp_anjali", dueDate: addDays(today, 3), instructions: "Monthly growth check." }),
+    t({ id: "tsk_clar_sunita", type: "record_clarification", assigneeId: "usr_sunita", centreId: "ctr_rampur", dueDate: addDays(today, 1), priority: "soon", instructions: "Hot meals on this day look lower than attendance. Please check the register and correct the record if needed.", parentReviewId: "rev_clar_sunita" }),
+    t({ id: "tsk_asha_visit", type: "home_visit", assigneeId: "usr_asha", centreId: "ctr_rampur", beneficiaryId: "ben_neha", dueDate: today, instructions: "Antenatal home visit." }),
+    t({ id: "tsk_asha_fu", type: "follow_up", assigneeId: "usr_asha", centreId: "ctr_rampur", beneficiaryId: "ben_kabir", dueDate: addDays(today, 2), instructions: "Check that he is eating the hot meal." }),
+    t({ id: "tsk_daily_kavitha", type: "daily_record", assigneeId: "usr_kavitha", centreId: "ctr_kovil", dueDate: today, instructions: "Submit today's attendance, hot meals and take-home ration." }),
+    t({ id: "tsk_revathi", type: "home_visit", assigneeId: "usr_kavitha", centreId: "ctr_kovil", beneficiaryId: "ben_kvl_revathi", dueDate: addDays(today, -2), priority: "soon", instructions: "Antenatal home visit." }),
+    t({ id: "tsk_karthik_ver", type: "verification", assigneeId: "usr_kavitha", centreId: "ctr_kovil", beneficiaryId: "ben_kvl_karthik", dueDate: addDays(today, 4), instructions: "Confirm date of birth with the family." }),
+    t({ id: "tsk_daily_lakshmi", type: "daily_record", assigneeId: "usr_lakshmi", centreId: "ctr_konda", dueDate: today, instructions: "Submit today's attendance, hot meals and take-home ration." }),
+    t({ id: "tsk_swapna", type: "home_visit", assigneeId: "usr_lakshmi", centreId: "ctr_konda", beneficiaryId: "ben_knd_swapna", dueDate: today, priority: "soon", instructions: "Antenatal home visit." }),
+    t({ id: "tsk_varun_fu", type: "follow_up", assigneeId: "usr_lakshmi", centreId: "ctr_konda", beneficiaryId: "ben_knd_varun", dueDate: addDays(today, 2), instructions: "Follow up on low appetite reported last month." }),
     t({ id: "tsk_done_1", type: "home_visit", assigneeId: "usr_sunita", centreId: "ctr_rampur", beneficiaryId: "ben_priya_s", dueDate: addDays(today, -28), status: "reviewed", completedRecordType: "home_visit", completedRecordId: "vis_priya_s_1", completedAt: new Date(`${addDays(today, -28)}T06:00:00Z`) }),
   ]);
   await db.update(s.homeVisits).set({ taskId: "tsk_done_1" }).where(sql`${s.homeVisits.id} = 'vis_priya_s_1'`);
@@ -229,6 +335,17 @@ async function insertDemoData(db: Pick<Db, "insert" | "update" | "execute">) {
     workerId: "usr_sunita",
     action: "feedback",
     feedback: "Good visit. Please note the mother's phone number next time so we can remind her about the camp.",
+  });
+  await db.insert(s.reviews).values({
+    id: "rev_clar_sunita",
+    recordType: "daily_record",
+    recordId: "day_ctr_rampur_2",
+    recordVersion: 1,
+    supervisorId: "usr_meena",
+    workerId: "usr_sunita",
+    action: "follow_up_assigned",
+    feedback: "Hot meals look lower than attendance. Please check the register.",
+    followUpTaskId: "tsk_clar_sunita",
   });
 
   for (const a of DEMO_ACCOUNTS) {

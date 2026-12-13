@@ -93,11 +93,11 @@ describe("Sarvam", () => {
     const wav = Buffer.from("RIFFxxxxWAVE");
     const calls = mockFetch(() => json({ request_id: "r", audios: [wav.toString("base64")] }));
     const r = await createSarvamProviders(env).tts.synthesize({ text: "नमस्ते", lang: "ta" });
-    expect(r.mimeType).toBe("audio/wav");
+    expect(r.mimeType).toBe("audio/mpeg");
     expect(Buffer.from(r.audio).toString()).toBe("RIFFxxxxWAVE");
     expect(calls[0].url).toBe("https://api.sarvam.ai/text-to-speech");
     const body = JSON.parse(String(calls[0].init.body));
-    expect(body).toMatchObject({ text: "नमस्ते", language_code: "ta-IN", model: "bulbul:v4-flash", output_audio_codec: "wav" });
+    expect(body).toMatchObject({ text: "नमस्ते", language_code: "ta-IN", model: "bulbul:v4-flash", output_audio_codec: "mp3" });
     expect(body).not.toHaveProperty("speaker");
   });
 

@@ -1,0 +1,1 @@
+ALTER TABLE "beneficiaries" ADD COLUMN "sex" text;

@@ -14,8 +14,10 @@ import { inputClass, observationCodes, RecordFields, type RecordKind, type Recor
 type Payload = Extract<ClientOp, { type: "record.correct" }>["payload"];
 type NumericField = "attendance" | "hotMeals" | "thrDistributed" | "weightKg";
 
-export function CorrectionForm({ id, version, kind, values, lang, today, people, chooseBeneficiary, onCancel, onSaved, onConflict }: {
+export function CorrectionForm({ id, version, kind, taskId, values, lang, today, people, chooseBeneficiary, onCancel, onSaved, onConflict }: {
   id: string;
+  /** Open record-clarification task this correction answers (closed with it). */
+  taskId?: string;
   version: number;
   kind: RecordKind;
   values: RecordValues;
@@ -76,7 +78,7 @@ export function CorrectionForm({ id, version, kind, values, lang, today, people,
       return;
     }
     const validated = correctionPayload.safeParse({
-      recordType: kind, recordId: id, baseVersion: version, changes,
+      recordType: kind, recordId: id, baseVersion: version, changes, taskId,
       reason: String(fields.get("reason")).trim() || undefined,
     });
     if (!validated.success) {

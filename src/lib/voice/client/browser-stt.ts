@@ -12,7 +12,7 @@ export type BrowserSttResult =
   | { ok: true; transcript: string; provider: "browser"; confidence?: number }
   | { ok: false; error: "unsupported" | "no_speech" | "permission_denied" | "network" | "aborted" | "timeout" | "unknown"; message: string };
 
-interface RecognitionLike {
+export interface RecognitionLike {
   lang: string;
   interimResults: boolean;
   continuous: boolean;
@@ -26,7 +26,7 @@ interface RecognitionLike {
 
 type RecognitionCtor = new () => RecognitionLike;
 
-function ctor(): RecognitionCtor | undefined {
+export function ctor(): RecognitionCtor | undefined {
   if (typeof window === "undefined") return undefined;
   const w = window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition;
@@ -36,7 +36,7 @@ export function isBrowserSttAvailable(): boolean {
   return !!ctor();
 }
 
-const TAG: Record<Lang, string> = { en: "en-IN", hi: "hi-IN", ta: "ta-IN", te: "te-IN" };
+export const TAG: Record<Lang, string> = { en: "en-IN", hi: "hi-IN", ta: "ta-IN", te: "te-IN" };
 
 export function mapRecognitionError(code: string): Extract<BrowserSttResult, { ok: false }>["error"] {
   switch (code) {

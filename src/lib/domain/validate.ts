@@ -16,9 +16,9 @@ export const DEFAULT_LIMITS: DomainLimits = {
 
 /** Required fields per draft kind, in the order they are asked. */
 export const REQUIRED_FIELDS: Record<DraftKind, FieldKey[]> = {
-  daily_record: ["date", "attendance", "hotMeals"],
+  daily_record: ["date", "attendance", "hotMeals", "thrDistributed"],
   home_visit: ["beneficiaryName", "visitDate"],
-  register_beneficiary: ["name", "category"],
+  register_beneficiary: ["name", "category", "sex", "ageMonths", "guardianName"],
 };
 
 export interface ValidateOptions {
@@ -131,8 +131,11 @@ export function validate(kind: DraftKind, fieldsIn: Record<string, unknown>, opt
         issues.push({ code: "category_mismatch", field: "ageMonths", severity: "error", params: { value: Number(f.ageMonths), category: "child" } });
       }
     }
-    if (f.category === "child" && !present(f.ageMonths)) {
-      issues.push({ code: "missing_required", field: "ageMonths", severity: "error" });
+    if (present(f.ageMonths) && f.category && f.category !== "child") {
+      const years = Number(f.ageMonths) / 12;
+      if (Number.isFinite(years) && (years < 14 || years > 55)) {
+        issues.push({ code: "implausible", field: "ageMonths", severity: "error", params: { value: Math.round(years), min: 14, max: 55 } });
+      }
     }
     if (present(f.expectedDeliveryDate)) {
       const s = String(f.expectedDeliveryDate);
@@ -146,6 +149,8 @@ export function validate(kind: DraftKind, fieldsIn: Record<string, unknown>, opt
   // Missing required fields (asked after value problems in already-given fields)
   for (const req of REQUIRED_FIELDS[kind]) {
     if (kind === "home_visit" && req === "beneficiaryName" && (present(f.beneficiaryId) || present(f.beneficiaryName))) continue;
+    // Sex is asked for children only; women are recorded as female.
+    if (kind === "register_beneficiary" && req === "sex" && f.category !== "child") continue;
     if (!present(f[req])) issues.push({ code: "missing_required", field: req, severity: "error" });
   }
 

@@ -1,12 +1,11 @@
 import type { ComponentProps } from "react";
 import { fmtDate, obsLabel } from "@/components/labels";
-import { observationSchema } from "@/lib/api/ops";
 import { t, type Lang } from "@/lib/i18n";
 import type { StoredObservation } from "@/server/db/schema";
-import { isObservationCode } from "../_data";
+import { isObservationCode, OBSERVATION_CODES } from "../_data";
 import { copy } from "../_copy";
 
-export const observationCodes = observationSchema.shape.code.options;
+export const observationCodes = OBSERVATION_CODES;
 export type RecordKind = "daily_record" | "home_visit";
 
 export type RecordValues = {

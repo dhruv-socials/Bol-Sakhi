@@ -1,7 +1,10 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { LogOut } from "lucide-react";
+import { useVoiceScreen } from "@/lib/client/voice-screen";
+import { useVoiceMode } from "@/lib/client/voice-mode";
+import { VOICE_MODE_COPY } from "@/lib/i18n/voice-commands";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
 import { LANGS, LANG_LABELS, t } from "@/lib/i18n";
@@ -34,9 +37,25 @@ export default function SettingsPage() {
   const [draft, setDraft] = useState<Partial<Preferences>>({});
   const [busy, setBusy] = useState<"save" | "logout">();
   const [message, setMessage] = useState<"saved" | "error">();
+  const [otherVoice, setOtherVoice] = useState(false);
+  const [voiceMode, setVoiceMode] = useVoiceMode();
+  const responseLangPref = data?.prefs?.responseLang;
+  const uiLangPref = data?.me.lang;
+  const screenLang = responseLangPref ?? uiLangPref;
+  const voiceScreen = useMemo(() => (screenLang ? { summary: VOICE_MODE_COPY[screenLang].profile } : null), [screenLang]);
+  useVoiceScreen(voiceScreen);
   if (!data) return null;
   const lang = data.me.lang;
   const current = { ...values(data), ...draft };
+  const separateVoice = data.prefs?.responseLang != null && data.prefs.responseLang !== data.me.lang;
+  const showVoice = otherVoice || separateVoice;
+  const { me, centre } = data;
+  const profileRows: [string, string][] = [
+    [copy(lang, "centre"), centre ? `${centre.name} (${centre.code})${centre.village ? ` · ${centre.village}` : ""}` : copy(lang, "centreMissing")],
+    [copy(lang, "supervisor"), me.supervisors.length ? me.supervisors.map((s) => s.name).join(", ") : copy(lang, "notAdded")],
+    [copy(lang, "phone"), me.phone ?? copy(lang, "notAdded")],
+    [copy(lang, "email"), me.email ?? copy(lang, "notAdded")],
+  ];
   const labels: Record<Toggle, { label: string; help?: string }> = {
     quietMode: { label: t(lang, "voice.quietMode"), help: t(lang, "voice.quietModeBody") },
     noisyMode: { label: t(lang, "voice.noisyPlaceMode"), help: t(lang, "voice.noisyPlaceBody") },
@@ -46,7 +65,12 @@ export default function SettingsPage() {
 
   function change<K extends keyof Preferences>(key: K, value: Preferences[K]) {
     setMessage(undefined);
-    setDraft((previous) => ({ ...previous, [key]: value }));
+    setDraft((previous) => {
+      const next = { ...previous, [key]: value };
+      // One language for everything unless the worker chose a different spoken language.
+      if (key === "uiLang" && !otherVoice && !separateVoice) next.responseLang = value as Lang;
+      return next;
+    });
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -84,10 +108,35 @@ export default function SettingsPage() {
   }
 
   return <>
-    <PageHeading title={copy(lang, "settings")} />
+    <PageHeading title={copy(lang, "profile")} />
+    <section aria-labelledby="profile-name" className="rounded-[18px] border border-line bg-surface">
+      <div className="flex items-center gap-4 p-4">
+        <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-full bg-neel text-xl font-semibold text-page">{me.name.slice(0, 1)}</span>
+        <div className="min-w-0">
+          <h2 id="profile-name" className="break-words text-[22px] font-semibold leading-tight">{me.name}</h2>
+          <p className="text-sm text-muted">{copy(lang, "roleWorker")}</p>
+        </div>
+      </div>
+      <dl className="divide-y divide-line border-t border-line">
+        {profileRows.map(([label, value]) => <div key={label} className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] gap-3 px-4 py-3">
+          <dt className="text-sm text-muted">{label}</dt>
+          <dd className="break-words text-[15px] font-medium">{value}</dd>
+        </div>)}
+      </dl>
+      <p className="border-t border-line px-4 py-3 text-[13px] text-muted">{copy(lang, "dataNote")}</p>
+    </section>
+    <h2 className="text-[22px] font-semibold">{copy(lang, "preferences")}</h2>
+    <label className="-mb-2 flex min-h-15 cursor-pointer items-center gap-4 rounded-[18px] border border-line bg-surface px-4 py-3">
+      <span className="grid flex-1">
+        <span className="font-semibold">{VOICE_MODE_COPY[lang].voiceMode}</span>
+        <span className="text-sm text-muted">{copy(lang, "voiceModeHelp")}</span>
+      </span>
+      <input type="checkbox" role="switch" checked={voiceMode} onChange={(event) => setVoiceMode(event.target.checked)}
+        className="relative h-[31px] w-[51px] shrink-0 cursor-pointer appearance-none rounded-full bg-[#d5d9cf] transition-colors checked:bg-neel before:absolute before:left-[2px] before:top-[2px] before:size-[27px] before:rounded-full before:bg-white before:shadow-[0_1px_3px_rgb(0_0_0/0.2)] before:transition-transform before:content-[''] checked:before:translate-x-5" />
+    </label>
     <form className="grid gap-5" onSubmit={save}>
-      {(["uiLang", "responseLang"] as const).map((key) => <fieldset key={key} className="grid gap-2" disabled={!!busy}>
-        <legend className="mb-2 text-[17px] font-semibold">{copy(lang, key === "uiLang" ? "uiLang" : "voiceLang")}</legend>
+      {(showVoice ? (["uiLang", "responseLang"] as const) : (["uiLang"] as const)).map((key) => <fieldset key={key} className="grid gap-2" disabled={!!busy}>
+        <legend className="mb-2 text-[17px] font-semibold">{key === "uiLang" ? (showVoice ? copy(lang, "uiLang") : copy(lang, "language")) : copy(lang, "voiceLang")}</legend>
         {/* Segmented language control: each script shown in its own script. */}
         <div className="grid grid-cols-4 gap-1 rounded-[12px] bg-[#e5e5dd] p-1">
           {LANGS.map((item) => <label key={item} className="relative min-w-0">
@@ -98,6 +147,7 @@ export default function SettingsPage() {
           </label>)}
         </div>
       </fieldset>)}
+      {!showVoice && <button type="button" onClick={() => setOtherVoice(true)} className="-mt-2 min-h-11 justify-self-start text-[15px] font-semibold text-neel underline underline-offset-4">{copy(lang, "otherVoice")}</button>}
       <fieldset className="divide-y divide-line border-y border-line" disabled={!!busy}>
         {toggles.map((key) => <label key={key} className="flex min-h-15 cursor-pointer items-center gap-4 py-3">
           <span className="grid flex-1">

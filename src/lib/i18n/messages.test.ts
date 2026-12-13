@@ -120,7 +120,7 @@ describe("t()", () => {
   });
 
   it("leaves unknown placeholders untouched", () => {
-    expect(t("en", "home.greeting", {})).toBe("Namaste, {name}");
+    expect(t("en", "home.greeting", {})).toBe("Hello, {name}");
   });
 
   it("falls back to English for an unknown language at runtime", () => {

@@ -52,6 +52,9 @@ export const hi: typeof en = {
   home: {
     title: "आज का काम",
     greeting: "नमस्ते, {name}",
+    greetingMorning: "सुप्रभात, {name}",
+    greetingAfternoon: "नमस्ते, {name}",
+    greetingEvening: "शुभ संध्या, {name}",
     // REVIEW: "visits" is kept as the loanword workers use; confirm with reviewers.
     visitsDue: "बाकी विज़िट",
     visitsDueCount: "{count} विज़िट बाकी",

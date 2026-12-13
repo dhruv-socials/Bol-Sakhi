@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronRight, FileText, MapPin, MessageSquareQuote, Pause, Play, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,11 +12,20 @@ import { useWorker } from "@/lib/client/worker-data";
 import { useSpeaker } from "@/hooks/voice/useSpeaker";
 import { submit } from "@/lib/offline/sync";
 import { briefing, type Lang } from "@/lib/domain";
+import { useVoiceScreen } from "@/lib/client/voice-screen";
+import { useVoiceMode } from "@/lib/client/voice-mode";
+import { VOICE_MODE_COPY } from "@/lib/i18n/voice-commands";
 import { t } from "@/lib/i18n";
 import { offlineDetailHref } from "./_offline-route";
 import { copy } from "./_copy";
 import { dueVisitNames, isObservationCode, recordHref, talkHref, taskHref, taskOpen, type WorkerData } from "./_data";
 import { isWaiting, useWorkerQueue } from "./_queue";
+
+/** Morning / afternoon / evening greeting by the phone's clock (worker's local time). */
+function greetingKey() {
+  const hour = new Date().getHours();
+  return hour < 12 ? "home.greetingMorning" : hour < 17 ? "home.greetingAfternoon" : "home.greetingEvening";
+}
 
 function briefingFor(data: WorkerData, lang: Lang, recordDone: boolean) {
   return briefing(lang, {
@@ -45,8 +54,10 @@ export default function WorkerHomePage() {
 
   // The spoken briefing plays by itself once a day (spec §17), never in quiet mode.
   // Marked as heard only if it was actually spoken, so a blocked autoplay retries next visit.
+  // In Voice mode the dock introduces the screen instead.
+  const [voiceMode] = useVoiceMode();
   useEffect(() => {
-    if (!data || !briefingLang || quiet || autoPlayed.current || !briefingText) return;
+    if (!data || !briefingLang || quiet || voiceMode || autoPlayed.current || !briefingText) return;
     const key = `bolsakhi:briefing:${data.me.id}:${data.summary.today}`;
     try { if (localStorage.getItem(key)) return; } catch { return; }
     autoPlayed.current = true;
@@ -56,7 +67,29 @@ export default function WorkerHomePage() {
       });
     }, 900);
     return () => clearTimeout(timer);
-  }, [data, briefingLang, briefingText, quiet, speak]);
+  }, [data, briefingLang, briefingText, quiet, voiceMode, speak]);
+
+  // Voice mode: what this screen says and what "yes" / "first" / "second" do.
+  const voiceScreen = useMemo(() => {
+    if (!data || !briefingLang) return null;
+    const vm = VOICE_MODE_COPY[briefingLang];
+    const due = data.tasks
+      .filter((task) => taskOpen(task) && task.beneficiaryId && (task.type === "home_visit" || task.type === "follow_up") && task.dueDate <= data.summary.today)
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+      .flatMap((task) => {
+        const who = data.beneficiaries.find((b) => b.id === task.beneficiaryId);
+        return who ? [{ name: who.name, href: talkHref("visit", { taskId: task.id, beneficiaryId: who.id }) }] : [];
+      });
+    const primary = !recordDone
+      ? { href: talkHref("daily"), label: vm.dailyRecord }
+      : due[0] ? { href: due[0].href, label: vm.visitTo(due[0].name) } : undefined;
+    return {
+      summary: vm.home({ visits: data.summary.visitsDue, followUps: data.summary.followUps, dailyPending: !recordDone }),
+      items: due,
+      primary,
+    };
+  }, [data, briefingLang, recordDone]);
+  useVoiceScreen(voiceScreen);
 
   if (!data || !briefingLang) return null;
   const { me, centre, summary, feedback } = data;
@@ -73,7 +106,8 @@ export default function WorkerHomePage() {
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
   const person = next && data.beneficiaries.find((b) => b.id === next.beneficiaryId);
   const nextOverdue = next && next.dueDate < summary.today;
-  const nextHref = next ? (sync.online ? taskHref(next.id) : offlineDetailHref(taskHref(next.id))) : null;
+  // The next-visit card starts recording that visit directly (one tap, not two).
+  const nextHref = next ? (sync.online ? talkHref(next.type === "daily_record" ? "daily" : "visit", { taskId: next.id, beneficiaryId: next.beneficiaryId ?? undefined }) : offlineDetailHref(taskHref(next.id))) : null;
   const latestObs = person && data.visits.find((v) => v.beneficiaryId === person.id)?.observations.find((o) => !o.negated);
   const nextDetail = next && [
     latestObs && isObservationCode(latestObs.code) ? `${obsLabel(lang, latestObs.code)} · ${t(lang, taskTypeKey[next.type])}` : t(lang, taskTypeKey[next.type]),
@@ -104,7 +138,7 @@ export default function WorkerHomePage() {
   return <>
     <header className="-mt-6">
       <p className="text-[13px] text-muted">{fmtDate(lang, summary.today, { weekday: "long", day: "numeric", month: "long" })}</p>
-      <h1 className="mt-1 text-[34px] font-semibold leading-[1.2] tracking-[-0.03em] break-words [:lang(ta)_&]:text-[29px]">{t(lang, "home.greeting", { name: me.name })}</h1>
+      <h1 className="mt-1 text-[34px] font-semibold leading-[1.2] tracking-[-0.03em] break-words [:lang(ta)_&]:text-[29px]">{t(lang, greetingKey(), { name: me.name })}</h1>
       <p className="mt-1 text-[13px] text-muted">{centre ? `${centre.name} (${centre.code})` : copy(lang, "centreMissing")}</p>
     </header>
 

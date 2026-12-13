@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { Db } from "@/server/db/client";
 import {
@@ -181,7 +181,26 @@ async function createDailyRecord(tx: Tx, actor: Actor, clientOpId: string, p: Da
     reason: "created",
     clientOpId,
   });
-  if (p.taskId) await completeTask(tx, actor, p.taskId, { type: "daily_record", id, centreId, beneficiaryId: null });
+  // Link to an explicit task, or close the worker's open daily-record task due on or before this date.
+  let taskId = p.taskId ?? null;
+  if (!taskId) {
+    const [t] = await tx
+      .select({ id: tasks.id })
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.assigneeId, actor.id),
+          eq(tasks.centreId, centreId),
+          eq(tasks.type, "daily_record"),
+          inArray(tasks.status, ["assigned", "in_progress", "reopened"]),
+          lte(tasks.dueDate, p.date),
+        ),
+      )
+      .orderBy(desc(tasks.dueDate))
+      .limit(1);
+    taskId = t?.id ?? null;
+  }
+  if (taskId) await completeTask(tx, actor, taskId, { type: "daily_record", id, centreId, beneficiaryId: null });
   await audit(tx, actor, "daily_record.create", "daily_record", id, centreId);
   return { entityId: id, version: 1 };
 }
@@ -286,6 +305,19 @@ async function completeTask(tx: Tx, actor: Actor, taskId: string, record: {
   await tx.update(tasks).set({ status: "completed", completedAt: new Date(), completedRecordType: record.type, completedRecordId: record.id }).where(eq(tasks.id, taskId));
 }
 
+/** A correction answers a supervisor's record-clarification task: close it with the record. */
+async function completeClarification(tx: Tx, actor: Actor, taskId: string, record: { type: "daily_record" | "home_visit"; id: string; centreId: string }) {
+  const [t] = await tx.select().from(tasks).where(eq(tasks.id, taskId)).for("no key update");
+  if (!t || t.assigneeId !== actor.id || t.centreId !== record.centreId) throw new OpRejected("task_not_found", "Task not found");
+  if (t.type !== "record_clarification") throw new OpRejected("task_mismatch", "Task does not match this record");
+  if (t.parentReviewId) {
+    const [r] = await tx.select({ recordType: reviews.recordType, recordId: reviews.recordId }).from(reviews).where(eq(reviews.id, t.parentReviewId)).limit(1);
+    if (r && (r.recordType !== record.type || r.recordId !== record.id)) throw new OpRejected("task_mismatch", "Task does not match this record");
+  }
+  if (!["assigned", "in_progress", "reopened"].includes(t.status)) return;
+  await tx.update(tasks).set({ status: "completed", completedAt: new Date(), completedRecordType: record.type, completedRecordId: record.id }).where(eq(tasks.id, taskId));
+}
+
 // ---------------------------------------------------------------------------
 
 type BenPayload = Extract<ClientOp, { type: "beneficiary.create" }>["payload"];
@@ -322,6 +354,7 @@ async function createBeneficiary(tx: Tx, actor: Actor, clientOpId: string, p: Be
     dateOfBirth: p.dateOfBirth ?? null,
     expectedDeliveryDate: p.expectedDeliveryDate ?? null,
     guardianName: p.guardianName ?? null,
+    sex: p.category === "child" ? (p.sex ?? null) : "female",
     createdBy: actor.id,
     clientOpId,
   });
@@ -377,6 +410,7 @@ async function correctRecord(tx: Tx, actor: Actor, clientOpId: string, p: Correc
       reason: p.reason ?? "correction",
       clientOpId,
     });
+    if (p.taskId) await completeClarification(tx, actor, p.taskId, { type: "daily_record", id: r.id, centreId: r.centreId });
     await audit(tx, actor, "daily_record.correct", "daily_record", r.id, r.centreId, { from: r.version, to: version });
     return { entityId: r.id, version };
   }
@@ -436,6 +470,7 @@ async function correctRecord(tx: Tx, actor: Actor, clientOpId: string, p: Correc
       await recomputeNextWeightConcerns(tx, next.beneficiaryId, v.centreId, next.visitDate);
     }
   }
+  if (p.taskId) await completeClarification(tx, actor, p.taskId, { type: "home_visit", id: v.id, centreId: v.centreId });
   await audit(tx, actor, "home_visit.correct", "home_visit", v.id, v.centreId, { from: v.version, to: version });
   return { entityId: v.id, version };
 }

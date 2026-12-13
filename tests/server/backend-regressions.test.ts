@@ -62,7 +62,7 @@ it("limits worker bootstrap, beneficiary history and nested record reads to the 
   await assignBeneficiary(db, meena, { beneficiaryId: "ben_priya_r", workerId: asha.id });
   const id = await visit(asha, "ben_priya_r", 0, 13.5);
   const bootstrap = await workerBootstrap(db, asha);
-  expect(bootstrap.visitHistory.map((row) => row.id)).toEqual([id]);
+  expect(bootstrap.visits.map((row) => row.id)).toEqual([id]);
   expect(bootstrap.dailyRecords).toEqual([]);
   expect(bootstrap.summary.dailyRecordDone).toBe(true);
   const history = await beneficiaryHistory(db, asha, "ben_priya_r");

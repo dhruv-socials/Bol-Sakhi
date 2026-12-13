@@ -35,7 +35,7 @@ import { plainValues, validate } from "./validate";
 export const KIND_FIELDS: Record<DraftKind, FieldKey[]> = {
   daily_record: ["date", "attendance", "hotMeals", "thrDistributed"],
   home_visit: ["beneficiaryName", "beneficiaryId", "visitDate", "weightKg", "observations", "notes"],
-  register_beneficiary: ["name", "category", "ageMonths", "guardianName", "expectedDeliveryDate"],
+  register_beneficiary: ["name", "category", "sex", "ageMonths", "guardianName", "expectedDeliveryDate"],
 };
 const NUMERIC_FIELDS: FieldKey[] = ["attendance", "hotMeals", "thrDistributed", "weightKg", "ageMonths"];
 
@@ -107,9 +107,11 @@ function mergeExtraction(draft: Draft, ex: ExtractionResult, ctx: FlowContext): 
   return changed;
 }
 
-function promptForIssue(iss: ValidationIssue, draft: Draft): { prompt: Prompt; field: FieldKey } {
+function promptForIssue(iss: ValidationIssue, draft: Draft, today?: string): { prompt: Prompt; field: FieldKey } {
   const v = plainValues(draft.fields);
   switch (iss.code) {
+    case "duplicate_record":
+      return { prompt: { key: "duplicate_daily", params: { date: String(v.date ?? ""), today: today ?? "" } }, field: "date" };
     case "meals_exceed_attendance":
       return { prompt: { key: "conflict_meals_attendance", params: { attendance: Number(v.attendance), hotMeals: Number(v.hotMeals) } }, field: "hotMeals" };
     case "missing_required":
@@ -171,14 +173,38 @@ function advance(ctx: FlowContext, draftIn: Draft, deps: FlowDeps, pre: FlowEffe
     }
   }
 
+  // Adults' ages are spoken in years ("25"): store months like children's.
+  const age = draft.fields.ageMonths;
+  if (draft.kind === "register_beneficiary" && age && draft.fields.category && draft.fields.category.value !== "child") {
+    const n = Number(age.value);
+    if (Number.isFinite(n) && n >= 10 && n <= 60) draft.fields.ageMonths = { ...age, value: n * 12 };
+  }
+
   const cand = candidateFor(draft, c, deps);
-  const issues = validate(draft.kind, draft.fields, { limits: deps.limits, today: deps.today, beneficiaryCategory: cand?.category });
+  const issues = validate(draft.kind, draft.fields, { limits: deps.limits, today: deps.today, beneficiaryCategory: cand?.category, existing: deps.existingDailyDates });
   c = { ...c, issues };
-  const firstError = issues.find((i) => i.severity === "error");
+  const errors = issues.filter((i) => i.severity === "error");
+  const firstError = errors[0];
   if (firstError) {
-    const { prompt, field } = promptForIssue(firstError, draft);
+    // Missing fields are asked together, the way a worker would say them: one open
+    // question for an empty record, then everything still missing in one sentence.
+    if (firstError.code === "missing_required" && c.mode === "conversational") {
+      const missing = errors.filter((i) => i.code === "missing_required").map((i) => i.field);
+      c = { ...c, state: "clarifying", pendingField: missing[0] };
+      const empty = !Object.entries(draft.fields).some(([k, f]) => f.evidence.length > 0 || (f.method === "manual" && k !== "beneficiaryId"));
+      if (empty && draft.kind !== "home_visit") return say(c, [...prePrompts, { key: "ask_all", params: { kind: draft.kind } }], [...pre, persist]);
+      if (missing.length > 1) return say(c, [...prePrompts, { key: "ask_missing", params: { fields: missing.join(",") } }], [...pre, persist]);
+    }
+    const { prompt, field } = promptForIssue(firstError, draft, deps.today);
     c = { ...c, state: "clarifying", pendingField: field };
     return say(c, [...prePrompts, prompt], [...pre, persist]);
+  }
+
+  // A visit is more than a name: ask once, openly, about weight and what was seen,
+  // before reading back (also when the visit was opened from a task).
+  if (draft.kind === "home_visit" && !c.detailsAsked && !draft.fields.weightKg && !draft.fields.observations && !draft.fields.notes) {
+    c = { ...c, state: "clarifying", pendingField: "weightKg", detailsAsked: true };
+    return say(c, [...prePrompts, { key: "ask_all", params: { kind: draft.kind, name: cand?.name ?? String(draft.fields.beneficiaryName?.value ?? "") } }], [...pre, persist]);
   }
   c = { ...c, state: "awaiting_confirmation" };
   return say(c, [...prePrompts, readbackFor(c, draft, deps)], [...pre, persist]);
@@ -236,7 +262,7 @@ export function step(ctx: FlowContext, event: FlowEvent, deps: FlowDeps): FlowSt
       return cancel(ctx);
 
     case "START": {
-      const base: FlowContext = { ...ctx, failedAttempts: 0, silenceCount: 0, issues: [] };
+      const base: FlowContext = { ...ctx, failedAttempts: 0, silenceCount: 0, issues: [], detailsAsked: false };
       if (!event.kind) return say({ ...base, state: "listening", draft: null }, [{ key: "ask_intent" }]);
       return advance(base, newDraft(event.kind, deps), deps);
     }
@@ -272,7 +298,8 @@ export function step(ctx: FlowContext, event: FlowEvent, deps: FlowDeps): FlowSt
     }
 
     case "CONFIRM": {
-      if ((ctx.state === "awaiting_confirmation" || ctx.state === "recovering") && ctx.draft) return save(ctx, deps);
+      // The confirm button also works on a paused draft; save() re-validates first.
+      if ((ctx.state === "awaiting_confirmation" || ctx.state === "recovering" || ctx.state === "paused") && ctx.draft) return save(ctx, deps);
       return { ctx, effects: [] };
     }
 
@@ -384,7 +411,7 @@ function onUtterance(ctx: FlowContext, ex: ExtractionResult, deps: FlowDeps): Ou
         const d = newDraft(ex.intent, deps);
         mergeExtraction(d, ex, ctx);
         addTurn(d, ex, deps);
-        return advance({ ...ctx, failedAttempts: 0 }, d, deps);
+        return advance({ ...ctx, failedAttempts: 0, detailsAsked: false }, d, deps);
       }
       case "briefing":
         return { ctx: { ...ctx, state: "idle", failedAttempts: 0 }, effects: [{ type: "navigate", to: "briefing" }] };
@@ -402,7 +429,14 @@ function onUtterance(ctx: FlowContext, ex: ExtractionResult, deps: FlowDeps): Ou
   // --- Draft in progress (clarifying / listening / paused / saved-with-draft) ---
   if (ex.intent === "resume" && ctx.state === "paused") return advance(ctx, cloneDraft(ctx.draft, deps), deps);
   const d = cloneDraft(ctx.draft, deps);
+  // Registration: once the person's name is known, another bare name is the guardian's.
+  if (d.kind === "register_beneficiary" && d.fields.name && !d.fields.guardianName && ex.fields.name && !ex.fields.guardianName && ctx.pendingField !== "name") {
+    const { name: guardian, ...rest } = ex.fields;
+    ex = { ...ex, fields: { ...rest, guardianName: guardian } };
+  }
   const changed = mergeExtraction(d, ex, ctx);
+  // "Nothing else" after the open visit question: go on to the read-back.
+  if (!changed.length && d.kind === "home_visit" && ctx.lastPrompt?.key === "ask_all") return advance(ctx, d, deps);
   if (!changed.length) {
     // "no" / "nahi" while being asked what to change → ask again, never save
     return notUnderstood(ctx, deps);

@@ -2,9 +2,9 @@
 
 import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUp, Keyboard, Mic, MicOff, Pause, Square, Volume2, X } from "lucide-react";
+import { ArrowUp, AudioLines, Keyboard, Mic, MicOff, Moon, Pause, Square, Volume2, X } from "lucide-react";
 import { COMMAND_EXAMPLES, type Lang } from "@/lib/domain";
-import { DOCK_COPY } from "@/lib/i18n/voice-commands";
+import { DOCK_COPY, VOICE_MODE_COPY } from "@/lib/i18n/voice-commands";
 import type { VoiceCommandState } from "@/lib/client/use-voice-command";
 import { cn } from "@/components/ui/cn";
 
@@ -43,10 +43,12 @@ function LevelBars({ subscribe }: { subscribe: VoiceCommandState["subscribeLevel
  */
 export function SakhiDock({ lang, voice, online = true }: { lang: Lang; voice: VoiceCommandState; online?: boolean }) {
   const copy = DOCK_COPY[lang];
+  const vm = VOICE_MODE_COPY[lang];
   const { phase } = voice;
+  const sleeping = phase === "sleeping";
   const listening = phase === "listening" || phase === "browser";
   const thinking = phase === "thinking";
-  const sheet = !listening && !thinking && phase !== "idle";
+  const sheet = !listening && !thinking && !sleeping && phase !== "idle";
   const [text, setText] = React.useState("");
   const started = React.useRef(0);
   const [elapsed, setElapsed] = React.useState(0);
@@ -64,7 +66,7 @@ export function SakhiDock({ lang, voice, online = true }: { lang: Lang; voice: V
   }, [phase]);
 
   React.useEffect(() => {
-    if (phase === "idle") return;
+    if (phase === "idle" || phase === "sleeping") return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") voice.dismiss(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -177,6 +179,17 @@ export function SakhiDock({ lang, voice, online = true }: { lang: Lang; voice: V
             <button type="button" onClick={voice.stopSpeaking} aria-label={copy.pause}
               className="grid size-11 place-items-center rounded-full"><Pause aria-hidden className="size-5 fill-current" /></button>
           </div>
+        ) : sleeping && !offline ? (
+          <>
+            <button type="button" onClick={() => void voice.listen()} aria-label={voice.wakeWord ? vm.asleep : vm.asleepTap}
+              className="flex min-h-[53px] min-w-0 flex-1 items-center gap-3 pl-2 pr-3 text-left" role="status">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#2d4a42] text-[#91c6a6]">
+                <Moon aria-hidden className="size-[18px]" />
+              </span>
+              <span className="min-w-0 truncate text-[16px] font-semibold">{voice.wakeWord ? vm.asleep : vm.asleepTap}</span>
+            </button>
+            <ModeToggle voice={voice} label={vm.voiceMode} state={voice.voiceMode ? vm.on : vm.off} offline={offline} />
+          </>
         ) : (
           <>
             <button type="button" onClick={() => (offline ? voice.openTyping() : void voice.listen())}
@@ -187,6 +200,7 @@ export function SakhiDock({ lang, voice, online = true }: { lang: Lang; voice: V
               </span>
               <span className="min-w-0 truncate text-[17px] font-semibold">{offline ? copy.offline : copy.ask}</span>
             </button>
+            <ModeToggle voice={voice} label={vm.voiceMode} state={voice.voiceMode ? vm.on : vm.off} offline={offline} />
             <span aria-hidden className={cn("h-8 w-px", offline ? "bg-line-strong" : "bg-[#4b6156]")} />
             <motion.button type="button" whileTap={{ scale: 0.94 }} onClick={voice.openTyping}
               aria-label={copy.typeInstead} title={copy.typeInstead}
@@ -197,5 +211,24 @@ export function SakhiDock({ lang, voice, online = true }: { lang: Lang; voice: V
         )}
       </div>
     </div>
+  );
+}
+
+/** Voice mode switch: on = Sakhi listens after every answer and drives the app hands-free. */
+function ModeToggle({ voice, label, state, offline }: { voice: VoiceCommandState; label: string; state: string; offline: boolean }) {
+  const on = voice.voiceMode;
+  return (
+    <>
+      <span aria-hidden className={cn("h-8 w-px", offline ? "bg-line-strong" : "bg-[#4b6156]")} />
+      <button type="button" role="switch" aria-checked={on} aria-label={label} title={label}
+        onClick={() => void voice.setVoiceMode(!on)}
+        className="flex h-[53px] shrink-0 items-center gap-1.5 px-3 text-[13px] font-semibold">
+        <span className={cn("grid size-8 place-items-center rounded-full",
+          on ? "bg-[#91c6a6] text-neel" : offline ? "bg-[#cfd6ca]" : "bg-[#2d4a42] text-[#d6e9d9]")}>
+          <AudioLines aria-hidden className="size-4" />
+        </span>
+        <span className={cn("max-w-[4.5rem] truncate", on ? "" : "opacity-80")}>{state}</span>
+      </button>
+    </>
   );
 }

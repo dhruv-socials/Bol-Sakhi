@@ -2,7 +2,8 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { BookOpen, ClipboardList, House, UserRoundPlus } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, BookOpen, CheckCircle2, ClipboardList, House, UserRoundPlus } from "lucide-react";
 import { categoryKey, fmtDate, obsLabel } from "@/components/labels";
 import { Button } from "@/components/ui/button";
 import { Notice, Skeleton } from "@/components/ui/feedback";
@@ -14,9 +15,10 @@ import type { BeneficiaryCandidate, BeneficiaryCategory, Draft, DraftKind, Field
 import { FIELD_LABELS, KIND_FIELDS, renderPrompt, REQUIRED_FIELDS, toAsciiDigits } from "@/lib/domain";
 import { useSakhiSession } from "@/lib/client/use-sakhi-session";
 import { useWorker } from "@/lib/client/worker-data";
+import { useVoiceMode } from "@/lib/client/voice-mode";
 import { t, type MessageKey } from "@/lib/i18n";
 import type { WorkerBootstrap } from "@/server/services/worker";
-import { dueVisitNames } from "../_data";
+import { dueVisitNames, recordHref } from "../_data";
 
 const flows = {
   daily_record: { icon: ClipboardList, title: "tasks.typeDailyRecord" },
@@ -40,6 +42,7 @@ const copy = {
     draftUnavailable: "Your device could not store the draft.",
     invalid: "Enter a valid value.", taskUnavailable: "This assignment is no longer available.",
     absent: "Absent",
+    saved: "Saved", savedOffline: "Saved on this phone. It will be sent when the internet is back.", nextUp: "Next", backToday: "Back to today", another: "Start another record", alreadyToday: "Today\u2019s record is already saved", alreadyTodayBody: "Open it to check or change the numbers.", openToday: "Open today\u2019s record", male: "Boy", female: "Girl", years: "Years", months: "Months",
   },
   hi: {
     title: "सखी से बात करें", guide: "फ़ॉर्म भरें", send: "भेजें", transcript: "आपकी बात",
@@ -51,6 +54,7 @@ const copy = {
     draftUnavailable: "फ़ोन पर अधूरा रिकॉर्ड नहीं रखा जा सका।",
     invalid: "सही जानकारी भरें।", taskUnavailable: "यह काम अब उपलब्ध नहीं है।",
     absent: "नहीं है",
+    saved: "सेव हो गया", savedOffline: "फ़ोन में सेव है। इंटरनेट आने पर भेज दिया जाएगा।", nextUp: "अगला", backToday: "आज पर लौटें", another: "नया रिकॉर्ड शुरू करें", alreadyToday: "आज का रिकॉर्ड पहले से सेव है", alreadyTodayBody: "संख्या देखनी या बदलनी हो तो उसे खोलें।", openToday: "आज का रिकॉर्ड खोलें", male: "लड़का", female: "लड़की", years: "साल", months: "महीने",
   },
   ta: {
     title: "சகியிடம் பேசுங்கள்", guide: "படிவத்தை நிரப்புங்கள்", send: "அனுப்பு", transcript: "உங்கள் சொற்கள்",
@@ -62,6 +66,7 @@ const copy = {
     draftUnavailable: "வரைவை இந்தச் சாதனத்தில் சேமிக்க முடியவில்லை.",
     invalid: "சரியான மதிப்பை உள்ளிடுங்கள்.", taskUnavailable: "இந்தப் பணி இப்போது கிடைக்கவில்லை.",
     absent: "இல்லை",
+    saved: "சேமிக்கப்பட்டது", savedOffline: "இந்த போனில் சேமிக்கப்பட்டது. இணையம் வந்ததும் அனுப்பப்படும்.", nextUp: "அடுத்து", backToday: "இன்றுக்குத் திரும்பு", another: "புதிய பதிவைத் தொடங்கு", alreadyToday: "இன்றைய பதிவு ஏற்கனவே சேமிக்கப்பட்டது", alreadyTodayBody: "எண்களைப் பார்க்க அல்லது மாற்ற அதைத் திறக்கவும்.", openToday: "இன்றைய பதிவைத் திற", male: "பையன்", female: "பெண்", years: "வருடம்", months: "மாதம்",
   },
   te: {
     title: "సఖితో మాట్లాడండి", guide: "ఫారం పూరించండి", send: "పంపండి", transcript: "మీ మాటలు",
@@ -73,6 +78,7 @@ const copy = {
     draftUnavailable: "ఈ పరికరంలో ముసాయిదాను భద్రపరచలేకపోయాం.",
     invalid: "సరైన విలువను నమోదు చేయండి.", taskUnavailable: "ఈ పని ఇప్పుడు అందుబాటులో లేదు.",
     absent: "లేదు",
+    saved: "సేవ్ అయింది", savedOffline: "ఈ ఫోన్‌లో సేవ్ అయింది. ఇంటర్నెట్ వచ్చాక పంపబడుతుంది.", nextUp: "తర్వాత", backToday: "ఈరోజుకు తిరిగి", another: "కొత్త రికార్డు ప్రారంభించండి", alreadyToday: "ఈరోజు నమోదు ఇప్పటికే సేవ్ అయింది", alreadyTodayBody: "సంఖ్యలు చూడాలంటే లేదా మార్చాలంటే దాన్ని తెరవండి.", openToday: "ఈరోజు నమోదు తెరవండి", male: "అబ్బాయి", female: "అమ్మాయి", years: "సంవత్సరాలు", months: "నెలలు",
   },
 };
 
@@ -100,7 +106,7 @@ function TalkRoute() {
   return (
     <Talk key={JSON.stringify([data.me.id, kind, taskId, beneficiaryId, say, resume])} data={data} kind={kind}
       taskId={taskId} beneficiaryId={beneficiaryId} say={say} resume={resume}
-      offline={status === "offline-cache" || !sync.online} refresh={refresh} />
+      offline={status === "offline-cache" || !sync.online} />
   );
 }
 
@@ -118,7 +124,7 @@ function formatValue(lang: Lang, field: FieldKey, value: unknown) {
   return String(value);
 }
 
-function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline, refresh }: {
+function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline }: {
   data: WorkerBootstrap;
   kind?: DraftKind;
   taskId?: string;
@@ -128,7 +134,6 @@ function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline, refresh
   /** Open the most recent unfinished draft. */
   resume?: boolean;
   offline: boolean;
-  refresh: () => Promise<void>;
 }) {
   const router = useRouter();
   const lang = data.me.lang;
@@ -142,6 +147,9 @@ function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline, refresh
   const linkedKind = task ? (task.type === "daily_record" ? "daily_record" : "home_visit") : kind;
   const selected = candidates.find((candidate) => candidate.id === (task?.beneficiaryId ?? beneficiaryId));
   const unavailable = !!taskId && (!task || (task.type !== "daily_record" && !selected));
+  // One daily record per day: offer the saved one instead of starting a duplicate.
+  const todayRecord = linkedKind === "daily_record" ? data.dailyRecords.find((record) => record.recordDate === data.summary.today) : undefined;
+  const [voiceMode] = useVoiceMode();
   const session = useSakhiSession({
     userId: data.me.id,
     lang,
@@ -156,8 +164,8 @@ function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline, refresh
     },
     quiet: data.prefs?.quietMode ?? false,
     noisy: data.prefs?.noisyMode ?? false,
-    handsFree: data.prefs?.handsFree ?? true,
-    refresh,
+    handsFree: voiceMode || (data.prefs?.handsFree ?? true),
+    existingDailyDates: data.dailyRecords.map((record) => record.recordDate),
   });
   const [typed, setTyped] = useState(false);
   const [guided, setGuided] = useState(false);
@@ -189,13 +197,13 @@ function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline, refresh
   }, [resume, latestDraft, restoreDraft]);
 
   useEffect(() => {
-    if (initialized.current || !linkedKind || unavailable || (say && !taskId)) return;
+    if (initialized.current || !linkedKind || unavailable || todayRecord || (say && !taskId)) return;
     const timer = setTimeout(() => {
       initialized.current = true;
       void startSession(linkedKind, task?.id, selected?.id);
     }, 0);
     return () => clearTimeout(timer);
-  }, [linkedKind, unavailable, task?.id, taskId, say, selected?.id, startSession]);
+  }, [linkedKind, unavailable, todayRecord, task?.id, taskId, say, selected?.id, startSession]);
 
   const { context, question } = session;
   const draft = context.draft ?? (context.state === "saved" ? session.savedDraft : null);
@@ -205,7 +213,11 @@ function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline, refresh
   const saving = context.state === "saving";
   const saved = context.state === "saved";
   const required = displayedKind ? REQUIRED_FIELDS[displayedKind] : [];
-  const showReview = ["awaiting_confirmation", "saving", "saved", "recovering"].includes(context.state);
+  const complete = !!draft && !context.issues.some((issue) => issue.severity === "error");
+  const showReview = ["awaiting_confirmation", "saving", "recovering"].includes(context.state) || (context.state === "paused" && complete);
+  // The next job after saving: the first open task that isn't the one just done.
+  const nextTask = saved ? data.tasks.find((item) => item.id !== task?.id && item.beneficiaryId && ["assigned", "in_progress", "reopened"].includes(item.status) && item.dueDate <= data.summary.today && (item.type === "home_visit" || item.type === "follow_up")) : undefined;
+  const nextName = nextTask ? candidates.find((candidate) => candidate.id === nextTask.beneficiaryId)?.name : undefined;
   const editingField = editing ?? (guided && context.state === "clarifying" ? context.pendingField : undefined);
   const name = candidates.find((candidate) => candidate.id === draft?.fields.beneficiaryId?.value)?.name;
   const valueFor = (field: FieldKey) => field === "beneficiaryName" && name ? name : draft?.fields[field]?.value;
@@ -227,6 +239,15 @@ function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline, refresh
       : session.speaking ? "speaking"
         : offline && context.state === "idle" ? "offline"
           : context.state;
+
+  // Voice mode: after "Saved", go back to today, where Sakhi offers the next job.
+  const handsFree = voiceMode;
+  const speakingNow = session.speaking;
+  useEffect(() => {
+    if (!saved || !handsFree || speakingNow) return;
+    const timer = setTimeout(() => router.push("/w"), 1500);
+    return () => clearTimeout(timer);
+  }, [saved, handsFree, speakingNow, router]);
 
   function openTyping() {
     session.pauseInput();
@@ -253,8 +274,8 @@ function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline, refresh
       title={title}
       question={question || renderPrompt(data.prefs?.responseLang ?? lang, { key: "ask_intent" })}
       transcript={session.transcript}
-      fields={fields}
-      missing={saved ? [] : required.filter((key) => !draft?.fields[key]).map((key) => ({ key, label: labelFor(key) }))}
+      fields={showReview || saved ? [] : fields}
+      missing={showReview || saved ? [] : required.filter((key) => !draft?.fields[key]).map((key) => ({ key, label: labelFor(key) }))}
       activeKey={context.pendingField}
       onEditField={saved || saving ? undefined : (key) => edit(key as FieldKey)}
       onClose={home}
@@ -316,7 +337,13 @@ function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline, refresh
           candidates={context.pendingCandidates} onSelect={(id) => void session.send({ type: "SELECT_CANDIDATE", beneficiaryId: id })}
           onNoneOfThese={() => edit("beneficiaryName")} />
       )}
-      {draft && !saved && !saving && context.state !== "disambiguating" && !guided && (
+      {todayRecord && !draft && (
+        <Notice tone="info" title={words.alreadyToday}
+          action={<Button asChild size="touch"><Link href={recordHref("daily_record", todayRecord.id)}>{words.openToday}</Link></Button>}>
+          {words.alreadyTodayBody}
+        </Notice>
+      )}
+      {draft && !saved && !saving && !showReview && context.state !== "disambiguating" && !guided && (
         <Button variant="secondary" size="touch" className="self-start" onClick={() => { session.pauseInput(); setGuided(true); }}>
           {words.guide}
         </Button>
@@ -340,7 +367,7 @@ function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline, refresh
           )}
         </div>
       )}
-      {draft && showReview && !editing && (
+      {draft && showReview && !saved && !editing && (
         <ConfirmationCard
           lang={lang}
           title={title}
@@ -358,14 +385,29 @@ function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline, refresh
           onChange={(key) => key ? edit(key as FieldKey) : setGuided(true)}
         />
       )}
-      {saved && <Button size="touch" variant="secondary" onClick={() => {
-        setEditing(null);
-        setGuided(false);
-        if (linkedKind) {
-          if (offline) window.location.assign("/w/talk");
-          else router.replace("/w/talk");
-        } else session.reset();
-      }}>{words.next}</Button>}
+      {saved && (
+        <section className="grid gap-3 rounded-[18px] border border-line bg-surface p-4" role="status">
+          <p className="flex items-center gap-2 text-lg font-semibold text-success">
+            <CheckCircle2 aria-hidden className="size-6 shrink-0" />{session.queued ? words.savedOffline : words.saved}
+          </p>
+          {nextTask && nextName && (
+            <Button asChild size="touch" icon={<ArrowRight aria-hidden className="size-5" />}>
+              <Link href={`/w/talk?${new URLSearchParams({ kind: "visit", taskId: nextTask.id, beneficiaryId: nextTask.beneficiaryId! })}`}>{words.nextUp}: {nextName}</Link>
+            </Button>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button size="touch" variant={nextTask ? "secondary" : "primary"} onClick={home}>{words.backToday}</Button>
+            <Button size="touch" variant="secondary" onClick={() => {
+              setEditing(null);
+              setGuided(false);
+              if (linkedKind) {
+                if (offline) window.location.assign("/w/talk");
+                else router.replace("/w/talk");
+              } else session.reset();
+            }}>{words.another}</Button>
+          </div>
+        </section>
+      )}
     </VoiceSession>
   );
 }
@@ -379,7 +421,11 @@ function ManualField({ lang, field, draft, candidates, onCommit, onCandidate }: 
   onCandidate: (id: string) => void;
 }) {
   const initial = field === "beneficiaryName" ? draft.fields.beneficiaryId?.value : draft.fields[field]?.value;
-  const [value, setValue] = useState(String(initial ?? ""));
+  const child = draft.fields.category?.value === "child";
+  const initialMonths = field === "ageMonths" && typeof initial === "number" ? initial : undefined;
+  // Ages are entered in years (months for a baby under 2), stored in months.
+  const [unit, setUnit] = useState<"years" | "months">(initialMonths != null && initialMonths < 24 && child ? "months" : "years");
+  const [value, setValue] = useState(initialMonths != null && unit === "years" ? String(Math.round(initialMonths / 12)) : String(initial ?? ""));
   const [invalid, setInvalid] = useState(false);
   const words = copy[lang];
   const label = FIELD_LABELS[lang][field] ?? field;
@@ -399,10 +445,32 @@ function ManualField({ lang, field, draft, candidates, onCommit, onCandidate }: 
       const ascii = toAsciiDigits(cleaned);
       if (!cleaned || (numeric && !/^-?\d+(?:[.,]\d+)?$/.test(ascii))) { setInvalid(true); return; }
       const parsed = numeric ? Number(ascii.replace(",", ".")) : cleaned;
-      onCommit(parsed);
+      onCommit(field === "ageMonths" && unit === "years" ? Math.round(Number(parsed) * 12) : parsed);
     }}>
       <Field label={label} id="manual-field" error={invalid ? words.invalid : undefined} required={required}>
         {({ id, describedBy }) => {
+          if (field === "sex") {
+            return <div role="radiogroup" aria-describedby={describedBy} className="grid grid-cols-2 gap-2">
+              {(["male", "female"] as const).map((option) => (
+                <button key={option} type="button" role="radio" aria-checked={value === option}
+                  onClick={() => { setValue(option); setInvalid(false); }}
+                  className={value === option ? "min-h-12 rounded-[12px] border border-neel bg-[#dfebdf] font-semibold text-neel" : "min-h-12 rounded-[12px] border border-line-strong bg-surface"}>
+                  {words[option]}
+                </button>
+              ))}
+            </div>;
+          }
+          if (field === "ageMonths") {
+            return <div className="flex gap-2">
+              <Input id={id} inputMode="numeric" value={value} maxLength={4} aria-describedby={describedBy} className="min-w-0 flex-1"
+                onChange={(event) => { setValue(event.target.value); setInvalid(false); }} />
+              <select aria-label={label} value={unit} onChange={(event) => setUnit(event.target.value as "years" | "months")}
+                className="min-h-12 rounded-sm border border-line-strong bg-surface px-3">
+                <option value="years">{words.years}</option>
+                <option value="months">{words.months}</option>
+              </select>
+            </div>;
+          }
           if (field === "category" || field === "beneficiaryName") {
             return <select id={id} className="min-h-12 w-full rounded-sm border border-line-strong bg-surface px-3"
               value={value} onChange={(event) => { setValue(event.target.value); setInvalid(false); }} aria-describedby={describedBy}>

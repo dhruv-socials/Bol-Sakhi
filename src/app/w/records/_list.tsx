@@ -15,6 +15,8 @@ import type { RecordView } from "@/components/types";
 import { retryAll, dismissOp } from "@/lib/offline/sync";
 import type { QueuedOp } from "@/lib/offline/db";
 import { useWorker } from "@/lib/client/worker-data";
+import { VoiceScreenHint } from "@/lib/client/voice-screen";
+import { VOICE_MODE_COPY } from "@/lib/i18n/voice-commands";
 import { t } from "@/lib/i18n";
 import { copy } from "../_copy";
 import { recordHref, type WorkerData } from "../_data";
@@ -48,7 +50,7 @@ function history(data: WorkerData, queue: QueuedOp[]): RecordView[] {
       date: r.recordDate, sync: corrections.get(id) ?? "synced", review: r.reviewStatus, version: r.version, feedback: feedback.get(id),
     };
   });
-  const visits = (data.visitHistory ?? data.visits).map((r): RecordView => {
+  const visits = data.visits.map((r): RecordView => {
     const id = recordHref("home_visit", r.id);
     return {
       id, kind: "home_visit", title: people.get(r.beneficiaryId) ?? t(lang, "tasks.typeHomeVisit"),
@@ -95,7 +97,10 @@ export function RecordList() {
     }
   }
 
+  const voiceLang = data.prefs?.responseLang ?? lang;
   return <>
+    <VoiceScreenHint summary={VOICE_MODE_COPY[voiceLang].records({ count: records.length })}
+      items={records.slice(0, 5).map((record) => ({ name: `${record.title}, ${fmtDate(voiceLang, record.date)}`, href: recordHref(record.kind, record.id) }))} />
     <PageHeading title={t(lang, "records.title")} action={<Button asChild variant="ghost" size="md"><Link href="#sync"><CloudUpload aria-hidden size={18} />{copy(lang, "syncQueue")}</Link></Button>} />
     <div role="group" aria-label={t(lang, "supervisor.filters")} className="flex flex-wrap gap-2">
       {([

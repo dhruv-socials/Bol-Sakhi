@@ -7,18 +7,21 @@
  * Never invents a transcript, never saves data: record commands hand the words to
  * /w/talk, where the conversation flow keeps read-back and explicit confirmation.
  */
-import { useCallback, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { useSpeaker } from "@/hooks/voice/useSpeaker";
 import { useVoiceCapture } from "@/hooks/voice/useVoiceCapture";
-import { briefing, parseCommand, type BeneficiaryCandidate, type Command, type Lang, type NavTarget } from "@/lib/domain";
+import { briefing, classifyConfirmation, parseCommand, saysGoAhead, spokenOrdinal, type BeneficiaryCandidate, type Command, type Lang, type NavTarget } from "@/lib/domain";
 import { api } from "@/lib/client/api";
-import { DOCK_COPY, listNames } from "@/lib/i18n/voice-commands";
+import { DOCK_COPY, listNames, VOICE_MODE_COPY } from "@/lib/i18n/voice-commands";
+import { useCurrentVoiceScreen } from "@/lib/client/voice-screen";
+import { useVoiceMode } from "@/lib/client/voice-mode";
+import { isWakeWordAvailable, listenForWakeWord } from "@/lib/voice/client/wake-word";
 import { isBrowserSttAvailable, recognizeOnce } from "@/lib/voice/client/browser-stt";
 import { transcribeAudio } from "@/lib/voice/client/transcribe-client";
 import { dueVisitNames, type WorkerData } from "@/app/w/_data";
 
-export type DockPhase = "idle" | "listening" | "browser" | "thinking" | "answer" | "choosing" | "typing";
+export type DockPhase = "idle" | "listening" | "browser" | "thinking" | "answer" | "choosing" | "typing" | "sleeping";
 
 const PATHS: Record<NavTarget, string> = {
   home: "/w",
@@ -48,6 +51,11 @@ export interface VoiceCommandState {
   choose: (id: string) => void;
   openTyping: () => void;
   dismiss: () => void;
+  /** Voice mode: the app is driven hands-free (listen after every answer). */
+  voiceMode: boolean;
+  setVoiceMode: (on: boolean) => Promise<void>;
+  /** The browser can listen for "Sakhi" while asleep. */
+  wakeWord: boolean;
 }
 
 export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; online: boolean; refresh: () => Promise<void> }): VoiceCommandState {
@@ -61,6 +69,14 @@ export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; o
   const [choices, setChoices] = useState<BeneficiaryCandidate[]>([]);
   const turn = useRef<AbortController | null>(null);
   const lastReply = useRef("");
+  const pathname = usePathname();
+  const screen = useCurrentVoiceScreen();
+  const [voiceMode, setVoiceModeState] = useVoiceMode();
+  const loop = useRef(voiceMode);
+  loop.current = voiceMode;
+  const misses = useRef(0);
+  const announced = useRef<string | null>(null);
+  const [wakeWord] = useState(() => typeof window !== "undefined" && isWakeWordAvailable());
 
   const lang: Lang = data.me.lang;
   const responseLang: Lang = data.prefs?.responseLang ?? lang;
@@ -77,7 +93,10 @@ export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; o
     setExamples(!!opts.examples);
     setPhase("answer");
     if (!quiet) await speak(text, opts.speakIn ?? responseLang).catch(() => undefined);
+    // Voice mode keeps the conversation going without a tap.
+    if (loop.current && !opts.keepOpen) void listenRef.current?.();
   }, [quiet, responseLang, speak]);
+  const listenRef = useRef<(() => Promise<void>) | null>(null);
 
   const candidates: BeneficiaryCandidate[] = data.beneficiaries.map((b) => ({
     ...b,
@@ -85,21 +104,55 @@ export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; o
     guardianName: b.guardianName ?? undefined,
   }));
 
+  /** Moving to another screen: the new screen announces itself in Voice mode. */
+  function navigate(text: string, href: string) {
+    setReply(text);
+    setPhase("answer");
+    announced.current = null;
+    go(href);
+    setTimeout(() => setPhase((p) => (p === "answer" ? "idle" : p)), 600);
+  }
+
+  /** Screen-level words first: "first"/"doosra", "yes"/"start"/"agla". Returns true when handled. */
+  async function actOnScreen(said: string): Promise<boolean> {
+    if (!screen) return false;
+    const vm = VOICE_MODE_COPY[responseLang];
+    const position = spokenOrdinal(said);
+    if (position >= 0 && screen.items) {
+      const item = screen.items[position];
+      if (item) navigate(DOCK_COPY[responseLang].opening(item.name), item.href);
+      else await answer(vm.noItem);
+      return true;
+    }
+    const yes = classifyConfirmation(said, lang) === "confirm" || saysGoAhead(said);
+    if (yes) {
+      if (screen.primary) navigate(DOCK_COPY[responseLang].opening(screen.primary.label), screen.primary.href);
+      else await answer(vm.noNext);
+      return true;
+    }
+    return false;
+  }
+
   async function act(command: Command) {
     const copy = DOCK_COPY[responseLang];
+    const vm = VOICE_MODE_COPY[responseLang];
     switch (command.kind) {
       case "go":
-        setReply(copy.opening(copy.places[command.to]));
+        navigate(copy.opening(copy.places[command.to]), PATHS[command.to]);
+        return;
+      case "back":
+        setReply(vm.goingBack);
         setPhase("answer");
-        go(PATHS[command.to]);
-        setTimeout(() => setPhase("idle"), 600);
+        announced.current = null;
+        router.back();
+        setTimeout(() => setPhase((p) => (p === "answer" ? "idle" : p)), 600);
+        return;
+      case "voice_mode":
+        await setVoiceMode(command.on);
         return;
       case "open_beneficiary":
         if (command.match.kind === "unique") {
-          setReply(copy.opening(command.match.candidate.name));
-          setPhase("answer");
-          go(`/w/beneficiaries/${command.match.candidate.id}`);
-          setTimeout(() => setPhase("idle"), 600);
+          navigate(copy.opening(command.match.candidate.name), `/w/beneficiaries/${command.match.candidate.id}`);
         } else {
           setChoices(command.match.candidates);
           const text = copy.whichOne(command.match.candidates[0]?.name.split(" ")[0] ?? "");
@@ -107,19 +160,14 @@ export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; o
           setReply(text);
           setPhase("choosing");
           if (!quiet) await speak(text, responseLang).catch(() => undefined);
+          if (loop.current) void listen();
         }
         return;
       case "start":
-        setReply(copy.starting);
-        setPhase("answer");
-        go(`/w/talk?${new URLSearchParams({ kind: TALK_KIND[command.draft], say: command.seed })}`);
-        setTimeout(() => setPhase("idle"), 600);
+        navigate(copy.starting, `/w/talk?${new URLSearchParams({ kind: TALK_KIND[command.draft], say: command.seed })}`);
         return;
       case "resume":
-        setReply(copy.resuming);
-        setPhase("answer");
-        go("/w/talk?resume=1");
-        setTimeout(() => setPhase("idle"), 600);
+        navigate(copy.resuming, "/w/talk?resume=1");
         return;
       case "briefing":
         await answer(briefing(responseLang, {
@@ -176,6 +224,8 @@ export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; o
     setHeard(said);
     setChoices([]);
     setPhase("thinking");
+    misses.current = 0;
+    if (await actOnScreen(said)) return;
     await act(parseCommand(said, { lang, today: data.summary.today, candidates }));
   }
 
@@ -209,6 +259,12 @@ export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; o
       return;
     }
     if (result.kind === "no_speech") {
+      if (loop.current) {
+        // Quiet for a while: go to sleep until "Sakhi" or a tap.
+        if (++misses.current >= 2) sleep();
+        else void listen();
+        return;
+      }
       setReply(DOCK_COPY[responseLang].sttFailed);
       setPhase("answer");
       return;
@@ -234,6 +290,21 @@ export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; o
     }
     setReply(DOCK_COPY[responseLang].sttFailed);
     setPhase("typing");
+  }
+
+  function sleep() {
+    begin();
+    misses.current = 0;
+    setPhase("sleeping");
+  }
+
+  async function setVoiceMode(on: boolean) {
+    const vm = VOICE_MODE_COPY[responseLang];
+    setVoiceModeState(on);
+    loop.current = on;
+    announced.current = pathname;
+    await answer(on ? vm.turnedOn : vm.turnedOff);
+    if (!on) setTimeout(() => setPhase((p) => (p === "answer" ? "idle" : p)), 1500);
   }
 
   async function submitText(text: string) {
@@ -264,9 +335,34 @@ export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; o
     setExamples(false);
   }
 
+  listenRef.current = listen;
+
+  // Voice mode: each screen introduces itself, then Sakhi listens.
+  useEffect(() => {
+    if (!voiceMode || !screen || announced.current === pathname) return;
+    if (phase !== "idle" && phase !== "sleeping" && phase !== "answer") return;
+    const timer = setTimeout(() => {
+      announced.current = pathname;
+      const vm = VOICE_MODE_COPY[responseLang];
+      const tail = screen.primary ? vm.sayNext(screen.primary.label) : vm.sayWhat;
+      void answer(`${screen.summary} ${tail}`);
+    }, 450);
+    return () => clearTimeout(timer);
+  });
+
+  // Asleep: listen for the wake word (browser recogniser), never in the background.
+  useEffect(() => {
+    if (phase !== "sleeping" || !voiceMode || !online || !wakeWord) return;
+    const stop = listenForWakeWord(lang, () => void listenRef.current?.());
+    const onHide = () => { if (document.visibilityState !== "visible") stop(); };
+    document.addEventListener("visibilitychange", onHide);
+    return () => { stop(); document.removeEventListener("visibilitychange", onHide); };
+  }, [phase, voiceMode, online, wakeWord, lang]);
+
   return {
     phase, heard, reply, examples, choices, speaking, stopSpeaking: interrupt,
     subscribeLevel: capture.subscribeLevel,
     listen, stop: capture.stop, submitText, choose, openTyping, dismiss,
+    voiceMode, setVoiceMode, wakeWord,
   };
 }

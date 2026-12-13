@@ -9,7 +9,9 @@ import { ErrorState, Notice } from "@/components/ui/feedback";
 import { StatusPill } from "@/components/ui/status";
 import { fmtDate, priority, taskStatus, taskTypeKey } from "@/components/labels";
 import { useWorker } from "@/lib/client/worker-data";
-import { submit } from "@/lib/offline/sync";
+import { VoiceScreenHint } from "@/lib/client/voice-screen";
+import { VOICE_MODE_COPY } from "@/lib/i18n/voice-commands";
+import { enqueue, flush } from "@/lib/offline/sync";
 import { t } from "@/lib/i18n";
 import { offlineDetailHref } from "../_offline-route";
 import { copy } from "../_copy";
@@ -42,12 +44,11 @@ export function TaskDetail({ id }: { id: string }) {
     setBusy(true);
     setError("");
     try {
+      // Mark the task started through the queue, but don't wait for the network:
+      // the worker should be talking to Sakhi immediately.
       if (task?.status !== "in_progress") {
-        const outcome = await submit({ clientOpId: crypto.randomUUID(), type: "task.status", payload: { taskId: id, status: "in_progress" } }, taskLabel);
-        if (outcome.result?.status === "rejected" || outcome.result?.status === "conflict") {
-          setError(t(lang, "errors.generic"));
-          return;
-        }
+        await enqueue({ clientOpId: crypto.randomUUID(), type: "task.status", payload: { taskId: id, status: "in_progress" } }, taskLabel);
+        void flush();
       }
       if (sync.online) router.push(activeHref);
       else window.location.assign(activeHref);
@@ -58,7 +59,11 @@ export function TaskDetail({ id }: { id: string }) {
     }
   }
 
+  const voiceLang = data.prefs?.responseLang ?? lang;
+  const voiceStart = open && task.type !== "record_clarification" ? { href: activeHref, label: beneficiary ? VOICE_MODE_COPY[voiceLang].visitTo(beneficiary.name) : taskLabel } : undefined;
   return <>
+    <VoiceScreenHint summary={`${VOICE_MODE_COPY[voiceLang].task({ what: t(voiceLang, taskTypeKey[task.type]), name: beneficiary?.name })}${task.instructions ? ` ${task.instructions}` : ""}`}
+      primary={voiceStart} />
     {back}
     <PageHeading title={taskLabel} />
     <section className="grid gap-4 rounded-md border border-line bg-surface p-5">
@@ -73,7 +78,7 @@ export function TaskDetail({ id }: { id: string }) {
       {feedback?.feedback && <Notice tone="info" title={t(lang, "supervisor.feedback")}>{feedback.feedback}</Notice>}
       {recorded && <Button asChild variant="secondary" className="justify-self-start"><Link href={sync.online ? recorded : offlineDetailHref(recorded)}>{t(lang, "records.title")}</Link></Button>}
       {open && (task.type === "record_clarification"
-        ? <Notice tone="info" title={copy(lang, "taskNeedsRecord")} action={!recorded && <Link className="underline" href="/w/records">{t(lang, "records.title")}</Link>} />
+        ? <Notice tone="info" title={copy(lang, "taskNeedsRecord")} action={<Link className="underline" href={recorded ? (sync.online ? recorded : offlineDetailHref(recorded)) : "/w/records"}>{t(lang, "records.title")}</Link>} />
         : <Button type="button" loading={busy} className="justify-self-start" variant="voice" onClick={() => void begin()} icon={<Mic aria-hidden size={19} />}>{t(lang, "tasks.start")}</Button>)}
       {error && <Notice tone="danger" title={error} />}
     </section>

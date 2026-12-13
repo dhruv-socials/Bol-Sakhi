@@ -175,3 +175,120 @@ export const DOCK_COPY: Record<Lang, DockCopy> = {
 export function listNames(lang: Lang, names: string[]) {
   return join(lang, names);
 }
+
+// ---------------------------------------------------------------------------
+// Voice mode: the app driven hands-free (dock copy + spoken screen summaries)
+// ---------------------------------------------------------------------------
+
+export interface VoiceModeCopy {
+  /** Toggle label. */
+  voiceMode: string;
+  on: string;
+  off: string;
+  /** Spoken when Voice mode is switched on / off. */
+  turnedOn: string;
+  turnedOff: string;
+  /** Capsule label while Sakhi sleeps (wake word available / tap only). */
+  asleep: string;
+  asleepTap: string;
+  goingBack: string;
+  noItem: string;
+  noNext: string;
+  /** Tail added to every screen summary. */
+  sayNext: (label: string) => string;
+  sayWhat: string;
+  home: (p: { visits: number; followUps: number; dailyPending: boolean }) => string;
+  tasks: (p: { count: number; names: string[] }) => string;
+  task: (p: { what: string; name?: string }) => string;
+  people: (p: { count: number }) => string;
+  person: (p: { name: string; category: string }) => string;
+  records: (p: { count: number }) => string;
+  profile: string;
+  dailyRecord: string;
+  visitTo: (name: string) => string;
+}
+
+export const VOICE_MODE_COPY: Record<Lang, VoiceModeCopy> = {
+  en: {
+    voiceMode: "Voice mode", on: "On", off: "Off",
+    turnedOn: "Voice mode is on. I'll listen after every answer. When I go quiet, say Sakhi to wake me.",
+    turnedOff: "Voice mode is off. Tap the capsule when you need me.",
+    asleep: "Say “Sakhi” or tap", asleepTap: "Tap to talk",
+    goingBack: "Going back.",
+    noItem: "There is no item with that number here.",
+    noNext: "There is nothing to start here. Tell me what to do.",
+    sayNext: (label) => `Next: ${label}. Say yes to start, or tell me what to do.`,
+    sayWhat: "What would you like to do?",
+    home: ({ visits, followUps, dailyPending }) => `${visits} home visit${visits === 1 ? "" : "s"} and ${followUps} follow-up${followUps === 1 ? "" : "s"} due.${dailyPending ? " Today's daily record is not done yet." : ""}`,
+    tasks: ({ count, names }) => count ? `${count} open task${count === 1 ? "" : "s"}${names.length ? `: ${join("en", names)}` : ""}. Say first, second, or a name.` : "No open tasks.",
+    task: ({ what, name }) => `${what}${name ? ` for ${name}` : ""}.`,
+    people: ({ count }) => `${count} people in your list. Say a name to open, or say add a new person.`,
+    person: ({ name, category }) => `${name}, ${category}.`,
+    records: ({ count }) => `${count} saved records. Say first or second to open one.`,
+    profile: "Your profile and settings. You can say Hindi, Tamil, Telugu or English to change the language.",
+    dailyRecord: "today's daily record",
+    visitTo: (name) => `the visit to ${name}`,
+  },
+  hi: {
+    voiceMode: "आवाज़ मोड", on: "चालू", off: "बंद",
+    turnedOn: "आवाज़ मोड चालू है। हर जवाब के बाद मैं सुनूँगी। मैं चुप हो जाऊँ तो 'सखी' बोलकर जगाइए।",
+    turnedOff: "आवाज़ मोड बंद है। ज़रूरत हो तो बटन दबाइए।",
+    asleep: "“सखी” बोलें या दबाएँ", asleepTap: "बोलने के लिए दबाएँ",
+    goingBack: "वापस जा रही हूँ।",
+    noItem: "इस नंबर का कुछ यहाँ नहीं है।",
+    noNext: "यहाँ शुरू करने को कुछ नहीं है। बताइए क्या करना है।",
+    sayNext: (label) => `अगला: ${label}। शुरू करने के लिए 'हाँ' बोलिए, या बताइए क्या करना है।`,
+    sayWhat: "बताइए, क्या करना है?",
+    home: ({ visits, followUps, dailyPending }) => `${visits} घर के दौरे और ${followUps} फ़ॉलो-अप बाकी हैं।${dailyPending ? " आज का दैनिक रिकॉर्ड अभी नहीं भरा।" : ""}`,
+    tasks: ({ count, names }) => count ? `${count} काम बाकी हैं${names.length ? `: ${join("hi", names)}` : ""}। पहला, दूसरा, या नाम बोलिए।` : "कोई काम बाकी नहीं है।",
+    task: ({ what, name }) => `${name ? `${name} — ` : ""}${what}।`,
+    people: ({ count }) => `आपकी सूची में ${count} लोग हैं। खोलने के लिए नाम बोलिए, या 'नया व्यक्ति जोड़ो' बोलिए।`,
+    person: ({ name, category }) => `${name}, ${category}।`,
+    records: ({ count }) => `${count} रिकॉर्ड सेव हैं। खोलने के लिए पहला या दूसरा बोलिए।`,
+    profile: "आपकी प्रोफ़ाइल और सेटिंग। भाषा बदलने के लिए हिंदी, तमिल, तेलुगु या अंग्रेज़ी बोलिए।",
+    dailyRecord: "आज का दैनिक रिकॉर्ड",
+    visitTo: (name) => `${name} के घर का दौरा`,
+  },
+  ta: {
+    // REVIEW
+    voiceMode: "குரல் முறை", on: "இயக்கம்", off: "நிறுத்தம்",
+    turnedOn: "குரல் முறை இயங்குகிறது. ஒவ்வொரு பதிலுக்கும் பிறகு கேட்பேன். நான் அமைதியானால் 'சகி' என்று சொல்லி எழுப்புங்கள்.",
+    turnedOff: "குரல் முறை நிறுத்தப்பட்டது. தேவைப்படும்போது தொடுங்கள்.",
+    asleep: "“சகி” சொல்லுங்கள் அல்லது தொடுங்கள்", asleepTap: "பேச தொடுங்கள்",
+    goingBack: "பின்னால் போகிறேன்.",
+    noItem: "அந்த எண்ணில் இங்கு எதுவும் இல்லை.",
+    noNext: "இங்கு தொடங்க எதுவும் இல்லை. என்ன செய்யணும்னு சொல்லுங்க.",
+    sayNext: (label) => `அடுத்து: ${label}. தொடங்க 'ஆமா' சொல்லுங்க, இல்லன்னா என்ன செய்யணும்னு சொல்லுங்க.`,
+    sayWhat: "என்ன செய்யணும்?",
+    home: ({ visits, followUps, dailyPending }) => `${visits} வீட்டு வருகை, ${followUps} பின்தொடர்வு பாக்கி.${dailyPending ? " இன்றைய தினசரி பதிவு இன்னும் செய்யல." : ""}`,
+    tasks: ({ count, names }) => count ? `${count} பணிகள் பாக்கி${names.length ? `: ${join("ta", names)}` : ""}. முதல், இரண்டாவது, அல்லது பெயர் சொல்லுங்க.` : "பாக்கி பணி இல்லை.",
+    task: ({ what, name }) => `${name ? `${name} — ` : ""}${what}.`,
+    people: ({ count }) => `உங்க பட்டியலில் ${count} பேர். திறக்க பெயர் சொல்லுங்க, அல்லது 'புதிய பதிவு' சொல்லுங்க.`,
+    person: ({ name, category }) => `${name}, ${category}.`,
+    records: ({ count }) => `${count} பதிவுகள் சேமிச்சிருக்கு. திறக்க முதல் அல்லது இரண்டாவது சொல்லுங்க.`,
+    profile: "உங்க சுயவிவரம், அமைப்புகள். மொழி மாத்த தமிழ், இந்தி, தெலுங்கு அல்லது ஆங்கிலம் சொல்லுங்க.",
+    dailyRecord: "இன்றைய தினசரி பதிவு",
+    visitTo: (name) => `${name} வீட்டு வருகை`,
+  },
+  te: {
+    // REVIEW
+    voiceMode: "వాయిస్ మోడ్", on: "ఆన్", off: "ఆఫ్",
+    turnedOn: "వాయిస్ మోడ్ ఆన్ అయింది. ప్రతి జవాబు తర్వాత వింటాను. నేను నిశ్శబ్దమైతే 'సఖి' అని పిలవండి.",
+    turnedOff: "వాయిస్ మోడ్ ఆఫ్ అయింది. అవసరమైతే నొక్కండి.",
+    asleep: "“సఖి” అనండి లేదా నొక్కండి", asleepTap: "మాట్లాడటానికి నొక్కండి",
+    goingBack: "వెనక్కి వెళ్తున్నాను.",
+    noItem: "ఆ నంబర్‌తో ఇక్కడ ఏమీ లేదు.",
+    noNext: "ఇక్కడ మొదలుపెట్టడానికి ఏమీ లేదు. ఏమి చేయాలో చెప్పండి.",
+    sayNext: (label) => `తర్వాత: ${label}. మొదలుపెట్టడానికి 'అవును' అనండి, లేదా ఏమి చేయాలో చెప్పండి.`,
+    sayWhat: "ఏమి చేయాలి?",
+    home: ({ visits, followUps, dailyPending }) => `${visits} ఇంటి సందర్శనలు, ${followUps} ఫాలో-అప్‌లు ఉన్నాయి.${dailyPending ? " ఈరోజు రోజువారీ నమోదు ఇంకా చేయలేదు." : ""}`,
+    tasks: ({ count, names }) => count ? `${count} పనులు ఉన్నాయి${names.length ? `: ${join("te", names)}` : ""}. మొదటి, రెండో, లేదా పేరు చెప్పండి.` : "పనులు ఏమీ లేవు.",
+    task: ({ what, name }) => `${name ? `${name} — ` : ""}${what}.`,
+    people: ({ count }) => `మీ జాబితాలో ${count} మంది. తెరవడానికి పేరు చెప్పండి, లేదా 'కొత్త నమోదు' అనండి.`,
+    person: ({ name, category }) => `${name}, ${category}.`,
+    records: ({ count }) => `${count} రికార్డులు సేవ్ అయ్యాయి. తెరవడానికి మొదటి లేదా రెండో అనండి.`,
+    profile: "మీ ప్రొఫైల్, సెట్టింగ్‌లు. భాష మార్చడానికి తెలుగు, హిందీ, తమిళం లేదా ఇంగ్లీష్ అనండి.",
+    dailyRecord: "ఈరోజు రోజువారీ నమోదు",
+    visitTo: (name) => `${name} ఇంటి సందర్శన`,
+  },
+};

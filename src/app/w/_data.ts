@@ -1,4 +1,3 @@
-import { observationSchema } from "@/lib/api/ops";
 import type { ObservationCode } from "@/lib/domain/types";
 import type { BeneficiaryView, TaskView, VisitEntry } from "@/components/types";
 import { ApiError } from "@/lib/client/api";
@@ -36,8 +35,15 @@ export function toBeneficiaryView(b: WorkerBeneficiary, data: WorkerData): Benef
   };
 }
 
+/** Every observation code; a Record so a new code in the domain type fails to compile here. */
+const OBSERVATION_SET: Record<ObservationCode, true> = {
+  fever: true, cough: true, diarrhoea: true, vomiting: true, not_eating: true, swelling: true,
+  weakness: true, rash: true, missed_checkup: true, missed_thr: true, other_concern: true,
+};
+export const OBSERVATION_CODES = Object.keys(OBSERVATION_SET) as ObservationCode[];
+
 export function isObservationCode(code: string): code is ObservationCode {
-  return observationSchema.shape.code.safeParse(code).success;
+  return Object.prototype.hasOwnProperty.call(OBSERVATION_SET, code);
 }
 
 export function toVisitView(visit: WorkerVisit): VisitEntry {
@@ -70,12 +76,12 @@ export function isDenied(error: ApiError | null) {
   return !!error && [401, 403, 404].includes(error.status);
 }
 
-/** Beneficiaries with an open visit or follow-up due today or earlier, most overdue first. */
+/** Beneficiaries with an open home visit or follow-up due today or earlier, most overdue first. */
 export function dueVisitNames(data: WorkerData, limit = 5): string[] {
   const today = data.summary.today;
   const names: string[] = [];
   for (const task of [...data.tasks].sort((a, b) => a.dueDate.localeCompare(b.dueDate))) {
-    if (!taskOpen(task) || task.type === "daily_record" || task.dueDate > today) continue;
+    if (!taskOpen(task) || (task.type !== "home_visit" && task.type !== "follow_up") || task.dueDate > today) continue;
     const name = data.beneficiaries.find((b) => b.id === task.beneficiaryId)?.name;
     if (name && !names.includes(name)) names.push(name);
     if (names.length >= limit) break;

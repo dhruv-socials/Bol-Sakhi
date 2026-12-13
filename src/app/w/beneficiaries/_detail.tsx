@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button";
 import { ErrorState, Notice } from "@/components/ui/feedback";
 import { BeneficiaryDetail } from "@/components/worker/BeneficiaryDetail";
 import { TaskList } from "@/components/worker/TaskList";
-import { fmtDate } from "@/components/labels";
+import { categoryKey, fmtDate } from "@/components/labels";
 import { useApi } from "@/lib/client/api";
 import { useWorker } from "@/lib/client/worker-data";
+import { VoiceScreenHint } from "@/lib/client/voice-screen";
+import { VOICE_MODE_COPY } from "@/lib/i18n/voice-commands";
 import { t } from "@/lib/i18n";
 import type { beneficiaryHistory } from "@/server/services/supervisor";
 import { offlineDetailHref, openWorkerDetail } from "../_offline-route";
@@ -43,12 +45,15 @@ export function Details({ id }: { id: string }) {
     assignedAt: cached?.assignedAt ?? live.beneficiary.createdAt,
   } : cached!;
   const visitHref = talkHref("visit", { beneficiaryId: id });
-  const visits = live?.visits ?? (data.visitHistory ?? data.visits).filter((visit) => visit.beneficiaryId === id);
+  const visits = live?.visits ?? data.visits.filter((visit) => visit.beneficiaryId === id);
   const visitIds = new Set(visits.map((visit) => visit.id));
   const tasks = data.tasks.filter((task) => task.beneficiaryId === id && taskOpen(task));
   const feedback = data.feedback.filter((review) => review.recordType === "home_visit" && visitIds.has(review.recordId) && review.feedback);
 
+  const voiceLang = data.prefs?.responseLang ?? lang;
   return <>
+    <VoiceScreenHint summary={VOICE_MODE_COPY[voiceLang].person({ name: idData.name, category: t(voiceLang, categoryKey[idData.category]) })}
+      primary={data.centre ? { href: visitHref, label: VOICE_MODE_COPY[voiceLang].visitTo(idData.name) } : undefined} />
     {back}
     {detail.error && <Notice tone="offline" title={copy(lang, "cached")} />}
     <BeneficiaryDetail lang={lang} beneficiary={toBeneficiaryView(idData, data)} visits={visits.map(toVisitView)}

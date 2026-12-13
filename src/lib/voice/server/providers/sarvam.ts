@@ -10,6 +10,15 @@ import { sarvamConfig, type Env } from "../config";
 import { BCP47, extForMime, providerFetch, readJson, toBlob } from "../http";
 import { llmExtractVia } from "../llm-extract";
 
+/** Content types for Sarvam's output_audio_codec values the browser can play. */
+const TTS_MIME: Record<string, string> = {
+  mp3: "audio/mpeg",
+  wav: "audio/wav",
+  opus: "audio/ogg",
+  aac: "audio/aac",
+  flac: "audio/flac",
+};
+
 const LANGS: Lang[] = ["en", "hi", "ta", "te"];
 
 /** Default speaker per model. Speakers are model-specific (mismatch → HTTP 400), so only set one for bulbul:v3. */
@@ -68,7 +77,7 @@ export function createSarvamProviders(env: Env = process.env) {
         language_code: BCP47[req.lang],
         model: c.ttsModel,
         speech_sample_rate: c.ttsSampleRate,
-        output_audio_codec: "wav",
+        output_audio_codec: c.ttsCodec,
       };
       if (speaker) payload.speaker = speaker;
       if (c.ttsPace) payload.pace = c.ttsPace;
@@ -83,7 +92,7 @@ export function createSarvamProviders(env: Env = process.env) {
       if (typeof b64 !== "string" || !b64) throw new ProviderError("sarvam", "invalid_response", "No audio in response");
       const buf = Buffer.from(b64, "base64");
       if (buf.length === 0) throw new ProviderError("sarvam", "invalid_response", "Empty audio");
-      return { audio: buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, mimeType: "audio/wav", model: c.ttsModel };
+      return { audio: buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, mimeType: TTS_MIME[c.ttsCodec] ?? "audio/wav", model: c.ttsModel };
     },
   };
 

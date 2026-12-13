@@ -168,6 +168,7 @@ export const beneficiaries = pgTable(
     dateOfBirth: date("date_of_birth"), // children
     expectedDeliveryDate: date("expected_delivery_date"), // pregnant
     guardianName: text("guardian_name"),
+    sex: text("sex").$type<"female" | "male">(),
     active: boolean("active").default(true).notNull(),
     createdBy: text("created_by").references(() => users.id),
     clientOpId: text("client_op_id").unique(),

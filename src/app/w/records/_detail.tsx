@@ -15,7 +15,7 @@ import { useWorker } from "@/lib/client/worker-data";
 import { t } from "@/lib/i18n";
 import type { recordDetail } from "@/server/services/worker";
 import { copy } from "../_copy";
-import { isDenied } from "../_data";
+import { isDenied, taskOpen } from "../_data";
 import { isWaiting, useWorkerQueue } from "../_queue";
 import { PageHeading, WorkerLoading } from "../_ui";
 import { CorrectionForm } from "./_correction";
@@ -46,7 +46,7 @@ export function RecordDetails({ id, kind }: { id: string; kind: RecordKind }) {
   const daily = kind === "daily_record";
   const cached = daily
     ? data.dailyRecords.find((record) => record.id === id)
-    : (data.visitHistory ?? data.visits).find((record) => record.id === id);
+    : data.visits.find((record) => record.id === id);
   const live = detail.data?.record.id === id ? detail.data : null;
   const row: RecordRow | undefined = live?.record ?? cached;
   const back = <Button asChild variant="ghost" className="justify-self-start"><Link href="/w/records"><ArrowLeft aria-hidden size={18} />{t(lang, "records.title")}</Link></Button>;
@@ -59,6 +59,9 @@ export function RecordDetails({ id, kind }: { id: string; kind: RecordKind }) {
   }
 
   const people = new Map(data.beneficiaries.map((b) => [b.id, b.name + " (" + b.displayId + ")"]));
+  // A supervisor's "please check this record" task is completed by the correction.
+  const clarificationTaskId = data.feedback.find((review) => review.recordId === id && review.followUpTaskId &&
+    data.tasks.some((task) => task.id === review.followUpTaskId && task.type === "record_clarification" && taskOpen(task)))?.followUpTaskId ?? undefined;
   if (live?.beneficiary) {
     people.set(live.beneficiary.id, live.beneficiary.name + " (" + live.beneficiary.displayId + ")");
   }
@@ -123,7 +126,7 @@ export function RecordDetails({ id, kind }: { id: string; kind: RecordKind }) {
         icon={<Pencil aria-hidden size={18} />} onClick={() => { setSaved(undefined); setEditing(true); }}>{copy(lang, "correction")}</Button>}
     </section>
 
-    {editing && <CorrectionForm key={row.version} id={id} version={row.version} kind={kind} values={recordValues} lang={lang} today={data.summary.today} people={people}
+    {editing && <CorrectionForm key={row.version} id={id} version={row.version} kind={kind} taskId={clarificationTaskId} values={recordValues} lang={lang} today={data.summary.today} people={people}
       chooseBeneficiary={!!live && live.record.taskId === null && !daily && people.size > 1}
       onCancel={() => setEditing(false)} onSaved={(queued) => void savedCorrection(queued)}
       onConflict={() => { setSaved("conflict"); setEditing(false); void detail.reload(); }} />}
