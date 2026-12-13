@@ -1,0 +1,226 @@
+@import "tailwindcss";
+
+/*
+ * Bol Sakhi design tokens — "Neel & Haldi" (indigo ink + turmeric).
+ * Rationale: docs/design/RATIONALE.md
+ *
+ * Light theme only by design: workers use phones outdoors in direct sun, where
+ * dark UIs wash out. Contrast targets are WCAG AA at minimum, AAA for body ink.
+ */
+
+@theme {
+  /* ---- Colour: neutrals ---------------------------------------------- */
+  --color-page: #eef0f3;          /* app background, cool slate wash */
+  --color-surface: #ffffff;       /* panels, sheets, rows */
+  --color-surface-sunk: #f5f6f8;  /* inset wells, table stripes */
+  --color-line: #d6dae3;          /* hairlines, dividers */
+  --color-line-strong: #a9b0c2;   /* input borders (3:1 on white) */
+  --color-ink: #161c45;           /* primary text, indigo-black, 15.6:1 on white */
+  --color-ink-soft: #3a4170;      /* secondary text, 9.3:1 */
+  --color-muted: #5c6385;         /* tertiary text, 5.9:1 */
+
+  /* ---- Colour: brand ----------------------------------------------------- */
+  --color-neel: #2b3a9b;          /* indigo accent, actions; 9.0:1 on white */
+  --color-neel-strong: #1f2b7a;
+  --color-neel-wash: #e7eaf9;
+  --color-haldi: #f4b400;         /* turmeric, the voice disc; ink on haldi 10.6:1 */
+  --color-haldi-strong: #d99a00;
+  --color-haldi-wash: #fff5d6;
+
+  /* ---- Colour: semantic (text-safe variants are AA on their wash) ------- */
+  --color-success: #14704a;
+  --color-success-wash: #e3f4ea;
+  --color-warning: #8a4f00;
+  --color-warning-wash: #fff0d4;
+  --color-danger: #b0281e;
+  --color-danger-wash: #fde8e6;
+  --color-info: #1d5e96;
+  --color-info-wash: #e3eff9;
+  --color-offline: #4d5470;
+  --color-offline-wash: #e6e8ef;
+  --color-pending: #7a4a00;       /* waiting to sync */
+  --color-pending-wash: #fdf0db;
+  --color-focus: #1b6cff;
+
+  /* ---- Evidence field colours (underline + legend; never colour-only) --- */
+  --color-field-1: #2b3a9b;
+  --color-field-2: #14704a;
+  --color-field-3: #b05a00;
+  --color-field-4: #a3246b;
+  --color-field-5: #0f6f80;
+  --color-field-6: #6a3fb0;
+
+  /* ---- Chart series (validated: CVD ΔE ≥ 13, 3:1 on white; fixed order) -- */
+  --color-chart-1: #4152c8;
+  --color-chart-2: #b27600;
+  --color-chart-3: #c2417f;
+  --color-chart-grid: #e3e6ee;
+
+  /* ---- Type -------------------------------------------------------------- */
+  --font-sans: var(--font-anek-latin), var(--font-anek-deva), var(--font-anek-tamil),
+    var(--font-anek-telugu), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-sans);
+
+  /* Scale: 1.2 minor third from 16px, rounded to whole px. */
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1.1rem;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.2rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.4rem;
+  --text-base: 1.0625rem;          /* 17px body on worker surfaces */
+  --text-base--line-height: 1.6rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 1.95rem;
+  --text-2xl: 1.875rem;
+  --text-2xl--line-height: 2.25rem;
+  --text-3xl: 2.5rem;
+  --text-3xl--line-height: 2.75rem;
+  --text-num: 4rem;                /* read-back numerals */
+  --text-num--line-height: 1;
+
+  /* ---- Radii hierarchy ---------------------------------------------------- */
+  --radius-xs: 4px;    /* chips, badges, highlights */
+  --radius-sm: 8px;    /* inputs, buttons */
+  --radius-md: 14px;   /* panels, list groups */
+  --radius-lg: 24px;   /* sheets, dialogs */
+
+  /* ---- Elevation (two levels only, tinted with ink) ---------------------- */
+  --shadow-raised: 0 1px 0 rgb(22 28 69 / 0.06), 0 1px 3px rgb(22 28 69 / 0.08);
+  --shadow-overlay: 0 12px 40px -8px rgb(22 28 69 / 0.28), 0 2px 6px rgb(22 28 69 / 0.1);
+  --shadow-dock: 0 -1px 0 rgb(22 28 69 / 0.08), 0 -8px 24px -12px rgb(22 28 69 / 0.18);
+
+  /* ---- Motion ------------------------------------------------------------- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 360ms;
+
+  /* ---- Breakpoints -------------------------------------------------------- */
+  --breakpoint-sm: 30rem;   /* 480 large phones */
+  --breakpoint-md: 48rem;   /* 768 tablets */
+  --breakpoint-lg: 64rem;   /* 1024 supervisor laptop */
+  --breakpoint-xl: 80rem;
+
+  /* ---- Spacing / sizing --------------------------------------------------- */
+  --spacing-touch: 3rem;      /* 48px minimum worker target */
+  --spacing-touch-lg: 3.5rem; /* 56px primary worker actions */
+}
+
+:root {
+  color-scheme: light;
+  --focus-ring: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-focus);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Regional scripts: lead with the matching Anek cut so mixed text keeps
+   one rhythm, and give tall Indic stacks more leading. ---------------------- */
+:lang(hi) {
+  font-family: var(--font-anek-deva), var(--font-anek-latin), system-ui, sans-serif;
+  line-height: 1.7;
+}
+:lang(ta) {
+  font-family: var(--font-anek-tamil), var(--font-anek-latin), system-ui, sans-serif;
+  line-height: 1.7;
+  /* Tamil glyphs run wide; pull width in slightly to avoid wrapping. */
+  font-stretch: 92%;
+}
+:lang(te) {
+  font-family: var(--font-anek-telugu), var(--font-anek-latin), system-ui, sans-serif;
+  line-height: 1.75;
+}
+
+/* Condensed numerals: the type signature for read-backs and metrics. */
+.num {
+  font-family: var(--font-anek-latin), system-ui, sans-serif;
+  font-stretch: 78%;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.01em;
+}
+
+/* ---- Focus: always visible on keyboard, never removed. ------------------- */
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: inherit;
+}
+
+::selection {
+  background: var(--color-haldi);
+  color: var(--color-ink);
+}
+
+/* ---- Evidence highlight ---------------------------------------------------- */
+.evidence {
+  text-decoration-line: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.28em;
+  text-decoration-skip-ink: none;
+  border-radius: var(--radius-xs);
+  padding-inline: 1px;
+}
+
+/* ---- Sakhi voice disc ------------------------------------------------------ */
+.sakhi-ring {
+  transform: scale(calc(1 + var(--level, 0) * var(--ring-gain, 0.5)));
+  transition: transform 90ms linear;
+  will-change: transform;
+}
+@keyframes sakhi-breathe {
+  0%, 100% { transform: scale(1); opacity: 0.55; }
+  50% { transform: scale(1.06); opacity: 0.9; }
+}
+@keyframes sakhi-orbit {
+  to { transform: rotate(360deg); }
+}
+@keyframes sakhi-speak {
+  0%, 100% { transform: scale(1); opacity: 0.7; }
+  50% { transform: scale(1.12); opacity: 0.25; }
+}
+@keyframes sakhi-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@keyframes sheet-up {
+  from { transform: translateY(16px); opacity: 0; }
+}
+@keyframes shimmer {
+  to { background-position: -200% 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--color-surface-sunk) 25%, #e4e7ee 50%, var(--color-surface-sunk) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .sakhi-ring { transform: none; }
+}

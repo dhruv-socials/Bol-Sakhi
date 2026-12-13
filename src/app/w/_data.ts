@@ -1,0 +1,70 @@
+import { observationSchema } from "@/lib/api/ops";
+import type { ObservationCode } from "@/lib/domain/types";
+import type { BeneficiaryView, TaskView, VisitEntry } from "@/components/types";
+import { ApiError } from "@/lib/client/api";
+import type { WorkerBootstrap } from "@/server/services/worker";
+import { t } from "@/lib/i18n";
+
+export type WorkerData = WorkerBootstrap;
+export type WorkerTask = WorkerData["tasks"][number];
+export type WorkerVisit = WorkerData["visits"][number];
+export type WorkerBeneficiary = WorkerData["beneficiaries"][number];
+
+export function taskOpen(task: { status: TaskView["status"] }) {
+  return task.status === "assigned" || task.status === "in_progress" || task.status === "reopened";
+}
+
+export function toTaskView(task: WorkerTask, data: WorkerData): TaskView {
+  const b = data.beneficiaries.find((candidate) => candidate.id === task.beneficiaryId);
+  return {
+    ...task,
+    beneficiaryName: b?.name,
+    beneficiaryDisplayId: b?.displayId,
+    instructions: task.instructions ?? undefined,
+    assignedByName: task.createdByName,
+  };
+}
+
+export function toBeneficiaryView(b: WorkerBeneficiary, data: WorkerData): BeneficiaryView {
+  const followUp = data.tasks.some((task) => task.beneficiaryId === b.id && task.type === "follow_up" && taskOpen(task));
+  return {
+    ...b,
+    guardianName: b.guardianName ?? undefined,
+    lastVisit: b.lastVisit?.date,
+    flag: followUp ? t(data.me.lang, "tasks.typeFollowUp") : undefined,
+  };
+}
+
+export function isObservationCode(code: string): code is ObservationCode {
+  return observationSchema.shape.code.safeParse(code).success;
+}
+
+export function toVisitView(visit: WorkerVisit): VisitEntry {
+  return {
+    id: visit.id,
+    visitDate: visit.visitDate,
+    weightKg: visit.weightKg ?? undefined,
+    observations: visit.observations.filter((o) => !o.negated).map((o) => o.code).filter(isObservationCode),
+    notes: visit.notes ?? undefined,
+  };
+}
+
+export function talkHref(kind: "daily" | "visit" | "registration", options: { taskId?: string; beneficiaryId?: string } = {}) {
+  const query = new URLSearchParams({ kind });
+  if (options.taskId) query.set("taskId", options.taskId);
+  if (options.beneficiaryId) query.set("beneficiaryId", options.beneficiaryId);
+  return "/w/talk?" + query;
+}
+
+export function recordHref(kind: string, id: string) {
+  if (kind !== "daily_record" && kind !== "home_visit") return "/w/records";
+  return "/w/records/" + kind + "/" + encodeURIComponent(id);
+}
+
+export function taskHref(id: string) {
+  return "/w/tasks/" + encodeURIComponent(id);
+}
+
+export function isDenied(error: ApiError | null) {
+  return !!error && [401, 403, 404].includes(error.status);
+}
