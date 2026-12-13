@@ -166,6 +166,11 @@ function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline }: {
     noisy: data.prefs?.noisyMode ?? false,
     handsFree: voiceMode || (data.prefs?.handsFree ?? true),
     existingDailyDates: data.dailyRecords.map((record) => record.recordDate),
+    dueCandidates: data.tasks
+      .filter((item) => item.beneficiaryId && (item.type === "home_visit" || item.type === "follow_up") && item.dueDate <= data.summary.today && ["assigned", "in_progress", "reopened"].includes(item.status))
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+      .flatMap((item) => candidates.filter((candidate) => candidate.id === item.beneficiaryId))
+      .filter((candidate, index, all) => all.findIndex((other) => other.id === candidate.id) === index),
   });
   const [typed, setTyped] = useState(false);
   const [guided, setGuided] = useState(false);

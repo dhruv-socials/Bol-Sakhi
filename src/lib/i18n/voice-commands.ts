@@ -188,6 +188,14 @@ export interface VoiceModeCopy {
   /** Spoken when Voice mode is switched on / off. */
   turnedOn: string;
   turnedOff: string;
+  /** Said before going to sleep, and when woken by name. */
+  sleepNow: string;
+  /** The person named is not in the worker's list. */
+  notFound: (name: string) => string;
+  awake: string;
+  noisyOn: string;
+  noisyOff: string;
+  nothingToRead: string;
   /** Capsule label while Sakhi sleeps (wake word available / tap only). */
   asleep: string;
   asleepTap: string;
@@ -211,7 +219,10 @@ export interface VoiceModeCopy {
 export const VOICE_MODE_COPY: Record<Lang, VoiceModeCopy> = {
   en: {
     voiceMode: "Voice mode", on: "On", off: "Off",
-    turnedOn: "Voice mode is on. I'll listen after every answer. When I go quiet, say Sakhi to wake me.",
+    turnedOn: "Voice mode on. Tell me what to do.",
+    notFound: (name) => `I couldn’t find ${name} in your list.`,
+    sleepNow: "Okay. Say “Sakhi” when you need me.", awake: "Yes, tell me.",
+    noisyOn: "Noisy place mode is on. I will listen more carefully.", noisyOff: "Noisy place mode is off.", nothingToRead: "There is nothing to read on this screen.",
     turnedOff: "Voice mode is off. Tap the capsule when you need me.",
     asleep: "Say “Sakhi” or tap", asleepTap: "Tap to talk",
     goingBack: "Going back.",
@@ -231,7 +242,10 @@ export const VOICE_MODE_COPY: Record<Lang, VoiceModeCopy> = {
   },
   hi: {
     voiceMode: "आवाज़ मोड", on: "चालू", off: "बंद",
-    turnedOn: "आवाज़ मोड चालू है। हर जवाब के बाद मैं सुनूँगी। मैं चुप हो जाऊँ तो 'सखी' बोलकर जगाइए।",
+    turnedOn: "आवाज़ मोड चालू। बताइए क्या करना है।",
+    notFound: (name) => `${name} आपकी सूची में नहीं मिलीं।`,
+    sleepNow: "ठीक है। ज़रूरत हो तो “सखी” बोलिए।", awake: "हाँ, बताइए।",
+    noisyOn: "शोर वाली जगह का मोड चालू है। मैं ध्यान से सुनूँगी।", noisyOff: "शोर वाली जगह का मोड बंद है।", nothingToRead: "इस पेज पर पढ़ने को कुछ नहीं है।",
     turnedOff: "आवाज़ मोड बंद है। ज़रूरत हो तो बटन दबाइए।",
     asleep: "“सखी” बोलें या दबाएँ", asleepTap: "बोलने के लिए दबाएँ",
     goingBack: "वापस जा रही हूँ।",
@@ -252,7 +266,10 @@ export const VOICE_MODE_COPY: Record<Lang, VoiceModeCopy> = {
   ta: {
     // REVIEW
     voiceMode: "குரல் முறை", on: "இயக்கம்", off: "நிறுத்தம்",
-    turnedOn: "குரல் முறை இயங்குகிறது. ஒவ்வொரு பதிலுக்கும் பிறகு கேட்பேன். நான் அமைதியானால் 'சகி' என்று சொல்லி எழுப்புங்கள்.",
+    turnedOn: "குரல் முறை இயக்கம். என்ன செய்யணும்னு சொல்லுங்க.",
+    notFound: (name) => `${name} உங்கள் பட்டியலில் இல்லை.`,
+    sleepNow: "சரி. தேவைப்பட்டால் “சகி” சொல்லுங்க.", awake: "சொல்லுங்க.",
+    noisyOn: "சத்தமான இடம் முறை இயக்கம். கவனமா கேட்பேன்.", noisyOff: "சத்தமான இடம் முறை நிறுத்தம்.", nothingToRead: "இந்தப் பக்கத்தில் படிக்க எதுவும் இல்லை.",
     turnedOff: "குரல் முறை நிறுத்தப்பட்டது. தேவைப்படும்போது தொடுங்கள்.",
     asleep: "“சகி” சொல்லுங்கள் அல்லது தொடுங்கள்", asleepTap: "பேச தொடுங்கள்",
     goingBack: "பின்னால் போகிறேன்.",
@@ -273,7 +290,10 @@ export const VOICE_MODE_COPY: Record<Lang, VoiceModeCopy> = {
   te: {
     // REVIEW
     voiceMode: "వాయిస్ మోడ్", on: "ఆన్", off: "ఆఫ్",
-    turnedOn: "వాయిస్ మోడ్ ఆన్ అయింది. ప్రతి జవాబు తర్వాత వింటాను. నేను నిశ్శబ్దమైతే 'సఖి' అని పిలవండి.",
+    turnedOn: "వాయిస్ మోడ్ ఆన్. ఏమి చేయాలో చెప్పండి.",
+    notFound: (name) => `${name} మీ జాబితాలో లేరు.`,
+    sleepNow: "సరే. అవసరమైతే “సఖి” అనండి.", awake: "చెప్పండి.",
+    noisyOn: "శబ్దం ఉన్న చోటు మోడ్ ఆన్. జాగ్రత్తగా వింటాను.", noisyOff: "శబ్దం ఉన్న చోటు మోడ్ ఆఫ్.", nothingToRead: "ఈ పేజీలో చదవడానికి ఏమీ లేదు.",
     turnedOff: "వాయిస్ మోడ్ ఆఫ్ అయింది. అవసరమైతే నొక్కండి.",
     asleep: "“సఖి” అనండి లేదా నొక్కండి", asleepTap: "మాట్లాడటానికి నొక్కండి",
     goingBack: "వెనక్కి వెళ్తున్నాను.",

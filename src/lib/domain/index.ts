@@ -32,6 +32,8 @@ export {
   type BriefingSummary,
 } from "./prompts";
 export { initialContext, step, KIND_FIELDS } from "./flow";
+export { findWake, hasWakeWord, type WakeMatch } from "./wake";
+export { ASSIST_ACTIONS, ASSIST_DRAFT, ASSIST_JSON_SCHEMA, NAV_TARGETS, verifyAssistAction, type AssistAction, type AssistActionKind, type AssistFacts } from "./assistant";
 export { parseCommand, spokenOrdinal, saysGoAhead, COMMAND_EXAMPLES, type Command, type CommandContext, type NavTarget } from "./commands";
 export { deriveConcerns, type ConcernFlag, type ConcernKind, type VisitForConcerns } from "./concerns";
 export { runTextBenchmark, formatBenchmark, type BenchFixture, type BenchResult, type CategoryScore } from "./bench";

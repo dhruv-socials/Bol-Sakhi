@@ -218,6 +218,7 @@ export type PromptKey =
   | "ask_all" // params.kind, params.name (visit): one open question for the whole record
   | "ask_missing" // params.fields: pre-rendered list of the still-missing fields
   | "duplicate_daily" // params.dateText: a record already exists for that day
+  | "choose_due" // params.options, params.name (unmatched name, optional): pick from today's visits
   | "briefing"; // params rendered by briefing builder
 
 export interface Draft {
@@ -279,6 +280,8 @@ export interface FlowDeps {
   today: string; // ISO date, injected for determinism
   /** ISO dates that already have a daily record for this centre (duplicate check). */
   existingDailyDates?: string[];
+  /** People with a visit due today or earlier: offered when no (known) name was said. */
+  dueCandidates?: BeneficiaryCandidate[];
   newId: () => string;
   now: () => string;
 }

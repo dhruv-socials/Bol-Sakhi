@@ -580,6 +580,18 @@ The deterministic result is the source of truth; `refined` contains only values 
 against the transcript, and `dropped` lists values the LLM proposed but verification rejected.
 An unavailable LLM never fails the conversation: it returns `used: false`.
 
+### `POST /api/voice/assist` (Implemented)
+
+Sakhi's assistant layer for requests the command grammar cannot place. **Worker accounts only.**
+
+```
+→ { transcript: string ≤1000, lang: "en"|"hi"|"ta"|"te", facts: AssistFacts }
+← { ok: true, used: true, action: { action, target, reply }, provider, latencyMs }
+← { ok: true, used: false, reason: "empty_transcript" | "llm_unavailable" }
+```
+
+`action` is always one of `ASSIST_ACTIONS` (`src/lib/domain/assistant.ts`) after `verifyAssistAction`: unknown actions or invalid targets become `unclear`, and an `answer` quoting a number absent from `facts` becomes `unclear`. It never saves anything. See [TECHNICAL.md §10.5](TECHNICAL.md#105-the-assistant-layer-the-reasoning-step).
+
 ### `GET /api/voice/health` (Implemented)
 
 Returns `{ ok: true, data: ProviderHealth[], candidates: { stt, tts, llm } }` — configured state,

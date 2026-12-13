@@ -92,11 +92,22 @@ export interface LlmExtractRequest {
   signal?: AbortSignal;
 }
 
+/** A general structured-output call (the assistant layer): JSON matching `schema`, unverified. */
+export interface LlmChatRequest {
+  messages: { role: "system" | "user"; content: string }[];
+  schema: Record<string, unknown>;
+  schemaName: string;
+  maxTokens?: number;
+  signal?: AbortSignal;
+}
+
 export interface LlmProvider {
   id: ProviderId;
   model: string;
   isConfigured(): boolean;
   extract(req: LlmExtractRequest): Promise<Partial<ExtractionResult>>;
+  /** Structured JSON for any schema. Optional so test doubles may omit it. */
+  chat?(req: LlmChatRequest): Promise<unknown>;
 }
 
 /** Diagnostics surface (no secrets, no transcripts). */

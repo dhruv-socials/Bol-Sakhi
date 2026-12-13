@@ -24,6 +24,8 @@ interface SessionOptions {
   handsFree: boolean;
   /** Dates that already have a daily record (no duplicates). */
   existingDailyDates: string[];
+  /** People whose visit is due today or earlier, most urgent first. */
+  dueCandidates: BeneficiaryCandidate[];
 }
 
 type TurnStatus = "recording" | "transcribing" | "browser" | "interpreting" | null;
@@ -142,6 +144,7 @@ export function useSakhiSession(options: SessionOptions) {
       limits: DEFAULT_LIMITS,
       today,
       existingDailyDates: options.existingDailyDates,
+      dueCandidates: options.dueCandidates,
       newId: () => crypto.randomUUID(),
       now: () => new Date().toISOString(),
     });

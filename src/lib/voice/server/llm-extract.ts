@@ -88,10 +88,10 @@ export interface RawLlmExtraction {
   observations?: { code?: string; negated?: boolean; evidence?: string }[];
 }
 
-const LANG_NAME: Record<Lang, string> = { en: "English", hi: "Hindi", ta: "Tamil", te: "Telugu" };
+export const LANG_NAME: Record<Lang, string> = { en: "English", hi: "Hindi", ta: "Tamil", te: "Telugu" };
 
 /** Neutralise delimiter look-alikes so the data block cannot be closed from inside. */
-function fence(text: string): string {
+export function fence(text: string): string {
   return text.replace(/<\/?\s*transcript\s*>/gi, " ");
 }
 
@@ -284,12 +284,15 @@ export interface ChatJsonOptions {
   format: "json_schema" | "json_object";
   extra?: Record<string, unknown>;
   signal?: AbortSignal;
+  /** Output schema for json_schema mode (defaults to the extraction schema). */
+  schema?: Record<string, unknown>;
+  schemaName?: string;
 }
 
 export async function chatJson(o: ChatJsonOptions): Promise<unknown> {
   const response_format =
     o.format === "json_schema"
-      ? { type: "json_schema", json_schema: { name: "bolsakhi_extraction", strict: true, schema: EXTRACTION_JSON_SCHEMA } }
+      ? { type: "json_schema", json_schema: { name: o.schemaName ?? "bolsakhi_extraction", strict: true, schema: o.schema ?? EXTRACTION_JSON_SCHEMA } }
       : { type: "json_object" };
   const res = await providerFetch(o.provider, o.url, {
     method: "POST",

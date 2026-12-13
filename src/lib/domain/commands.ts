@@ -7,6 +7,7 @@
  * transcript to the conversation flow, which keeps read-back and confirmation.
  * Anything outside this grammar is `unknown`; there are no open-ended actions.
  */
+import { findWake } from "./wake";
 import type { BeneficiaryCandidate, DraftKind, Lang, MatchResult } from "./types";
 import { extract } from "./extract";
 import { matchBeneficiary } from "./match";
@@ -28,6 +29,10 @@ export type Command =
   | { kind: "help" }
   | { kind: "back" }
   | { kind: "voice_mode"; on: boolean }
+  | { kind: "noisy"; on: boolean }
+  | { kind: "describe" }
+  | { kind: "sleep" }
+  | { kind: "wake" }
   | { kind: "unknown" };
 
 export interface CommandContext {
@@ -138,6 +143,43 @@ const OPEN_CUES = [
   "kholo", "dikhao", "batao", "jaankari", "dhundo",
   "खोलो", "दिखाओ", "बताओ", "जानकारी", "ढूंढो", "का पेज",
   "திற*", "காட்டு*", "விவரம்*", "தேடு*", "తెరువు*", "చూపించు*", "వివరాలు", "వెతుకు*",
+];
+
+/** "Profile" / "meri jankari": the worker's own page (settings live there too). */
+const PROFILE_WORDS = [
+  "profile", "my profile", "my details", "my account", "account", "about me",
+  "meri jankari", "meri jaankari", "mera profile", "profile kholo", "प्रोफ़ाइल", "प्रोफाइल", "मेरी जानकारी", "मेरा प्रोफ़ाइल",
+  "சுயவிவர*", "என் விவர*", "ప్రొఫైల్*", "నా వివరాలు",
+];
+
+/** "What is on this screen?" / "yahan kya hai" / "read this". */
+const DESCRIBE_WORDS = [
+  "what is here", "what's here", "whats here", "what is on this screen", "what is on the screen", "read this", "read the screen", "where am i",
+  "yahan kya hai", "yaha kya hai", "is page par kya hai", "padh ke sunao", "padhkar sunao", "main kahan hoon",
+  "यहाँ क्या है", "यहां क्या है", "इस पेज पर क्या है", "पढ़कर सुनाओ", "पढ़ के सुनाओ", "मैं कहाँ हूँ",
+  "இங்கே என்ன இருக்கு*", "இதைப் படி*", "நான் எங்கே*", "ఇక్కడ ఏముంది*", "ఇది చదువు*", "నేను ఎక్కడ*",
+];
+
+const NOISY_OFF = [
+  "noisy mode off", "turn off noisy mode", "quiet place", "shor nahi", "शोर वाला मोड बंद", "शोर मोड बंद",
+  "சத்தமான இடம் முறை நிறுத்து*", "శబ్దం ఉన్న చోటు మోడ్ ఆపు*",
+];
+const NOISY_ON = [
+  "noisy mode", "noisy place", "noisy mode on", "lots of noise", "shor wali jagah", "bahut shor hai", "shor mode",
+  "शोर वाली जगह", "बहुत शोर है", "शोर मोड", "சத்தமான இடம்*", "ரொம்ப சத்தம்*", "శబ్దం ఉన్న చోటు*", "చాలా శబ్దం*",
+];
+
+/** "That's all" / "bas" / "so jao": Sakhi stops listening until called again. */
+const CLOSE_WORDS = [
+  "close", "close sakhi", "stop listening", "go to sleep", "sleep", "that's all", "thats all", "that is all", "nothing else", "goodbye", "bye",
+  "bye bye", "ok bye", "good bye", "good night", "see you", "see you later", "talk later", "that's it", "thats it", "that is it",
+  "i'm done", "im done", "i am done", "done for now", "all done", "you can sleep", "you can go", "you can rest", "rest now", "take rest",
+  "go rest", "sleep now", "be quiet", "shut down", "stop now", "no more", "enough", "that's enough", "thank you", "thanks",
+  "thank you so much", "thanks a lot", "dhanyavaad", "shukriya", "theek hai bas", "chalo bas", "aaram karo", "alvida",
+  "धन्यवाद", "शुक्रिया", "आराम करो", "अलविदा", "चलो बस", "நன்றி", "சரி போதும்", "ஓய்வு எடு*", "ధన్యవాదాలు", "సరే చాలు", "విశ్రాంతి తీసుకో*",
+  "bas", "bas karo", "bas itna", "bas ho gaya", "so jao", "ruk jao", "band karo", "abhi nahi", "baad mein",
+  "बस", "बस करो", "बस इतना", "सो जाओ", "रुक जाओ", "बंद करो", "अभी नहीं", "बाद में",
+  "போதும்", "தூங்கு*", "நிறுத்து", "அப்புறம்", "చాలు", "నిద్రపో*", "ఆపు", "తర్వాత చూద్దాం",
 ];
 
 const BACK_WORDS = [
@@ -266,9 +308,21 @@ export function parseCommand(transcript: string, ctx: CommandContext): Command {
   }
 
   if (has(DESTRUCTIVE).length) return { kind: "unknown" };
+  // Her name: alone it wakes her; with a request ("Sakhi, go to profile",
+  // "thank you Sakhi") the request is read without the name.
+  const called = findWake(text);
+  if (called) {
+    const said = [called.before, called.rest].filter(Boolean).join(" ").trim();
+    if (!said) return { kind: "wake" };
+    if (said !== text.toLowerCase()) return parseCommand(said, ctx);
+  }
   if (has(VOICE_MODE_OFF).length) return { kind: "voice_mode", on: false };
   if (has(VOICE_MODE_ON).length && words <= 6) return { kind: "voice_mode", on: true };
   if (words <= 4 && has(BACK_WORDS).length && !has(NAV.home).length) return { kind: "back" };
+  if (words <= 4 && has(CLOSE_WORDS).length && !has(QUIET_ON).length) return { kind: "sleep" };
+  if (has(NOISY_OFF).length) return { kind: "noisy", on: false };
+  if (has(NOISY_ON).length && words <= 6) return { kind: "noisy", on: true };
+  if (has(DESCRIBE_WORDS).length && words <= 8) return { kind: "describe" };
   if (has(QUIET_OFF).length) return { kind: "quiet", on: false };
   if (has(QUIET_ON).length) return { kind: "quiet", on: true };
   if (has(HELP_WORDS).length && words <= 6) return { kind: "help" };
@@ -298,6 +352,8 @@ export function parseCommand(transcript: string, ctx: CommandContext): Command {
     covered(visitCue, used);
     const name = findName(toks, used, ctx.candidates);
     if (name && !visitCue.length && (open.length || words <= 3)) return { kind: "open_beneficiary", match: name };
+    // "profile kholo" / "go to my profile" (a person's name above wins: "Priya ka profile").
+    if (has(PROFILE_WORDS).length) return { kind: "go", to: "settings" };
   }
 
   if (extraction.intent === "daily_record" || extraction.intent === "home_visit" || extraction.intent === "register_beneficiary") {
@@ -307,6 +363,8 @@ export function parseCommand(transcript: string, ctx: CommandContext): Command {
   if (extraction.intent === "show_tasks") return { kind: "go", to: "tasks" };
   if (extraction.intent === "show_followups") return { kind: "go", to: "followups" };
   if (extraction.intent === "briefing") return { kind: "briefing" };
+  // A goodbye inside a longer sentence ("okay thank you so much, that's all for now").
+  if (words <= 10 && has(CLOSE_WORDS).length && !has(QUIET_ON).length) return { kind: "sleep" };
   return { kind: "unknown" };
 }
 

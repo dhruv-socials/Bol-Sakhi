@@ -166,6 +166,12 @@ function advance(ctx: FlowContext, draftIn: Draft, deps: FlowDeps, pre: FlowEffe
         method: draft.fields.beneficiaryName.method,
         confidence: Math.min(draft.fields.beneficiaryName.confidence, m.score),
       };
+    } else if (deps.dueCandidates?.length) {
+      // Not a name in the list: offer today's visits instead of a dead end.
+      delete draft.fields.beneficiaryName;
+      const due = deps.dueCandidates.slice(0, 5);
+      c = { ...c, state: "disambiguating", pendingCandidates: due, pendingField: "beneficiaryId", issues: [] };
+      return say(c, [...prePrompts, { key: "choose_due", params: { name: spoken, options: disambiguationOptions(deps.responseLang ?? ctx.lang, due), count: due.length } }], [...pre, persist]);
     } else {
       delete draft.fields.beneficiaryName;
       c = { ...c, state: "clarifying", pendingField: "beneficiaryName", issues: [{ code: "unknown_beneficiary", field: "beneficiaryName", severity: "error", params: { name: spoken } }] };
@@ -178,6 +184,13 @@ function advance(ctx: FlowContext, draftIn: Draft, deps: FlowDeps, pre: FlowEffe
   if (draft.kind === "register_beneficiary" && age && draft.fields.category && draft.fields.category.value !== "child") {
     const n = Number(age.value);
     if (Number.isFinite(n) && n >= 10 && n <= 60) draft.fields.ageMonths = { ...age, value: n * 12 };
+  }
+
+  // "Let's do today's visit" (no name): offer the visits that are due.
+  if (draft.kind === "home_visit" && !draft.fields.beneficiaryName && !draft.fields.beneficiaryId && deps.dueCandidates?.length) {
+    const due = deps.dueCandidates.slice(0, 5);
+    c = { ...c, state: "disambiguating", pendingCandidates: due, pendingField: "beneficiaryId" };
+    return say(c, [...prePrompts, { key: "choose_due", params: { name: "", options: disambiguationOptions(deps.responseLang ?? ctx.lang, due), count: due.length } }], [...pre, persist]);
   }
 
   const cand = candidateFor(draft, c, deps);

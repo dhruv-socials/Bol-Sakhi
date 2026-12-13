@@ -1,5 +1,7 @@
 # Architecture
 
+> The full, current technical reference (voice mode, wake word, assistant layer, performance, deployment) is [TECHNICAL.md](TECHNICAL.md). This page is the request-flow and module overview.
+
 Bol Sakhi 2.0 is a single Next.js 16 application. It serves server-rendered route handlers,
 runs the domain engine and voice providers on the server, and keeps a worker's device usable
 offline with IndexedDB and a service-worker shell.
@@ -13,7 +15,7 @@ account/credential).
 
 ```
 Browser (worker / supervisor)
-  ├─ React pages (PLANNED: /login, /w/*, /sup/*; only /design prototypes exist today)
+  ├─ React pages: /login, /w/* (worker), /s/* (supervisor), /design
   ├─ src/lib/client/*        API wrapper, worker data provider, draft→op conversion
   ├─ src/lib/offline/*       Dexie queue + snapshot cache, sync driver
   ├─ src/lib/domain/*        pure extraction/confirmation/prompt/flow engine (no IO)
@@ -130,7 +132,7 @@ Better Auth owns `/api/auth/[...all]`; the app never implements its own password
   per-attempt timeouts, at most one retry for retryable errors, per-provider circuit breaker
   (`VOICE_BREAKER_THRESHOLD`, `VOICE_BREAKER_COOLDOWN_MS`), health metrics. It never fabricates
   output: if every provider fails it throws `AllProvidersFailedError` with the attempt list.
-- **Providers**: Sarvam (STT/TTS/LLM), Groq (STT/LLM), OpenAI (STT/TTS/LLM). A provider
+- **Providers**: Sarvam (STT/TTS/LLM), Gnani Vachana (STT), Groq (STT/LLM), OpenAI (STT/TTS/LLM). A provider
   without its key reports `isConfigured() === false` and is skipped. Model ids are
   env-overridable; defaults and doc verification are recorded in `src/lib/voice/PROVIDERS.md`.
 - **LLM assist** (`server/llm-extract.ts`): only used when the deterministic result is
@@ -143,9 +145,11 @@ Better Auth owns `/api/auth/[...all]`; the app never implements its own password
   `useSpeaker.ts`.
 - **Simulation** (`server/simulation.ts`, `services/sim.ts`): per-user flags for STT timeout /
   total STT failure / LLM failure / TTS failure / sync failure, toggled from diagnostics.
-- **Session controller**: `src/lib/client/use-sakhi-session.ts` is **Planned**; it is the piece
-  that would connect capture → transcribe → domain `step` → speech/draft/save. Without it, the
-  voice APIs and domain engine are implemented but not joined into a spoken conversation UI.
+- **Session controller**: `src/lib/client/use-sakhi-session.ts` (Implemented) joins capture →
+  transcribe → domain `step` → speech/draft/save on `/w/talk`.
+- **Dock and assistant**: `src/lib/client/use-voice-command.ts` drives the app by voice
+  (grammar → screen words → `/api/voice/assist`); wake word in `client/wake-word.ts` +
+  `src/lib/domain/wake.ts`. See [TECHNICAL.md §10](TECHNICAL.md#10-the-voice-system).
 
 ### Offline layer — `src/lib/offline/`, `public/sw.js` (Implemented)
 

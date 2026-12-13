@@ -6,6 +6,7 @@
 import type { ExtractionResult, Lang } from "@/lib/domain/types";
 import {
   ProviderError,
+  type LlmChatRequest,
   type LlmExtractRequest,
   type LlmProvider,
   type ProviderErrorKind,
@@ -25,6 +26,7 @@ import { HealthRegistry, type ProviderEventSink } from "./health";
 import { anySignal, mapThrown } from "./http";
 import { isSimulated, simulatedFailure, type Layer } from "./simulation";
 import { createGroqProviders } from "./providers/groq";
+import { createGnaniProviders } from "./providers/gnani";
 import { createOpenAIProviders } from "./providers/openai";
 import { createSarvamProviders } from "./providers/sarvam";
 
@@ -118,6 +120,16 @@ export class VoiceRouter {
   ): Promise<{ result: Partial<ExtractionResult>; provider: ProviderId; model: string; latencyMs: number; attempts: Attempt[] }> {
     const list = this.ordered(this.deps.llm, this.deps.config.llmOrder);
     const r = await this.run("llm", list, this.deps.config.llmTimeoutMs, opts, (p, signal) => p.extract({ ...req, signal }));
+    return { result: r.value, provider: r.provider, model: r.model, latencyMs: r.latencyMs, attempts: r.attempts };
+  }
+
+  /** Structured JSON from the first LLM that answers; UNVERIFIED, callers must check it. */
+  async chat(
+    req: Omit<LlmChatRequest, "signal">,
+    opts: RouteOptions = {},
+  ): Promise<{ result: unknown; provider: ProviderId; model: string; latencyMs: number; attempts: Attempt[] }> {
+    const list = this.ordered(this.deps.llm, this.deps.config.llmOrder).filter((p) => typeof p.chat === "function");
+    const r = await this.run("llm", list, this.deps.config.llmTimeoutMs, opts, (p, signal) => p.chat!({ ...req, signal }));
     return { result: r.value, provider: r.provider, model: r.model, latencyMs: r.latencyMs, attempts: r.attempts };
   }
 
@@ -219,8 +231,9 @@ export function createVoiceRouter(env: Env = process.env, sink?: ProviderEventSi
   const sarvam = createSarvamProviders(env);
   const groq = createGroqProviders(env);
   const openai = createOpenAIProviders(env);
+  const gnani = createGnaniProviders(env);
   return new VoiceRouter({
-    stt: [sarvam.stt, groq.stt, openai.stt],
+    stt: [sarvam.stt, gnani.stt, groq.stt, openai.stt],
     tts: [sarvam.tts, openai.tts],
     llm: [sarvam.llm, groq.llm, openai.llm],
     config: voiceConfig(env),

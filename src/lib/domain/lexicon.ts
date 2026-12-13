@@ -349,6 +349,12 @@ export const NAME_CUES = ["name", "naam", "नाम", "பெயர்*", "ప�
 export const NON_NAME_WORDS = new Set(
   [
     "i", "me", "we", "she", "he", "her", "his", "their", "the", "a", "an", "today", "yesterday", "home", "house", "visit",
+    // Everyday command words that are never names ("let's do the visit today").
+    "let", "lets", "let's", "us", "do", "does", "did", "done", "go", "going", "start", "begin", "now", "this", "that", "it", "its", "it's",
+    "what", "whats", "what's", "there", "here", "ok", "okay", "please", "need", "want", "have", "has", "new", "next", "first",
+    "one", "all", "some", "my", "our", "your", "pending", "due", "todays", "today's", "visits", "record", "can", "will", "shall",
+    "chalo", "karo", "karna", "karte", "karenge", "karein", "shuru", "abhi", "wala", "wali", "daura", "dauraa", "dikhao", "kholo",
+    "चलो", "करो", "करना", "करते", "शुरू", "अभी", "वाला", "वाली", "दौरा", "दिखाओ", "खोलो",
     "went", "to", "and", "is", "was", "weight", "her", "child", "baby", "mother", "aaj", "kal", "main", "maine", "mai", "hum",
     "uske", "unke", "ke", "ki", "ka", "ghar", "gayi", "gaya", "gaye", "visited", "saw", "met", "check", "checked",
     "मैं", "मैंने", "आज", "कल", "घर", "उसके", "उनके", "हम",

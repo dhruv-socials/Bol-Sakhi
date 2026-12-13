@@ -39,7 +39,7 @@ export interface VoiceConfig {
 
 export function voiceConfig(env: Env = process.env): VoiceConfig {
   return {
-    sttOrder: list(env, "STT_ORDER", ["sarvam", "groq", "openai"]),
+    sttOrder: list(env, "STT_ORDER", ["sarvam", "gnani", "groq", "openai"]),
     ttsOrder: list(env, "TTS_ORDER", ["sarvam", "openai"]),
     llmOrder: list(env, "LLM_ORDER", ["sarvam", "groq", "openai"]),
     sttTimeoutMs: num(env, "VOICE_STT_TIMEOUT_MS", 12_000),
@@ -71,6 +71,16 @@ export function sarvamConfig(env: Env = process.env) {
     ttsCodec: str(env, "SARVAM_TTS_CODEC", "mp3"),
     ttsPace: env.SARVAM_TTS_PACE ? num(env, "SARVAM_TTS_PACE", 1) : undefined,
     llmModel: str(env, "SARVAM_LLM_MODEL", "sarvam-105b"),
+  };
+}
+
+export function gnaniConfig(env: Env = process.env) {
+  return {
+    apiKey: env.GNANI_API_KEY?.trim() || undefined,
+    baseUrl: str(env, "GNANI_BASE_URL", "https://api.vachana.ai"),
+    sttModel: str(env, "GNANI_STT_MODEL", "prisma-v3.0"),
+    /** codemix keeps English words in English inside Hindi/Tamil/Telugu speech. */
+    sttFormat: str(env, "GNANI_STT_FORMAT", "codemix"),
   };
 }
 

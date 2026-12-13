@@ -18,6 +18,9 @@ Auth header `api-subscription-key: $SARVAM_API_KEY`.
   - Defaults: `SARVAM_LLM_MODEL=sarvam-105b`, `json_object`, `reasoning_effort:null`.
 - **Errors** (verified on the pages above): body `{error:{message, code, request_id}}`. Codes include `insufficient_quota_error` and `rate_limit_exceeded_error`, both on 429; we branch on the body text. 403 means a bad key.
 
+## Gnani Vachana (STT, off until GNANI_API_KEY is set)
+- **STT** `POST https://api.vachana.ai/stt/v3`, header `X-API-Key-ID`, multipart `audio_file`, `language_code` (e.g. `hi-IN,en-IN`), `model=prisma-v3.0`, `format=codemix`, `keyterms`. Response `{ success, transcript, detected_language_code }`. Max 30 s audio; one concurrent request per key (429). Doc: https://docs.gnani.ai/api/STT/speech-to-text (verified 2026-12).
+
 ## Groq (secondary STT, LLM)
 - **STT** `POST https://api.groq.com/openai/v1/audio/transcriptions`. Doc: https://console.groq.com/docs/speech-to-text
   - Verified: `file`, `model`, `language` (ISO-639-1), `response_format=json` gives `{text}`. Models `whisper-large-v3` and `whisper-large-v3-turbo` (neither deprecated). Types: flac, mp3, mp4, mpeg, mpga, m4a, ogg, wav, webm. Size: 25 MB direct upload (free tier). Audio under 10 s is billed as 10 s.

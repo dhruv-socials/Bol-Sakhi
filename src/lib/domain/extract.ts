@@ -662,7 +662,8 @@ function extractName(transcript: string, toks: Token[], ctx: ExtractContext): Na
   }
   // possessive anywhere: "Priya's"
   for (let i = 0; i < toks.length; i++) {
-    if (/'s$/i.test(toks[i].text) && /^[A-Z]/.test(toks[i].text)) {
+    // "Priya's" is a name; "Let's", "It's", "What's" are not.
+    if (/'s$/i.test(toks[i].text) && /^[A-Z]/.test(toks[i].text) && !NON_NAME_WORDS.has(toks[i].norm) && !NON_NAME_WORDS.has(toks[i].norm.replace(/'s$/, ""))) {
       const nh = nameSpan(transcript, toks, i, false, 0.8);
       if (nh) return nh;
     }

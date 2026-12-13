@@ -8,7 +8,7 @@
 import { ProviderError, type LlmProvider, type SttProvider } from "@/lib/voice/types";
 import { groqConfig, type Env } from "../config";
 import { extForMime, providerFetch, readJson, toBlob } from "../http";
-import { llmExtractVia } from "../llm-extract";
+import { chatJson, llmExtractVia, type ChatJsonOptions } from "../llm-extract";
 
 export function createGroqProviders(env: Env = process.env) {
   const cfg = () => groqConfig(env);
@@ -65,6 +65,27 @@ export function createGroqProviders(env: Env = process.env) {
         req.lang,
         req.deterministic,
       );
+    },
+    async chat(req) {
+      const c = cfg();
+      if (!c.apiKey) throw new ProviderError("groq", "not_configured", "GROQ_API_KEY missing");
+      const strict = /gpt-oss-(20b|120b)|qwen3|muse-spark/.test(c.llmModel);
+      const base: Omit<ChatJsonOptions, "messages"> = {
+          provider: "groq",
+          url: `${c.baseUrl}/chat/completions`,
+          headers: { authorization: `Bearer ${c.apiKey}` },
+          model: c.llmModel,
+          format: strict ? "json_schema" : "json_object",
+          extra: { temperature: 0, max_completion_tokens: 1024 },
+          signal: req.signal,
+        };
+      return chatJson({
+        ...base,
+        extra: { ...base.extra, ...(req.maxTokens ? { max_completion_tokens: req.maxTokens } : {}) },
+        messages: req.messages,
+        schema: req.schema,
+        schemaName: req.schemaName,
+      });
     },
   };
 

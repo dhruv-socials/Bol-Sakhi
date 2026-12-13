@@ -252,6 +252,7 @@ const COPY: Record<Lang, Copy> = {
       `You said ${p.hotMeals} hot meals, but attendance is ${p.attendance}. Meals can't be more than attendance. How many children got a hot meal?`,
     invalid_value: (p) => `I heard ${p.value} for ${label("en", p.field)}. That doesn't look right. Please say it again.`,
     disambiguate: (p) => `I found more than one ${p.name ?? "match"}: ${p.options}. Which one?`,
+    choose_due: (p) => `${p.name ? `I couldn't find ${p.name}. ` : ""}Visits due: ${p.options}. Which one?`,
     no_beneficiary_match: (p) => `I couldn't find ${p.name} in your list. Please say the name again.`,
     readback_daily: (p) =>
       `${p.dateText}: attendance ${p.attendance}, hot meals ${p.hotMeals}${opt(p.thr, `, take-home ration ${p.thr} packets`)}. Is this correct?`,
@@ -282,6 +283,7 @@ const COPY: Record<Lang, Copy> = {
       `आपने गरम खाना ${p.hotMeals} बताया, पर उपस्थिति ${p.attendance} है। खाना उपस्थिति से ज़्यादा नहीं हो सकता। कितने बच्चों को गरम खाना मिला?`,
     invalid_value: (p) => `${label("hi", p.field)} ${p.value} सुनाई दिया। यह सही नहीं लग रहा। कृपया फिर से बताइए।`,
     disambiguate: (p) => `${p.name ?? "इस नाम"} के एक से ज़्यादा लाभार्थी हैं: ${p.options}। कौन सी?`,
+    choose_due: (p) => `${p.name ? `${p.name} सूची में नहीं मिला। ` : ""}बाकी दौरे: ${p.options}। कौन सा?`,
     no_beneficiary_match: (p) => `${p.name} आपकी सूची में नहीं मिला। कृपया नाम फिर से बताइए।`,
     readback_daily: (p) =>
       `${p.dateText} — उपस्थिति ${p.attendance}, गरम खाना ${p.hotMeals}${opt(p.thr, `, राशन पैकेट ${p.thr}`)}। क्या यह सही है?`,
@@ -313,6 +315,7 @@ const COPY: Record<Lang, Copy> = {
       `சூடான உணவு ${p.hotMeals} பேருக்குன்னு சொன்னீங்க, ஆனா வருகை ${p.attendance} தான். உணவு வருகையை விட அதிகமா இருக்க முடியாது. எத்தனை பேருக்கு உணவு கொடுத்தீங்க?`,
     invalid_value: (p) => `${label("ta", p.field)} ${p.value} என்று கேட்டது. இது சரியா தெரியல. மறுபடி சொல்லுங்க.`,
     disambiguate: (p) => `${p.name ?? "இந்த பெயர்"} என்ற பெயரில் ஒன்றுக்கு மேல் இருக்காங்க: ${p.options}. எந்த ஒருவர்?`,
+    choose_due: (p) => `${p.name ? `${p.name} பட்டியலில் இல்லை. ` : ""}பாக்கி வருகைகள்: ${p.options}. எது?`,
     no_beneficiary_match: (p) => `${p.name} உங்க பட்டியலில் இல்லை. பெயரை மறுபடி சொல்லுங்க.`,
     readback_daily: (p) =>
       `${p.dateText} — வருகை ${p.attendance}, சூடான உணவு ${p.hotMeals}${opt(p.thr, `, ரேஷன் பாக்கெட் ${p.thr}`)}. இது சரியா?`,
@@ -344,6 +347,7 @@ const COPY: Record<Lang, Copy> = {
       `వేడి భోజనం ${p.hotMeals} మందికి అన్నారు, కానీ హాజరు ${p.attendance} మాత్రమే. భోజనం హాజరు కంటే ఎక్కువ ఉండకూడదు. ఎంత మందికి భోజనం ఇచ్చారు?`,
     invalid_value: (p) => `${label("te", p.field)} ${p.value} అని వినిపించింది. ఇది సరిగ్గా లేదు అనిపిస్తోంది. మళ్ళీ చెప్పండి.`,
     disambiguate: (p) => `${p.name ?? "ఈ పేరు"} పేరుతో ఒకరి కంటే ఎక్కువ మంది ఉన్నారు: ${p.options}. ఎవరు?`,
+    choose_due: (p) => `${p.name ? `${p.name} జాబితాలో లేరు. ` : ""}మిగిలిన సందర్శనలు: ${p.options}. ఏది?`,
     no_beneficiary_match: (p) => `${p.name} మీ జాబితాలో లేరు. పేరు మళ్ళీ చెప్పండి.`,
     readback_daily: (p) =>
       `${p.dateText} — హాజరు ${p.attendance}, వేడి భోజనం ${p.hotMeals}${opt(p.thr, `, రేషన్ ప్యాకెట్లు ${p.thr}`)}. ఇది సరైనదేనా?`,

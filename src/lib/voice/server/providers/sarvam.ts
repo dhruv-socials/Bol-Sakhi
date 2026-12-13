@@ -8,7 +8,7 @@ import type { Lang } from "@/lib/domain/types";
 import { ProviderError, type LlmProvider, type SttProvider, type TtsProvider } from "@/lib/voice/types";
 import { sarvamConfig, type Env } from "../config";
 import { BCP47, extForMime, providerFetch, readJson, toBlob } from "../http";
-import { llmExtractVia } from "../llm-extract";
+import { chatJson, llmExtractVia, type ChatJsonOptions } from "../llm-extract";
 
 /** Content types for Sarvam's output_audio_codec values the browser can play. */
 const TTS_MIME: Record<string, string> = {
@@ -120,6 +120,27 @@ export function createSarvamProviders(env: Env = process.env) {
         req.lang,
         req.deterministic,
       );
+    },
+    async chat(req) {
+      const c = cfg();
+      if (!c.apiKey) throw new ProviderError("sarvam", "not_configured", "SARVAM_API_KEY missing");
+      const base: Omit<ChatJsonOptions, "messages"> = {
+          provider: "sarvam",
+          url: `${c.baseUrl}/v1/chat/completions`,
+          headers: { authorization: `Bearer ${c.apiKey}`, "api-subscription-key": c.apiKey },
+          model: c.llmModel,
+          format: "json_object",
+          // null disables reasoning (latency); documented on the chat-completions reference.
+          extra: { reasoning_effort: null, temperature: 0, max_tokens: 800 },
+          signal: req.signal,
+        };
+      return chatJson({
+        ...base,
+        extra: { ...base.extra, ...(req.maxTokens ? { max_tokens: req.maxTokens } : {}) },
+        messages: req.messages,
+        schema: req.schema,
+        schemaName: req.schemaName,
+      });
     },
   };
 

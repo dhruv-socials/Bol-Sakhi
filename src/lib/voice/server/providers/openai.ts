@@ -9,7 +9,7 @@
 import { ProviderError, type LlmProvider, type SttProvider, type TtsProvider } from "@/lib/voice/types";
 import { openaiConfig, type Env } from "../config";
 import { extForMime, providerFetch, readJson, toBlob } from "../http";
-import { llmExtractVia } from "../llm-extract";
+import { chatJson, llmExtractVia, type ChatJsonOptions } from "../llm-extract";
 
 export function createOpenAIProviders(env: Env = process.env) {
   const cfg = () => openaiConfig(env);
@@ -87,6 +87,26 @@ export function createOpenAIProviders(env: Env = process.env) {
         req.lang,
         req.deterministic,
       );
+    },
+    async chat(req) {
+      const c = cfg();
+      if (!c.apiKey) throw new ProviderError("openai", "not_configured", "OPENAI_API_KEY missing");
+      const base: Omit<ChatJsonOptions, "messages"> = {
+          provider: "openai",
+          url: `${c.baseUrl}/chat/completions`,
+          headers: { authorization: `Bearer ${c.apiKey}` },
+          model: c.llmModel,
+          format: "json_schema",
+          extra: c.llmReasoningEffort ? { reasoning_effort: c.llmReasoningEffort } : undefined,
+          signal: req.signal,
+        };
+      return chatJson({
+        ...base,
+        extra: { ...base.extra, ...(req.maxTokens ? { max_completion_tokens: req.maxTokens } : {}) },
+        messages: req.messages,
+        schema: req.schema,
+        schemaName: req.schemaName,
+      });
     },
   };
 

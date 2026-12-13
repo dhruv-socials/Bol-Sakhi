@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronRight, FileText, MapPin, MessageSquareQuote, Pause, Play, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,6 @@ import { useSpeaker } from "@/hooks/voice/useSpeaker";
 import { submit } from "@/lib/offline/sync";
 import { briefing, type Lang } from "@/lib/domain";
 import { useVoiceScreen } from "@/lib/client/voice-screen";
-import { useVoiceMode } from "@/lib/client/voice-mode";
 import { VOICE_MODE_COPY } from "@/lib/i18n/voice-commands";
 import { t } from "@/lib/i18n";
 import { offlineDetailHref } from "./_offline-route";
@@ -44,7 +43,6 @@ export default function WorkerHomePage() {
   const [seen, setSeen] = useState<string>();
   const [feedbackError, setFeedbackError] = useState(false);
   const [open, setOpen] = useState(false);
-  const autoPlayed = useRef(false);
 
   const recordQueued = !!data && !!queue?.rows.some((row) => isWaiting(row) && row.op.type === "daily_record.create" && row.op.payload.date === data.summary.today);
   const recordDone = !!data && (data.summary.dailyRecordDone || recordQueued);
@@ -52,22 +50,8 @@ export default function WorkerHomePage() {
   const briefingText = data && briefingLang ? briefingFor(data, briefingLang, recordDone) : "";
   const quiet = data?.prefs?.quietMode ?? false;
 
-  // The spoken briefing plays by itself once a day (spec §17), never in quiet mode.
-  // Marked as heard only if it was actually spoken, so a blocked autoplay retries next visit.
-  // In Voice mode the dock introduces the screen instead.
-  const [voiceMode] = useVoiceMode();
-  useEffect(() => {
-    if (!data || !briefingLang || quiet || voiceMode || autoPlayed.current || !briefingText) return;
-    const key = `bolsakhi:briefing:${data.me.id}:${data.summary.today}`;
-    try { if (localStorage.getItem(key)) return; } catch { return; }
-    autoPlayed.current = true;
-    const timer = setTimeout(() => {
-      void speak(briefingText, briefingLang).then((result) => {
-        if (result.spoken) try { localStorage.setItem(key, "1"); } catch { /* private mode */ }
-      });
-    }, 900);
-    return () => clearTimeout(timer);
-  }, [data, briefingLang, briefingText, quiet, voiceMode, speak]);
+  // Nothing is spoken on arrival: the briefing plays only when the worker taps
+  // the play button or asks Sakhi for it ("aaj ka kaam batao").
 
   // Voice mode: what this screen says and what "yes" / "first" / "second" do.
   const voiceScreen = useMemo(() => {

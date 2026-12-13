@@ -93,3 +93,15 @@ describe("home visits ask about the visit before the read-back", () => {
     expect(r.ctx.state).toBe("awaiting_confirmation");
   });
 });
+
+describe("a visit without a known name offers the visits due", () => {
+  it("'let's do the visit today' does not treat 'let' as a name", () => {
+    const deps = makeDeps();
+    const ex = extract("let's do the visit today", { lang: "en", today: TODAY });
+    expect(ex.fields.beneficiaryName?.value).toBeUndefined();
+    const due = deps.candidates.slice(0, 2);
+    const r = step(initialContext("en"), { type: "UTTERANCE", extraction: ex }, { ...deps, dueCandidates: due });
+    expect(spoken(r)).not.toMatch(/let/i);
+    expect(r.ctx.state).toBe("disambiguating");
+  });
+});

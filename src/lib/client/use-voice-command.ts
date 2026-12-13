@@ -11,7 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useSpeaker } from "@/hooks/voice/useSpeaker";
 import { useVoiceCapture } from "@/hooks/voice/useVoiceCapture";
-import { briefing, classifyConfirmation, parseCommand, saysGoAhead, spokenOrdinal, type BeneficiaryCandidate, type Command, type Lang, type NavTarget } from "@/lib/domain";
+import { ASSIST_DRAFT, briefing, classifyConfirmation, matchBeneficiary, parseCommand, type AssistAction, type AssistFacts, saysGoAhead, spokenOrdinal, type BeneficiaryCandidate, type Command, type Lang, type NavTarget } from "@/lib/domain";
 import { api } from "@/lib/client/api";
 import { DOCK_COPY, listNames, VOICE_MODE_COPY } from "@/lib/i18n/voice-commands";
 import { useCurrentVoiceScreen } from "@/lib/client/voice-screen";
@@ -20,6 +20,7 @@ import { isWakeWordAvailable, listenForWakeWord } from "@/lib/voice/client/wake-
 import { isBrowserSttAvailable, recognizeOnce } from "@/lib/voice/client/browser-stt";
 import { transcribeAudio } from "@/lib/voice/client/transcribe-client";
 import { dueVisitNames, type WorkerData } from "@/app/w/_data";
+import { isWaiting, useWorkerQueue } from "@/app/w/_queue";
 
 export type DockPhase = "idle" | "listening" | "browser" | "thinking" | "answer" | "choosing" | "typing" | "sleeping";
 
@@ -70,12 +71,16 @@ export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; o
   const turn = useRef<AbortController | null>(null);
   const lastReply = useRef("");
   const pathname = usePathname();
+  const queue = useWorkerQueue(data.me.id);
+  const pendingSync = queue?.rows.filter(isWaiting).length ?? 0;
   const screen = useCurrentVoiceScreen();
   const [voiceMode, setVoiceModeState] = useVoiceMode();
   const loop = useRef(voiceMode);
   loop.current = voiceMode;
   const misses = useRef(0);
-  const announced = useRef<string | null>(null);
+  /** Voice mode: listen again once the screen we moved to has opened. */
+  const listenAfterMove = useRef(false);
+  const startedOnce = useRef(false);
   const [wakeWord] = useState(() => typeof window !== "undefined" && isWakeWordAvailable());
 
   const lang: Lang = data.me.lang;
@@ -108,7 +113,7 @@ export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; o
   function navigate(text: string, href: string) {
     setReply(text);
     setPhase("answer");
-    announced.current = null;
+    listenAfterMove.current = loop.current;
     go(href);
     setTimeout(() => setPhase((p) => (p === "answer" ? "idle" : p)), 600);
   }
@@ -143,12 +148,33 @@ export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; o
       case "back":
         setReply(vm.goingBack);
         setPhase("answer");
-        announced.current = null;
+        listenAfterMove.current = loop.current;
         router.back();
         setTimeout(() => setPhase((p) => (p === "answer" ? "idle" : p)), 600);
         return;
       case "voice_mode":
         await setVoiceMode(command.on);
+        return;
+      case "noisy":
+        try {
+          await api("/api/me/preferences", { method: "PUT", json: { noisyMode: command.on } });
+          await refresh();
+          await answer(command.on ? vm.noisyOn : vm.noisyOff);
+        } catch {
+          await answer(copy.failed);
+        }
+        return;
+      case "sleep":
+        if (!loop.current) { dismiss(); return; }
+        await answer(vm.sleepNow, { keepOpen: true });
+        sleep();
+        return;
+      case "wake":
+        await answer(vm.awake, { keepOpen: !loop.current });
+        if (!loop.current) void listen();
+        return;
+      case "describe":
+        await answer(screen ? screen.summary : vm.nothingToRead);
         return;
       case "open_beneficiary":
         if (command.match.kind === "unique") {
@@ -205,6 +231,7 @@ export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; o
           setExamples(false);
           setPhase("answer");
           if (!command.on) await speak(text, responseLang).catch(() => undefined);
+          if (loop.current) void listen();
         } catch {
           await answer(copy.failed);
         }
@@ -225,8 +252,90 @@ export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; o
     setChoices([]);
     setPhase("thinking");
     misses.current = 0;
-    if (await actOnScreen(said)) return;
-    await act(parseCommand(said, { lang, today: data.summary.today, candidates }));
+    // What was said is read as a command first ("काम शुरू करो" opens tasks,
+    // "naya registration shuru karo" starts a registration). Only when it is not a
+    // command do the screen words apply: "first"/"doosra", "yes"/"agla".
+    const command = parseCommand(said, { lang, today: data.summary.today, candidates });
+    if (command.kind === "unknown" && await actOnScreen(said)) return;
+    if (command.kind !== "unknown") { await act(command); return; }
+    // Not in the built-in grammar: Sakhi's assistant layer works out what was meant.
+    const helped = online ? await assist(said, signal) : null;
+    if (signal.aborted) return;
+    if (!helped) { await act({ kind: "unknown" }); return; }
+    if ("say" in helped) { await answer(helped.say || DOCK_COPY[responseLang].unknown, { examples: !helped.say }); return; }
+    if ("pick" in helped) {
+      const item = screen?.items?.[helped.pick];
+      if (item) navigate(DOCK_COPY[responseLang].opening(item.name), item.href);
+      else await answer(VOICE_MODE_COPY[responseLang].noItem);
+      return;
+    }
+    await act(helped);
+  }
+
+  /** What the assistant layer may know: the worker's own day, in numbers and names. */
+  function facts(): AssistFacts {
+    const due = dueVisitNames(data, 10);
+    const count = (c: string) => data.beneficiaries.filter((b) => b.category === c).length;
+    return {
+      today: data.summary.today,
+      screen: pathname,
+      screenItems: (screen?.items ?? []).slice(0, 20).map((i) => i.name),
+      visitsDue: data.summary.visitsDue,
+      dueNames: due,
+      followUps: data.summary.followUps,
+      overdue: data.summary.overdue,
+      dailyRecordDone: data.summary.dailyRecordDone,
+      peopleRegistered: data.beneficiaries.length,
+      children: count("child"),
+      pregnant: count("pregnant"),
+      lactating: count("lactating"),
+      recordsWaitingToSync: pendingSync,
+      draftInProgress: false,
+      quietMode: quiet,
+      noisyMode: data.prefs?.noisyMode ?? false,
+      language: responseLang,
+    };
+  }
+
+  /**
+   * Reasoning layer for free-form requests ("let's finish today's visits", "how many
+   * children are registered?"). The server checks the action against the worker's
+   * permissions and the facts; here it becomes a command, a screen pick or a reply.
+   */
+  async function assist(said: string, signal: AbortSignal): Promise<Command | { say: string } | { pick: number } | null> {
+    try {
+      const response = await fetch("/api/voice/assist", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        signal: AbortSignal.any([signal, AbortSignal.timeout(7_000)]),
+        body: JSON.stringify({ transcript: said, lang: responseLang, facts: facts() }),
+      });
+      if (!response.ok) return null;
+      const result = await response.json() as { used?: boolean; action?: AssistAction };
+      const a = result.used ? result.action : undefined;
+      if (!a) return null;
+      const draft = ASSIST_DRAFT[a.action];
+      if (draft) return { kind: "start", draft, seed: said };
+      switch (a.action) {
+        case "navigate": return { kind: "go", to: a.target as NavTarget };
+        case "open_person": {
+          const match = matchBeneficiary(a.target ?? "", candidates);
+          return match.kind === "none" ? { say: VOICE_MODE_COPY[responseLang].notFound(a.target ?? "") } : { kind: "open_beneficiary", match };
+        }
+        case "continue_draft": return { kind: "resume" };
+        case "pick_item": return { pick: Number(a.target) - 1 };
+        case "back": case "briefing": case "who_to_visit": case "describe": case "repeat": case "help": case "sleep":
+          return { kind: a.action };
+        case "set_language": return { kind: "set_language", lang: a.target as Lang };
+        case "quiet_on": case "quiet_off": return { kind: "quiet", on: a.action === "quiet_on" };
+        case "noisy_on": case "noisy_off": return { kind: "noisy", on: a.action === "noisy_on" };
+        case "voice_mode_off": return { kind: "voice_mode", on: false };
+        default: return { say: a.reply };
+      }
+    } catch {
+      return null;
+    }
   }
 
   function begin() {
@@ -302,7 +411,7 @@ export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; o
     const vm = VOICE_MODE_COPY[responseLang];
     setVoiceModeState(on);
     loop.current = on;
-    announced.current = pathname;
+    startedOnce.current = true; // the confirmation below already starts listening
     await answer(on ? vm.turnedOn : vm.turnedOff);
     if (!on) setTimeout(() => setPhase((p) => (p === "answer" ? "idle" : p)), 1500);
   }
@@ -328,7 +437,7 @@ export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; o
 
   function dismiss() {
     begin();
-    setPhase("idle");
+    setPhase(loop.current ? "sleeping" : "idle");
     setHeard("");
     setReply("");
     setChoices([]);
@@ -337,27 +446,51 @@ export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; o
 
   listenRef.current = listen;
 
-  // Voice mode: each screen introduces itself, then Sakhi listens.
+  // Voice mode: nothing is read out on arrival. Once a spoken command has opened
+  // the next screen, Sakhi simply listens for the next instruction.
   useEffect(() => {
-    if (!voiceMode || !screen || announced.current === pathname) return;
-    if (phase !== "idle" && phase !== "sleeping" && phase !== "answer") return;
-    const timer = setTimeout(() => {
-      announced.current = pathname;
-      const vm = VOICE_MODE_COPY[responseLang];
-      const tail = screen.primary ? vm.sayNext(screen.primary.label) : vm.sayWhat;
-      void answer(`${screen.summary} ${tail}`);
-    }, 450);
+    if (!listenAfterMove.current || !voiceMode) return;
+    listenAfterMove.current = false;
+    const timer = setTimeout(() => void listenRef.current?.(), 350);
     return () => clearTimeout(timer);
-  });
+  }, [pathname, voiceMode]);
 
-  // Asleep: listen for the wake word (browser recogniser), never in the background.
+  // Voice mode on when the app (or this part of it) opens: wait for an instruction.
   useEffect(() => {
-    if (phase !== "sleeping" || !voiceMode || !online || !wakeWord) return;
-    const stop = listenForWakeWord(lang, () => void listenRef.current?.());
-    const onHide = () => { if (document.visibilityState !== "visible") stop(); };
-    document.addEventListener("visibilitychange", onHide);
-    return () => { stop(); document.removeEventListener("visibilitychange", onHide); };
-  }, [phase, voiceMode, online, wakeWord, lang]);
+    if (startedOnce.current || !voiceMode) return;
+    startedOnce.current = true;
+    const timer = setTimeout(() => void listenRef.current?.(), 600);
+    return () => clearTimeout(timer);
+  }, [voiceMode]);
+
+  // Only while the app is on screen: never listen in the background.
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const update = () => setVisible(document.visibilityState === "visible");
+    update();
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, []);
+
+  /** Heard "Sakhi": act on what followed her name, or chime and listen for the request. */
+  const woken = useRef<(rest: string) => void>(() => undefined);
+  woken.current = (rest: string) => {
+    misses.current = 0;
+    if (rest.trim().split(/\s+/).length >= 2) {
+      setHeard(rest);
+      void submitText(rest);
+      return;
+    }
+    chime();
+    // Give the browser recogniser a moment to let go of the microphone.
+    setTimeout(() => void listenRef.current?.(), 250);
+  };
+
+  // Not already listening: listen for "Sakhi" (browser recogniser).
+  useEffect(() => {
+    if ((phase !== "sleeping" && phase !== "idle") || !voiceMode || !online || !wakeWord || !visible) return;
+    return listenForWakeWord(lang, (rest) => woken.current(rest));
+  }, [phase, voiceMode, online, wakeWord, lang, visible]);
 
   return {
     phase, heard, reply, examples, choices, speaking, stopSpeaking: interrupt,
@@ -365,4 +498,26 @@ export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; o
     listen, stop: capture.stop, submitText, choose, openTyping, dismiss,
     voiceMode, setVoiceMode, wakeWord,
   };
+}
+
+/** A short two-note "I'm listening" sound, much faster than a spoken reply. */
+function chime() {
+  try {
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return;
+    const ctx = new AC();
+    const gain = ctx.createGain();
+    gain.connect(ctx.destination);
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.22);
+    [660, 880].forEach((hz, i) => {
+      const osc = ctx.createOscillator();
+      osc.frequency.value = hz;
+      osc.connect(gain);
+      osc.start(ctx.currentTime + i * 0.09);
+      osc.stop(ctx.currentTime + 0.09 + i * 0.09);
+    });
+    setTimeout(() => void ctx.close(), 400);
+  } catch { /* sound is optional */ }
 }
