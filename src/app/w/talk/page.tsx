@@ -148,7 +148,9 @@ function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline }: {
   const selected = candidates.find((candidate) => candidate.id === (task?.beneficiaryId ?? beneficiaryId));
   const unavailable = !!taskId && (!task || (task.type !== "daily_record" && !selected));
   // One daily record per day: offer the saved one instead of starting a duplicate.
-  const todayRecord = linkedKind === "daily_record" ? data.dailyRecords.find((record) => record.recordDate === data.summary.today) : undefined;
+  // One daily record per centre per day: a colleague at the same centre may have saved it.
+  const todayRecordId = data.dailyRecords.find((record) => record.recordDate === data.summary.today)?.id ?? data.summary.todayRecordId ?? undefined;
+  const todayRecord = linkedKind === "daily_record" && todayRecordId ? { id: todayRecordId } : undefined;
   const [voiceMode] = useVoiceMode();
   const session = useSakhiSession({
     userId: data.me.id,
@@ -165,7 +167,7 @@ function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline }: {
     quiet: data.prefs?.quietMode ?? false,
     noisy: data.prefs?.noisyMode ?? false,
     handsFree: voiceMode || (data.prefs?.handsFree ?? true),
-    existingDailyDates: data.dailyRecords.map((record) => record.recordDate),
+    existingDailyDates: [...data.dailyRecords.map((record) => record.recordDate), ...(data.summary.dailyRecordDone ? [data.summary.today] : [])],
     dueCandidates: data.tasks
       .filter((item) => item.beneficiaryId && (item.type === "home_visit" || item.type === "follow_up") && item.dueDate <= data.summary.today && ["assigned", "in_progress", "reopened"].includes(item.status))
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate))

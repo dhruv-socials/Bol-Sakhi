@@ -4,16 +4,34 @@ import { nextCookies } from "better-auth/next-js";
 import { getDb } from "@/server/db/client";
 import * as schema from "@/server/db/schema";
 
+const STATIC_ORIGINS = [
+  ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
+  ...(process.env.VERCEL_BRANCH_URL ? [`https://${process.env.VERCEL_BRANCH_URL}`] : []),
+  ...(process.env.VERCEL_PROJECT_PRODUCTION_URL ? [`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`] : []),
+  ...(process.env.BETTER_AUTH_URL ? [process.env.BETTER_AUTH_URL.replace(/\/+$/, "")] : []),
+  ...(process.env.NODE_ENV !== "production" ? ["http://localhost:3000", "http://localhost:3100", "http://localhost:3200", "http://localhost:3300", "http://127.0.0.1:3200"] : []),
+];
+
+/** The origin of the host this request was sent to (Vercel sets x-forwarded-host). */
+function sameHostOrigins(request: Request): string[] {
+  const host = (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "").split(",")[0]!.trim();
+  if (!host || !/^[a-z0-9.-]+(:\d+)?$/i.test(host)) return [];
+  const proto = (request.headers.get("x-forwarded-proto") ?? "").split(",")[0]!.trim();
+  return proto === "http" || /^(localhost|127\.0\.0\.1)(:|$)/.test(host) ? [`http://${host}`, `https://${host}`] : [`https://${host}`];
+}
+
 function makeAuth() {
   return betterAuth({
     database: drizzleAdapter(getDb(), { provider: "pg", schema, usePlural: true }),
     secret: process.env.BETTER_AUTH_SECRET,
     baseURL: process.env.BETTER_AUTH_URL ?? (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined),
-    trustedOrigins: [
-      ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
-      ...(process.env.VERCEL_PROJECT_PRODUCTION_URL ? [`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`] : []),
-      ...(process.env.BETTER_AUTH_URL ? [process.env.BETTER_AUTH_URL] : []),
-      ...(process.env.NODE_ENV !== "production" ? ["http://localhost:3000", "http://localhost:3100", "http://localhost:3200", "http://127.0.0.1:3200"] : []),
+    // The app's own address is always trusted, whichever one the page was opened on:
+    // the production domain, another production alias, the branch link or a deployment
+    // link from the Vercel dashboard. A cross-site page still fails the check, because
+    // its Origin differs from the host the request arrived at.
+    trustedOrigins: (request) => [
+      ...STATIC_ORIGINS,
+      ...(request ? sameHostOrigins(request) : []),
     ],
     emailAndPassword: {
       enabled: true,

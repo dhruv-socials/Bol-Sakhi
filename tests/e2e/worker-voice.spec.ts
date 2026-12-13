@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { addDays, todayIST } from "../../src/lib/dates";
 import { apiLogin, uiLogin } from "./helpers";
-import { t } from "../../src/lib/i18n";
 
 const EMAIL = "@demo.bolsakhi.in";
 
@@ -32,7 +31,7 @@ test("worker corrects an inconsistent meal count and explicitly confirms a daily
   await worker(page, "asha");
   await page.goto("/w/talk");
   const date = addDays(todayIST(), -14);
-  await say(page, `Attendance 28 and hot meals 32 on ${date}`);
+  await say(page, `Attendance 28, hot meals 32 and 20 ration packets on ${date}`);
   await expect(page.getByText(/28.*32|32.*28/).first()).toBeVisible();
   await say(page, "Sorry, 26");
   await expect(page.getByRole("heading", { name: "Daily record", exact: true }).last()).toBeVisible();
@@ -92,7 +91,7 @@ test("cloud speech failures keep typed input, deterministic interpretation, and 
 
     const interpretation = page.waitForResponse((response) => response.url().endsWith("/api/voice/interpret"));
     const date = addDays(todayIST(), -15);
-    await say(page, `Attendance 17 and hot meals 16 on ${date}. Reference 777.`);
+    await say(page, `Attendance 17, hot meals 16 and 12 ration packets on ${date}. Reference 777.`);
     expect((await (await interpretation).json()).used).toBe(false);
     await expect(page.getByText("Audio is unavailable. Read Sakhi’s reply here.")).toBeVisible();
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
@@ -117,9 +116,9 @@ test("offline worker shell saves locally and delivers once after reconnecting", 
     if (process.env.E2E_DEV !== "1") await page.reload();
     await expect(page.getByText("Offline", { exact: true }).first()).toBeVisible();
     const date = addDays(todayIST(), -16);
-    await say(page, `Attendance 20 and hot meals 18 on ${date}`);
+    await say(page, `Attendance 20, hot meals 18 and 15 ration packets on ${date}`);
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
-    await expect(page.getByText(t("en", "records.savedOffline"), { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/^Saved on this phone\./).first()).toBeVisible();
     await page.screenshot({ path: info.outputPath("voice-offline.png"), fullPage: true });
     await context.setOffline(false);
     const matches = async () => (await bootstrap(page)).dailyRecords.filter((entry: { recordDate: string }) => entry.recordDate === date);
@@ -136,7 +135,7 @@ test("unavailable optional memory leaves core work accessible", async ({ page })
   await page.goto("/w");
   await expect(page.getByText("Asha Verma", { exact: false }).first()).toBeVisible();
   await page.goto("/w/talk");
-  await say(page, "Register new beneficiary, name is Neha, she is pregnant");
+  await say(page, "Register new beneficiary, name is Neha, she is pregnant, 24 years old, husband Ramesh");
   await page.getByRole("button", { name: "Confirm", exact: true }).click();
   await expect.poll(async () => (await bootstrap(page)).beneficiaries.some((entry: { name: string }) => entry.name === "Neha")).toBe(true);
   await worker(page, "asha", { memoryOptIn: false });

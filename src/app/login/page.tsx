@@ -41,7 +41,9 @@ export default function LoginPage() {
           ? "Too many tries. Wait a minute and try again."
           : result.error.status >= 500
             ? "Sign-in is temporarily unavailable. Try again."
-            : "The email or password is incorrect.");
+            : result.error.status === 403
+              ? "This address cannot sign in. Open the app from its main link and try again."
+              : "The email or password is incorrect.");
         return;
       }
       const actor = await api<Actor>("/api/me", { cache: "no-store" });

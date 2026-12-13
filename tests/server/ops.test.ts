@@ -29,6 +29,17 @@ describe("daily records", () => {
     expect(versions).toHaveLength(1);
   });
 
+  it("a colleague's record for today shows as done, with its id, on the other worker's phone", async () => {
+    const sunita = await actor(db, "usr_sunita");
+    const asha = await actor(db, "usr_asha"); // same centre (ctr_rampur)
+    await db.delete(dailyRecords).where(eq(dailyRecords.recordDate, today));
+    expect((await workerBootstrap(db, asha)).summary).toMatchObject({ dailyRecordDone: false, todayRecordId: null });
+    const [r] = await applyOps(db, sunita, [{ clientOpId: opId(), type: "daily_record.create", payload: { date: today, attendance: 28, hotMeals: 26, thrDistributed: 20 } }]);
+    const boot = await workerBootstrap(db, asha);
+    expect(boot.dailyRecords.some((d) => d.recordDate === today)).toBe(false); // not in her own list
+    expect(boot.summary).toMatchObject({ dailyRecordDone: true, todayRecordId: r.entityId });
+  });
+
   it("is idempotent: replaying the same clientOpId never duplicates", async () => {
     const sunita = await actor(db, "usr_sunita");
     const op = { clientOpId: opId(), type: "daily_record.create" as const, payload: { date: today, attendance: 28, hotMeals: 26 } };

@@ -161,6 +161,8 @@ export async function workerBootstrap(db: Db, actor: Actor) {
     overdue: openTasks.filter((t) => t.dueDate < today).length,
     upcoming: openTasks.filter((t) => t.dueDate > today && t.dueDate <= addDays(today, 7)).length,
     dailyRecordDone: !!todaysRecord,
+    /** Today's centre record, whichever worker of the centre saved it (one per centre per day). */
+    todayRecordId: todaysRecord?.id ?? null,
     unseenFeedback: feedback.filter((f) => !f.seenByWorkerAt).length,
   };
 
