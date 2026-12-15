@@ -36,7 +36,6 @@ const notoTelugu = Noto_Sans_Telugu({
 export const metadata: Metadata = {
   title: "Bol Sakhi",
   description: "Voice-first daily records, home visits and tasks for Anganwadi workers",
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
 };
 
 export const viewport: Viewport = {

@@ -3,7 +3,7 @@
  * - Worker pages: network-first (3s), falling back to the cached shell.
  * - Build assets (/_next/static): cache-first (immutable, content-hashed).
  */
-const VERSION = "bs-v2";
+const VERSION = "bs-v3";
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
 const WORKER_ROUTES = ["/w", "/w/talk", "/w/tasks", "/w/beneficiaries", "/w/records", "/w/settings", "/offline"];
