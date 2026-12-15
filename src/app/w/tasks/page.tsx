@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Chip } from "@/components/ui/segmented";
 import { TaskList } from "@/components/worker/TaskList";
 import { useWorker } from "@/lib/client/worker-data";
 import { VoiceScreenHint } from "@/lib/client/voice-screen";
@@ -27,12 +27,13 @@ function Tasks() {
   if (!data) return null;
   if (id) return <TaskDetail key={id} id={id} />;
   const lang = data.me.lang;
-  const tasks = data.tasks.filter((task) => {
-    if (filter === "visits") return taskOpen(task) && task.type === "home_visit" && task.dueDate <= data.summary.today;
-    if (filter === "followups") return taskOpen(task) && task.type === "follow_up";
-    if (filter === "active") return taskOpen(task);
+  const matches = (key: string) => (task: (typeof data.tasks)[number]) => {
+    if (key === "visits") return taskOpen(task) && task.type === "home_visit" && task.dueDate <= data.summary.today;
+    if (key === "followups") return taskOpen(task) && task.type === "follow_up";
+    if (key === "active") return taskOpen(task);
     return true;
-  });
+  };
+  const tasks = data.tasks.filter(matches(filter));
   const filters = [
     { key: "all", label: t(lang, "common.all") },
     { key: "active", label: copy(lang, "active") },
@@ -49,8 +50,9 @@ function Tasks() {
     <VoiceScreenHint summary={VOICE_MODE_COPY[voiceLang].tasks({ count: open.length, names: voiceItems.slice(0, 3).map((item) => item.name) })}
       items={voiceItems} primary={voiceItems[0] ? { href: voiceItems[0].href, label: voiceItems[0].name } : undefined} />
     <PageHeading title={t(lang, "tasks.title")} />
-    <div role="group" aria-label={t(lang, "supervisor.filters")} className="flex flex-wrap gap-2">
-      {filters.map(({ key, label }) => <Button key={key} type="button" variant={filter === key ? "primary" : "secondary"} size="md" aria-pressed={filter === key} onClick={() => setPicked(key)}>{label}</Button>)}
+    {/* py-1.5 gives the focus ring room inside the scroller (overflow clips it otherwise); the negative margins keep the old spacing. */}
+    <div role="group" aria-label={t(lang, "supervisor.filters")} className="-mx-[19px] -mt-3.5 -mb-1.5 flex gap-2 overflow-x-auto scroll-px-[19px] px-[19px] py-1.5">
+      {filters.map(({ key, label }) => <Chip key={key} selected={filter === key} count={data.tasks.filter(matches(key)).length} onClick={() => setPicked(key)}>{label}</Chip>)}
     </div>
     <TaskList tasks={tasks.map((task) => toTaskView(task, data))} lang={lang} today={data.summary.today} onOpen={(id) => openWorkerDetail(sync.online, taskHref(id), router.push)} />
   </>;

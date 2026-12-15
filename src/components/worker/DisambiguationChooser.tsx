@@ -36,6 +36,22 @@ const question: Record<Lang, (name: string) => string> = {
   te: (n) => `ఏ ${n}?`,
 };
 
+/** When no name was heard (or candidates differ), ask about the person instead. */
+const questionAny: Record<Lang, string> = {
+  en: "Which person do you mean?",
+  hi: "आप किसकी बात कर रही हैं?",
+  ta: "யாரைச் சொல்கிறீர்கள்?",
+  te: "మీరు ఎవరి గురించి చెబుతున్నారు?",
+};
+
+/** The heard name, or the first name every candidate shares, or nothing. */
+function askedName(heard: string, candidates: BeneficiaryCandidate[]) {
+  const name = heard.trim();
+  if (name) return name;
+  const firsts = new Set(candidates.map((c) => c.name.trim().split(/\s+/)[0]?.toLowerCase()));
+  return firsts.size === 1 ? candidates[0]?.name.trim().split(/\s+/)[0] ?? "" : "";
+}
+
 export interface DisambiguationChooserProps {
   lang: Lang;
   /** The name as heard, e.g. "Meena". */
@@ -57,11 +73,12 @@ export interface DisambiguationChooserProps {
 export function DisambiguationChooser({ lang, heardName, candidates, onSelect, onNoneOfThese, selectedId, className }: DisambiguationChooserProps) {
   const list = candidates.slice(0, 4);
   const o = ordinals[lang];
+  const name = askedName(heardName, list);
   return (
     <section aria-labelledby="disambig-h" className={cn("flex flex-col gap-3", className)}>
       <div>
         <h2 id="disambig-h" className="text-xl font-semibold">
-          {question[lang](heardName)}
+          {name ? question[lang](name) : questionAny[lang]}
         </h2>
         <p className="text-sm text-ink-soft">{hint[lang](o[0], o[1])}</p>
       </div>

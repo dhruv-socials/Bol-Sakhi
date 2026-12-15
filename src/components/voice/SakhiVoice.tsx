@@ -18,7 +18,7 @@ import {
 import type { Lang } from "@/lib/domain/types";
 import { t } from "@/lib/i18n";
 import { cn } from "@/components/ui/cn";
-import { haptic, stateMeta, voiceText, type DiscTone, type SakhiMode, type SakhiState } from "./voice-states";
+import { haptic, stateMeta, type DiscTone, type SakhiMode, type SakhiState } from "./voice-states";
 
 export type { SakhiState, SakhiMode } from "./voice-states";
 
@@ -97,6 +97,13 @@ export function SakhiVoice({
   const meterRef = React.useRef<HTMLSpanElement>(null);
   const meta = stateMeta(state, mode, lang);
   const Icon = icons[state];
+  // The icon animates in only when the state changes, never on first paint (no load choreography).
+  const [shownState, setShownState] = React.useState(state);
+  const [stateChanged, setStateChanged] = React.useState(false);
+  if (shownState !== state) {
+    setShownState(state);
+    setStateChanged(true);
+  }
   const listening = state === "listening";
   const pressedRef = React.useRef(false);
 
@@ -173,7 +180,6 @@ export function SakhiVoice({
     : { onClick: () => !meta.inert && onPress() };
 
   const disc = size === "lg" ? 112 : 80;
-  const showRings = state !== "saving" && state !== "processing";
 
   return (
     <div
@@ -198,28 +204,13 @@ export function SakhiVoice({
         </div>
 
         <div className="relative grid place-items-center" style={{ width: disc * 1.5, height: disc * 1.5 }}>
-          {/* Rings. Listening: scale with mic level. Idle: slow breath. Speaking: outward pulse. */}
-          {showRings && (
-            <>
-              <span
-                aria-hidden
-                data-tone={orbTone[meta.tone].tone}
-                className={cn(
-                  "sakhi-glow absolute rounded-full",
-                  listening && "sakhi-ring",
-                  state === "idle" && "animate-[sakhi-breathe_3.6s_var(--ease-in-out)_infinite]",
-                  state === "speaking" && "animate-[sakhi-speak_1.4s_var(--ease-in-out)_infinite]",
-                )}
-                style={{ width: disc * 1.5, height: disc * 1.5, ["--ring-gain" as string]: 0.45 }}
-              />
-              {listening && (
-                <span
-                  aria-hidden
-                  className="sakhi-ring absolute rounded-full border-2 border-haldi/50"
-                  style={{ width: disc * 1.18, height: disc * 1.18, ["--ring-gain" as string]: 0.35 }}
-                />
-              )}
-            </>
+          {/* Listening ring: scales with the real mic level only. No idle or speaking loops. */}
+          {listening && (
+            <span
+              aria-hidden
+              className="sakhi-ring absolute rounded-full border-2 border-haldi/50"
+              style={{ width: disc * 1.18, height: disc * 1.18, ["--ring-gain" as string]: 0.35 }}
+            />
           )}
           {/* Processing / saving: an orbiting arc, not a spinner-on-a-button. */}
           {(state === "processing" || state === "saving") && (
@@ -244,8 +235,10 @@ export function SakhiVoice({
             data-tone={orbTone[meta.tone].tone}
             className={cn(
               "sakhi-orb relative grid place-items-center rounded-full touch-none",
-              "transition-[transform,filter] duration-[var(--duration-base)] ease-[var(--ease-spring)]",
-              "hover:brightness-[1.03] active:scale-[0.94] focus-visible:outline-offset-4",
+              // Press: 140ms ease-out, no overshoot (a held push-to-talk press must sit still).
+              // Tone changes (calm -> danger -> muted) crossfade on the same clock.
+              "transition-[scale,background-color,color,filter] duration-[var(--duration-fast)] ease-[var(--ease-out)]",
+              "hover:brightness-[1.03] active:scale-(--press) focus-visible:outline-offset-4",
               meta.inert && "cursor-progress",
               orbTone[meta.tone].text,
             )}
@@ -255,8 +248,9 @@ export function SakhiVoice({
               aria-hidden
               className={cn(
                 size === "lg" ? "size-11" : "size-8",
+                stateChanged && "animate-[sakhi-icon-in_180ms_var(--ease-out)]",
                 (state === "processing" || state === "saving") && "animate-spin",
-                state === "saved" && "animate-[sakhi-pop_360ms_var(--ease-spring)]",
+                state === "saved" && "animate-[sakhi-pop_300ms_var(--ease-spring)]",
                 state === "listening" && "size-8 fill-current",
               )}
             />
@@ -266,13 +260,11 @@ export function SakhiVoice({
         <div className="flex w-24 justify-start">{aside}</div>
       </div>
 
-      {/* Reduced-motion users get a plain level bar instead of scaling rings. */}
+      {/* Reduced-motion users get a plain level bar instead of scaling rings. Visual only:
+          the status line below already says "Listening", and a meter re-announcing ~60x/s helps no one. */}
       {listening && subscribeLevel && (
         <span
-          role="meter"
-          aria-label={voiceText(lang, "micLevel")}
-          aria-valuemin={0}
-          aria-valuemax={1}
+          aria-hidden
           className="hidden motion-reduce:block h-2 w-40 overflow-hidden rounded-full bg-line"
         >
           <span ref={meterRef} className="block h-full w-full origin-left rounded-full bg-neel" />

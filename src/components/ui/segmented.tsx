@@ -51,13 +51,13 @@ export function Segmented<V extends string>({ options, value, onChange, label, s
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => onKey(e, i)}
             className={cn(
-              "flex-1 inline-flex items-center justify-center gap-1.5 rounded-[9px] px-3 font-medium whitespace-nowrap transition-[background-color,box-shadow,color] duration-[var(--duration-base)] ease-[var(--ease-out)]",
+              "min-w-0 flex-auto inline-flex items-center justify-center gap-1.5 rounded-[9px] px-3 py-1 text-center font-medium leading-tight text-balance transition-[background-color,box-shadow,color] duration-[var(--duration-fast)] ease-[var(--ease-out)]",
               size === "touch" ? "min-h-11 text-base" : "min-h-8 text-sm",
               on ? "bg-surface text-ink font-semibold shadow-[0_1px_2px_rgb(0_0_0/0.06),0_3px_8px_rgb(0_0_0/0.08)]" : "text-ink-soft hover:text-ink",
             )}
           >
             {o.label}
-            {o.count !== undefined && <span className={cn("num text-sm", on ? "text-neel" : "text-muted")}>{o.count}</span>}
+            {o.count !== undefined && <span className={cn("num shrink-0 text-sm", on ? "text-neel" : "text-muted")}>{o.count}</span>}
           </button>
         );
       })}
@@ -77,7 +77,7 @@ export function Chip({ selected, count, className, children, ...props }: ChipPro
       type="button"
       aria-pressed={selected}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 min-h-11 px-4 rounded-full border text-sm font-medium whitespace-nowrap transition-[background-color,color,transform] duration-[var(--duration-fast)] active:scale-[0.97]",
+        "inline-flex shrink-0 items-center gap-1.5 min-h-11 px-4 rounded-full border text-sm font-medium whitespace-nowrap transition-[background-color,color,scale] duration-[var(--duration-fast)] ease-[var(--ease-out)] active:scale-(--press)",
         selected ? "border-[#9db2a2] bg-[#dfebdf] text-neel" : "border-line bg-surface text-ink-soft hover:text-ink",
         className,
       )}

@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { LogoMark } from "@/components/brand/Logo";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
-import { ErrorState, Notice, Skeleton } from "@/components/ui/feedback";
+import { ErrorState, ListSkeleton, Notice, Skeleton } from "@/components/ui/feedback";
 import { SakhiDock } from "@/components/voice/SakhiDock";
 import { useVoiceCommand } from "@/lib/client/use-voice-command";
 import { VoiceScreenProvider } from "@/lib/client/voice-screen";
@@ -28,9 +28,10 @@ const nav = [
 
 export function WorkerLoading() {
   const lang = useWorker().data?.me.lang ?? "en";
-  return <div className="card p-6" role="status">
+  return <div className="grid gap-5" role="status">
     <span className="sr-only">{t(lang, "common.loading")}</span>
-    <Skeleton lines={5} />
+    <Skeleton className="h-9 w-3/5 rounded-xs" />
+    <ListSkeleton rows={4} />
   </div>;
 }
 
@@ -51,8 +52,8 @@ function SyncPill({ lang, sync }: { lang: Lang; sync: SyncSnapshot }) {
   const action = online && !syncing && (pending > 0 || failed > 0);
   const content = <><Icon aria-hidden className={cn("size-3.5 shrink-0", syncing && "animate-spin")} /><span className="truncate">{label}</span></>;
   return action
-    ? <button type="button" onClick={() => void retryAll().catch(() => undefined)} role="status" className={cn("inline-flex min-h-8 max-w-[14rem] items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-transform active:scale-95", tone)}>{content}</button>
-    : <span role="status" className={cn("inline-flex min-h-8 max-w-[14rem] items-center gap-1.5 rounded-full px-3 text-xs font-semibold", tone)}>{content}</span>;
+    ? <button type="button" onClick={() => void retryAll().catch(() => undefined)} className={cn("inline-flex min-h-8 max-w-[14rem] items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-[scale] duration-[var(--duration-fast)] ease-[var(--ease-out)] active:scale-(--press-sm)", tone)}>{content}</button>
+    : <span className={cn("inline-flex min-h-8 max-w-[14rem] items-center gap-1.5 rounded-full px-3 text-xs font-semibold", tone)}>{content}</span>;
 }
 
 function Dock({ data, online, refresh }: { data: WorkerData; online: boolean; refresh: () => Promise<void> }) {
@@ -95,7 +96,8 @@ export function WorkerShell({ children }: { children: ReactNode }) {
       <div className="relative mx-auto min-h-dvh w-full max-w-[430px] bg-page pb-[calc(9.5rem+env(safe-area-inset-bottom))] min-[431px]:border-x min-[431px]:border-line">
         <a href="#worker-main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-2 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2">{copy(lang, "skip")}</a>
         <div className="sticky top-0 z-30 flex h-0 justify-end px-4 print:hidden">
-          <div className="pt-3"><SyncPill lang={lang} sync={sync} /></div>
+          {/* Live region stays mounted so each sync change is announced; the pill inside keeps its button role. */}
+          <div role="status" className="pt-3"><SyncPill lang={lang} sync={sync} /></div>
         </div>
 
         <div className="px-[19px]">
@@ -112,10 +114,11 @@ export function WorkerShell({ children }: { children: ReactNode }) {
             return <li key={href} className="relative min-w-0">
               {active && <span aria-hidden className="absolute inset-x-5 top-0 h-[3px] rounded-b-full bg-neel" />}
               <Link href={href} aria-current={active ? "page" : undefined}
-                className={cn("flex min-h-16 flex-col items-center justify-center gap-1 px-0.5 text-center text-[12px] leading-tight",
+                className={cn("flex min-h-16 flex-col items-center justify-center gap-1 px-0.5 text-center text-[12px] leading-tight active:bg-surface-sunk",
                   active ? "font-semibold text-neel" : "text-muted")}>
                 <Icon aria-hidden className="size-[22px] shrink-0" strokeWidth={active ? 2.2 : 1.7} />
-                <span className="w-full truncate">{label(key)}</span>
+                {/* Wraps to two lines instead of truncating: Tamil labels are wider than a 64px tab. */}
+                <span className="w-full [overflow-wrap:anywhere] line-clamp-2">{label(key)}</span>
               </Link>
             </li>;
           })}

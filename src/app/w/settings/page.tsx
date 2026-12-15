@@ -132,7 +132,7 @@ export default function SettingsPage() {
         <span className="text-sm text-muted">{copy(lang, "voiceModeHelp")}</span>
       </span>
       <input type="checkbox" role="switch" checked={voiceMode} onChange={(event) => setVoiceMode(event.target.checked)}
-        className="relative h-[31px] w-[51px] shrink-0 cursor-pointer appearance-none rounded-full bg-[#d5d9cf] transition-colors checked:bg-neel before:absolute before:left-[2px] before:top-[2px] before:size-[27px] before:rounded-full before:bg-white before:shadow-[0_1px_3px_rgb(0_0_0/0.2)] before:transition-transform before:content-[''] checked:before:translate-x-5" />
+        className="relative h-[31px] w-[51px] shrink-0 cursor-pointer appearance-none rounded-full bg-[#848f89] transition-colors duration-[var(--duration-base)] checked:bg-neel before:absolute before:left-[2px] before:top-[2px] before:size-[27px] before:rounded-full before:bg-white before:shadow-[0_1px_3px_rgb(0_0_0/0.2)] before:transition-transform before:duration-[var(--duration-base)] before:ease-[var(--ease-out)] before:content-[''] checked:before:translate-x-5" />
     </label>
     <form className="grid gap-5" onSubmit={save}>
       {(showVoice ? (["uiLang", "responseLang"] as const) : (["uiLang"] as const)).map((key) => <fieldset key={key} className="grid gap-2" disabled={!!busy}>
@@ -155,7 +155,7 @@ export default function SettingsPage() {
             {labels[key].help && <span className="text-sm text-muted">{labels[key].help}</span>}
           </span>
           <input type="checkbox" role="switch" checked={current[key]} onChange={(event) => change(key, event.target.checked)}
-            className="relative h-[31px] w-[51px] shrink-0 cursor-pointer appearance-none rounded-full bg-[#d5d9cf] transition-colors checked:bg-neel before:absolute before:left-[2px] before:top-[2px] before:size-[27px] before:rounded-full before:bg-white before:shadow-[0_1px_3px_rgb(0_0_0/0.2)] before:transition-transform before:content-[''] checked:before:translate-x-5" />
+            className="relative h-[31px] w-[51px] shrink-0 cursor-pointer appearance-none rounded-full bg-[#848f89] transition-colors duration-[var(--duration-base)] checked:bg-neel before:absolute before:left-[2px] before:top-[2px] before:size-[27px] before:rounded-full before:bg-white before:shadow-[0_1px_3px_rgb(0_0_0/0.2)] before:transition-transform before:duration-[var(--duration-base)] before:ease-[var(--ease-out)] before:content-[''] checked:before:translate-x-5" />
         </label>)}
       </fieldset>
       {!sync.online && <Notice tone="offline" title={t(lang, "errors.network")} />}

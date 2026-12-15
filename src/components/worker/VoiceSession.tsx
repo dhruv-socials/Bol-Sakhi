@@ -185,7 +185,7 @@ export function FieldChip({ field, slot, active, issue, lang, onEdit }: FieldChi
     >
       <span aria-hidden className="absolute inset-x-0 bottom-0 h-1" style={{ background: s.color }} />
       <span className="flex w-full items-center justify-between gap-2 text-sm text-ink-soft">
-        <span className="truncate">{field.label}</span>
+        <span className="min-w-0 break-words">{field.label}</span>
         <Pencil aria-hidden className="size-3.5 shrink-0 text-muted" />
       </span>
       <span className={cn("min-w-0 break-words text-ink", /^[\d.,]+$/.test(field.value) ? "num text-3xl leading-none" : "text-lg font-semibold leading-tight")}>{field.value}</span>

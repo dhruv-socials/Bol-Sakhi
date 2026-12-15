@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useId, type ComponentProps, type ReactNode } from "react";
-import { Button, EmptyState, ErrorState, Notice, Skeleton } from "@/components/ui";
+import { Button, EmptyState, ErrorState, ListSkeleton, Notice } from "@/components/ui";
 import { ApiError } from "@/lib/client/api";
 import type { Centre } from "./_lib";
 
@@ -30,7 +30,7 @@ export function CentrePicker({ centres, value, onChange }: { centres: Centre[]; 
 }
 
 export function Loading() {
-  return <div role="status" className={panel}><span className="sr-only">Loading…</span><Skeleton lines={4} /></div>;
+  return <div role="status"><span className="sr-only">Loading…</span><ListSkeleton rows={4} /></div>;
 }
 
 export function Failure({ error, reload }: { error: ApiError; reload?: () => void }) {

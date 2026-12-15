@@ -6,8 +6,10 @@ import { cn } from "./cn";
 
 export const buttonVariants = cva(
   "inline-flex items-center justify-center gap-2 font-semibold select-none text-center leading-tight max-w-full " +
-    "transition-[background-color,box-shadow,transform,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)] " +
-    "active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 [&_svg]:shrink-0",
+    // Tailwind v4 scale-* sets the `scale` property, so `scale` (not `transform`) must be in the
+    // transition list or the press snaps instead of easing.
+    "transition-[background-color,box-shadow,scale,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)] " +
+    "active:scale-(--press) disabled:pointer-events-none disabled:opacity-40 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -97,7 +99,7 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(f
       aria-label={label}
       title={label}
       className={cn(
-        "inline-grid place-items-center rounded-full shrink-0 transition-[background-color,transform] duration-[var(--duration-fast)] active:scale-[0.94] disabled:opacity-40 [&_svg]:size-5",
+        "inline-grid place-items-center rounded-full shrink-0 transition-[background-color,scale] duration-[var(--duration-fast)] ease-[var(--ease-out)] active:scale-(--press-sm) disabled:opacity-40 [&_svg]:size-5",
         size === "touch" ? "size-12" : "size-10",
         variant === "plain" && "text-ink-soft hover:bg-black/[0.05] hover:text-ink",
         variant === "tinted" && "bg-neel-wash text-neel hover:bg-neel/15",

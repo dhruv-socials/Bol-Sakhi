@@ -39,7 +39,7 @@ export function FilterBar({ lang, preset, from, to, onPresetChange, onRangeChang
           { value: "7d", label: "7 days" },
           { value: "30d", label: "30 days" },
           { value: "90d", label: "90 days" },
-          { value: "custom", label: <CalendarRange aria-label="Custom range" className="size-4" /> },
+          { value: "custom", label: <><CalendarRange aria-hidden className="size-4" /><span className="sr-only">Custom range</span></> },
         ]}
       />
       {preset === "custom" && (

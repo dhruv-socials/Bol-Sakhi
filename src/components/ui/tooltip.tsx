@@ -22,7 +22,8 @@ export function Tooltip({ content, children, side = "top" }: TooltipProps) {
           <RT.Content
             side={side}
             sideOffset={6}
-            className="z-50 max-w-64 rounded-sm bg-ink px-2.5 py-1.5 text-sm text-white shadow-[var(--shadow-overlay)]"
+            // Grows from its trigger after the hover delay; "instant-open" (skip-delay) gets no animation.
+            className="z-50 max-w-64 rounded-sm bg-ink px-2.5 py-1.5 text-sm text-white shadow-[var(--shadow-overlay)] origin-(--radix-tooltip-content-transform-origin) data-[state=delayed-open]:animate-[pop-in_125ms_var(--ease-out)]"
           >
             {content}
             <RT.Arrow className="fill-ink" />

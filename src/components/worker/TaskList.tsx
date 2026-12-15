@@ -45,13 +45,13 @@ export function TaskCard({ task, lang, today, onOpen }: TaskCardProps) {
       onClick={() => onOpen?.(task.id)}
       className={cn(
         "group flex w-full items-start gap-3 px-4 py-3.5 text-left min-h-16 hover:bg-surface-sunk",
-        done && "opacity-70",
       )}
     >
+      {/* Done rows dim only the picture: dimming the text dropped it below 4.5:1. The status pill says "done". */}
       {task.beneficiaryName ? (
-        <Portrait category={task.beneficiaryCategory} name={task.beneficiaryName} size={43} className="mt-0.5" />
+        <Portrait category={task.beneficiaryCategory} name={task.beneficiaryName} size={43} className={cn("mt-0.5", done && "opacity-50 grayscale")} />
       ) : (
-        <span className="mt-0.5 grid size-[43px] shrink-0 place-items-center rounded-full border border-line bg-surface-sunk text-neel">
+        <span className={cn("mt-0.5 grid size-[43px] shrink-0 place-items-center rounded-full border border-line bg-surface-sunk text-neel", done && "opacity-50")}>
           <Icon aria-hidden className="size-5" />
         </span>
       )}
@@ -61,13 +61,13 @@ export function TaskCard({ task, lang, today, onOpen }: TaskCardProps) {
         </span>
         <span className="text-sm text-ink-soft">
           {t(lang, taskTypeKey[task.type])}
-          {task.beneficiaryDisplayId && <span className="text-muted"> ({task.beneficiaryDisplayId})</span>}
+          {task.beneficiaryDisplayId && <span className="text-muted"> <span className="whitespace-nowrap">({task.beneficiaryDisplayId})</span></span>}
         </span>
         {task.instructions && <span className="text-sm text-ink-soft line-clamp-2">{task.instructions}</span>}
         <span className="mt-1 flex flex-wrap items-center gap-1.5">
           {due && (
-            <span className={cn("inline-flex items-center gap-1 text-sm font-semibold", overdue ? "text-danger" : "text-ink-soft")}>
-              <CalendarClock aria-hidden className="size-4" />
+            <span className={cn("inline-flex items-start gap-1.5 text-sm font-semibold", overdue ? "text-danger" : "text-ink-soft")}>
+              <span aria-hidden className="flex h-[1lh] shrink-0 items-center"><CalendarClock className="size-4" /></span>
               {due}
             </span>
           )}
@@ -120,7 +120,7 @@ export function TaskList({ tasks, lang, today, onOpen, status = "ready", onRetry
           <div className="flex flex-col gap-4 p-4">
             {[0, 1, 2].map((i) => (
               <div key={i} className="flex gap-3">
-                <Skeleton className="size-10" />
+                <Skeleton className="size-[43px] shrink-0 rounded-full" />
                 <Skeleton className="flex-1" lines={2} />
               </div>
             ))}

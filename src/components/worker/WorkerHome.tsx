@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { CheckCircle2, ChevronRight, CircleDashed, Languages, MessageSquareQuote, Keyboard } from "lucide-react";
-import type { Lang } from "@/lib/domain/types";
 import { LANG_LABELS, t } from "@/lib/i18n";
 import { cn } from "@/components/ui/cn";
 import { Skeleton, ErrorState } from "@/components/ui/feedback";
@@ -201,7 +200,7 @@ export function WorkerHome({
 function SummaryRow({ n, label, onClick, tone }: { n: number; label: string; onClick?: () => void; tone?: "pending" }) {
   return (
     <li>
-      <button type="button" onClick={onClick} className="flex w-full min-h-16 items-center gap-4 px-4 py-2 text-left hover:bg-surface-sunk">
+      <button type="button" onClick={onClick} className="flex w-full min-h-16 items-center gap-4 px-4 py-2 text-left hover:bg-surface-sunk active:bg-surface-sunk">
         <span className={cn("num w-12 text-center text-[2.75rem] leading-none", tone === "pending" ? "text-pending" : n === 0 ? "text-muted" : "text-neel")}>
           {n}
         </span>

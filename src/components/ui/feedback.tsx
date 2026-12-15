@@ -25,6 +25,26 @@ export function Skeleton({ className, lines }: SkeletonProps) {
   return <div aria-hidden className={cn("skeleton rounded-sm", className)} />;
 }
 
+/**
+ * Placeholder in the shape of the list it stands in for (portrait, name, detail
+ * line inside a hairline card), so the screen does not jump when rows arrive.
+ */
+export function ListSkeleton({ rows = 3, className }: { rows?: number; className?: string }) {
+  return (
+    <div aria-hidden className={cn("card divide-y divide-line overflow-hidden", className)}>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="flex items-center gap-3 px-4 py-3.5">
+          <div className="skeleton size-[43px] shrink-0 rounded-full" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <div className="skeleton h-4 rounded-xs" style={{ width: `${[58, 44, 66, 50][i % 4]}%` }} />
+            <div className="skeleton h-3 rounded-xs" style={{ width: `${[82, 70, 76, 64][i % 4]}%` }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /* ----------------------------------------------------------------------------
  * EmptyState / ErrorState
  * ------------------------------------------------------------------------- */

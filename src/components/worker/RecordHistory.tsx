@@ -42,7 +42,7 @@ export function RecordHistory({ lang, records, onOpen, onRetrySync, status = "re
             const Icon = r.kind === "daily_record" ? NotebookPen : Home;
             return (
               <li key={r.id} className="flex flex-col">
-                <button type="button" onClick={() => onOpen?.(r.id)} className="group flex w-full items-start gap-3 px-4 py-3.5 text-left hover:bg-surface-sunk">
+                <button type="button" onClick={() => onOpen?.(r.id)} className="group flex w-full items-start gap-3 px-4 py-3.5 text-left hover:bg-surface-sunk active:bg-surface-sunk">
                   <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-sm bg-surface-sunk text-ink-soft">
                     <Icon aria-hidden className="size-5" />
                   </span>

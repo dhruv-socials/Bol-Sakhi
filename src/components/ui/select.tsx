@@ -66,7 +66,7 @@ export function Select({
         <RS.Content
           position="popper"
           sideOffset={6}
-          className="z-50 min-w-[var(--radix-select-trigger-width)] max-h-[min(60vh,var(--radix-select-content-available-height))] overflow-hidden rounded-[14px] glass shadow-[var(--shadow-overlay)] data-[state=open]:animate-[fade-up_200ms_var(--ease-out)]"
+          className="z-50 min-w-[var(--radix-select-trigger-width)] max-h-[min(60dvh,var(--radix-select-content-available-height))] overflow-hidden rounded-[14px] glass shadow-[var(--shadow-overlay)] origin-(--radix-select-content-transform-origin) data-[state=open]:animate-[pop-in_150ms_var(--ease-out)]"
         >
           <RS.Viewport className="p-1.5">
             {options.map((o) => (

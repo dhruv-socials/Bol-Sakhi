@@ -106,11 +106,11 @@ export function BeneficiaryRoster({
             {shown.map((b) => {
               return (
                 <li key={b.id}>
-                  <button type="button" onClick={() => onOpen?.(b.id)} className="group flex w-full min-h-16 items-center gap-3 px-4 py-3 text-left hover:bg-surface-sunk">
+                  <button type="button" onClick={() => onOpen?.(b.id)} className="group flex w-full min-h-16 items-center gap-3 px-4 py-3 text-left hover:bg-surface-sunk active:bg-surface-sunk">
                     <Portrait category={b.category} name={b.name} size={43} />
                     <span className="flex flex-1 min-w-0 flex-col">
                       <span className="font-semibold leading-snug">{b.name}</span>
-                      <span className="text-sm text-ink-soft truncate">
+                      <span className="text-sm text-ink-soft break-words">
                         {b.category === "child" && b.ageMonths !== undefined ? fmtAge(b.ageMonths, lang) : t(lang, categoryKey[b.category])}
                         {b.guardianName && `, ${b.guardianName}`}
                       </span>

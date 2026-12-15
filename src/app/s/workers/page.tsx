@@ -8,6 +8,7 @@ import { Avatar, Badge, Button, Dialog, EmptyState, Notice } from "@/components/
 import { centreLabel, endpoint, humanize, recordLink, useMutation, useResource, type Worker, type Task } from "../_lib";
 import { CentrePicker, DataState, filters, Loading, MutationMessage, panel, SelectField } from "../_ui";
 import { useScope } from "../_workspace";
+import { fmtDate } from "@/components/labels";
 
 export default function WorkersPage() {
   return <Suspense fallback={<Loading />}><Workers /></Suspense>;
@@ -96,7 +97,7 @@ function WorkerDetails({ worker, onClose, onChange }: { worker: Worker; onClose:
           return assigned.length ? <ul className="divide-y divide-line">{assigned.map((task) => (
             <li key={task.id} className="py-2 text-sm">
               <p className="font-semibold">{humanize(task.type)}{task.beneficiaryName && ` · ${task.beneficiaryName}`}</p>
-              <p>{humanize(task.status)} · Due {task.dueDate}{task.completedAt && ` · Completed ${task.completedAt.slice(0, 10)}`}</p>
+              <p>{humanize(task.status)} · Due {fmtDate("en", task.dueDate)}{task.completedAt && ` · Completed ${task.completedAt.slice(0, 10)}`}</p>
               {task.completedRecordId && task.completedRecordType && <Link className="text-neel underline" href={recordLink(task.completedRecordType, task.completedRecordId)}>Open completed record</Link>}
             </li>
           ))}</ul> : <p className="text-sm text-muted">No tasks assigned at this centre.</p>;

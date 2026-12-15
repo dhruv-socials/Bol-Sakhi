@@ -95,10 +95,10 @@ export function ReviewQueue({ lang, items, selectedId, onSelect, filter, onFilte
                     <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-ink-soft" />
                     <span className="flex flex-1 min-w-0 flex-col gap-0.5">
                       <span className="flex items-baseline gap-2">
-                        <span className="truncate font-semibold">{i.title}</span>
+                        <span className="min-w-0 break-words font-semibold">{i.title}</span>
                         <span className="ml-auto shrink-0 text-xs text-muted">{fmtDate(lang, i.date)}</span>
                       </span>
-                      <span className="truncate text-sm text-ink-soft">
+                      <span className="break-words text-sm text-ink-soft">
                         {i.workerName}, {i.centreName}
                       </span>
                       <span className="mt-1 flex flex-wrap gap-1.5">

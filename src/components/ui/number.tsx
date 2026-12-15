@@ -5,13 +5,13 @@ import { animate, useReducedMotion } from "motion/react";
 import { cn } from "./cn";
 
 /**
- * A count that rolls up to its value on first paint and when it changes.
- * Renders the final value on the server and for reduced-motion users, so the
- * number is always correct even before (or without) animation.
+ * A count that rolls from its old value to its new one when it changes. First paint
+ * shows the real figure: counting up from zero on every visit to Home was decoration
+ * on functional data. Reduced-motion users always get the final value.
  */
 export function AnimatedNumber({ value, className, locale }: { value: number; className?: string; locale?: string }) {
   const ref = React.useRef<HTMLSpanElement>(null);
-  const from = React.useRef(0);
+  const from = React.useRef(value);
   const reduce = useReducedMotion();
   const format = React.useMemo(() => new Intl.NumberFormat(locale ?? "en-IN"), [locale]);
 
@@ -27,7 +27,7 @@ export function AnimatedNumber({ value, className, locale }: { value: number; cl
     if (from.current === value) return;
     el.textContent = format.format(Math.round(from.current));
     const controls = animate(from.current, value, {
-      duration: Math.min(1.1, 0.45 + Math.abs(value - from.current) * 0.04),
+      duration: Math.min(0.6, 0.3 + Math.abs(value - from.current) * 0.03),
       ease: [0.16, 1, 0.3, 1],
       // Track progress, not the target: a re-run (Strict Mode, quick changes) resumes from what is on screen.
       onUpdate: (latest) => { from.current = latest; el.textContent = format.format(Math.round(latest)); },

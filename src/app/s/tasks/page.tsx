@@ -10,10 +10,11 @@ import type { Priority, TaskStatus, TaskType } from "@/components/types";
 import { centreLabel, endpoint, humanize, recordLink, useMutation, useResource, type Beneficiary, type Task, type Worker } from "../_lib";
 import { CentrePicker, DataState, filters, Loading, MutationMessage, panel, SelectField } from "../_ui";
 import { useScope } from "../_workspace";
+import { isOpenTask } from "@/lib/domain/tasks";
+import { fmtDate } from "@/components/labels";
 
 const types: TaskType[] = ["home_visit", "follow_up", "verification", "record_clarification", "daily_record"];
 const statuses: TaskStatus[] = ["assigned", "in_progress", "completed", "reviewed", "reopened", "cancelled"];
-const openStatuses: TaskStatus[] = ["assigned", "in_progress", "reopened"];
 
 export default function TasksPage() {
   return <Suspense fallback={<Loading />}><Tasks /></Suspense>;
@@ -42,7 +43,7 @@ function Tasks() {
         <Button disabled={!centres.length} onClick={() => setCreate(true)}>Create task</Button>
       </div>
       {success && <Notice tone="success" title={success} onDismiss={() => setSuccess("")} />}
-      <DataState resource={tasks}>{(data) => data.length === 0 ? <EmptyState title="No tasks match these filters" /> :
+      <DataState resource={tasks}>{(data) => data.length === 0 ? <EmptyState title="No tasks match these filters" body="Try another centre, or choose All statuses." /> :
         <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {data.map((task) => (
             <li key={task.id} className={panel}>
@@ -50,13 +51,13 @@ function Tasks() {
                 <h2 className="font-semibold">{humanize(task.type)}</h2>
                 <Badge tone={task.status === "reviewed" || task.status === "completed" ? "success" : "neutral"}>{humanize(task.status)}</Badge>
               </div>
-              {task.beneficiaryName && <p>{task.beneficiaryName} · {task.beneficiaryDisplayId}</p>}
+              {task.beneficiaryName && <p className="mt-0.5">{task.beneficiaryName} · <span className="whitespace-nowrap">{task.beneficiaryDisplayId}</span></p>}
               <p className="break-words text-sm text-ink-soft">{task.assigneeName} · {centreLabel(centres, task.centreId)}</p>
-              <p className="mt-2 text-sm">Due {task.dueDate} · {humanize(task.priority)}{openStatuses.includes(task.status) && task.dueDate < todayIST() && <strong className="text-danger"> · Overdue</strong>}</p>
+              <p className="mt-2 text-sm">Due {fmtDate("en", task.dueDate, { day: "numeric", month: "short", year: "numeric" })} · {humanize(task.priority)}{isOpenTask(task.status) && task.dueDate < todayIST() && <strong className="text-danger"> · Overdue</strong>}</p>
               {task.instructions && <p className="mt-2 whitespace-pre-wrap break-words text-sm">{task.instructions}</p>}
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                {openStatuses.includes(task.status) && <Button size="md" variant="ghost" onClick={() => setCancel(task)}>Cancel task</Button>}
-                {task.completedRecordId && task.completedRecordType && <Link className="text-sm font-semibold text-neel underline" href={recordLink(task.completedRecordType, task.completedRecordId)}>Open completed record</Link>}
+                {isOpenTask(task.status) && <Button size="md" variant="link" className="px-0 decoration-1 text-ink-soft hover:text-danger" onClick={() => setCancel(task)}>Cancel task</Button>}
+                {task.completedRecordId && task.completedRecordType && <Link className="inline-flex min-h-6 items-center text-sm font-semibold text-neel underline" href={recordLink(task.completedRecordType, task.completedRecordId)}>Open completed record</Link>}
               </div>
             </li>
           ))}
@@ -163,7 +164,7 @@ function CreateTask({ initialCentre, initialBeneficiary, onClose, onSave }: {
 function CancelTask({ task, onClose, onSave }: { task: Task; onClose: () => void; onSave: () => void }) {
   const mutation = useMutation();
   return (
-    <Dialog open title="Cancel task" description={`${humanize(task.type)} assigned to ${task.assigneeName}, due ${task.dueDate}.`}
+    <Dialog open title="Cancel task" description={`${humanize(task.type)} assigned to ${task.assigneeName}, due ${fmtDate("en", task.dueDate, { day: "numeric", month: "short", year: "numeric" })}.`}
       onOpenChange={(open) => { if (!open && !mutation.busy) onClose(); }}
       footer={<><Button variant="secondary" disabled={mutation.busy} onClick={onClose}>Keep task</Button>
         <Button variant="danger" loading={mutation.busy} onClick={() => void mutation.run(

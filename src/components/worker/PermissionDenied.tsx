@@ -83,7 +83,7 @@ export function QuietModeToggle({ lang, quiet, onChange, className }: QuietModeT
         onClick={() => onChange(!quiet)}
         className={cn(
           "relative h-8 w-14 shrink-0 rounded-full transition-colors duration-[var(--duration-base)] after:absolute after:-inset-2 after:content-['']",
-          quiet ? "bg-neel" : "bg-line-strong",
+          quiet ? "bg-neel" : "bg-[#848f89]", // off track 3.3:1 on white (1.4.11); line-strong was 1.8:1
         )}
       >
         <span

@@ -11,6 +11,7 @@ import { t } from "@/lib/i18n";
 import { Details } from "./_detail";
 import { detailHash, openWorkerDetail, useWorkerHash } from "../_offline-route";
 import { talkHref, toBeneficiaryView } from "../_data";
+import { PageHeading } from "../_ui";
 
 export default function BeneficiariesPage() {
   const { data, sync } = useWorker();
@@ -27,6 +28,7 @@ export default function BeneficiariesPage() {
   return <>
     <VoiceScreenHint summary={VOICE_MODE_COPY[voiceLang].people({ count: beneficiaries.length })}
       primary={data.centre ? { href: talkHref("registration"), label: t(voiceLang, "beneficiaries.register") } : undefined} />
+    <PageHeading title={t(data.me.lang, "beneficiaries.title")} />
     <BeneficiaryRoster lang={data.me.lang} beneficiaries={beneficiaries} query={query} onQueryChange={setQuery}
     category={category} onCategoryChange={setCategory}
     onOpen={(id) => openWorkerDetail(sync.online, "/w/beneficiaries/" + encodeURIComponent(id), router.push)}

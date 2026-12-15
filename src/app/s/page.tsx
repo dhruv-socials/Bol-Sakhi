@@ -11,6 +11,9 @@ import { centreLabel, endpoint, useResource, type Dashboard } from "./_lib";
 import { DataState, panel } from "./_ui";
 import { useScope } from "./_workspace";
 
+/** "1 centre", "3 centres": counts in sentences agree with their noun. */
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
 export default function DashboardPage() {
   const { centres } = useScope();
   const [centreId, setCentre] = useState("all");
@@ -68,17 +71,17 @@ export default function DashboardPage() {
               ))}
             </dl>
             <p className="flex flex-wrap gap-x-5 gap-y-1 border-b border-line py-3 text-[15px] text-ink-soft">
-              <span>{centreCount} centres</span><span>{metrics.activeWorkers} workers</span><span>{metrics.beneficiaries} beneficiaries</span>
-              <span>{metrics.openConcerns} open concerns</span><span>{metrics.pendingVisits} visits pending</span>
+              <span>{count(centreCount, "centre")}</span><span>{count(metrics.activeWorkers, "worker")}</span><span>{count(metrics.beneficiaries, "beneficiary", "beneficiaries")}</span>
+              <span>{count(metrics.openConcerns, "open concern")}</span><span>{count(metrics.pendingVisits, "visit")} pending</span>
             </p>
           </section>
           <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-            <TrendChart data={trend} title="Daily submissions" series={[{ key: "submissions", label: "Submitted" }, { key: "expected", label: "Expected" }]}
-              formatX={(date) => fmtDate("en", date)}
-              summary={`${metrics.dailySubmissionsInRange} submissions across ${centreCount} centres in this range.`} />
+            <TrendChart data={trend} title="Daily submissions" series={[{ key: "submissions", label: "Submitted" }, { key: "expected", label: "Expected", target: true }]}
+              formatX={(date) => fmtDate("en", date)} today={todayIST()}
+              summary={`${count(metrics.dailySubmissionsInRange, "submission")} across ${count(centreCount, "centre")} in this range.`} />
             <TrendChart data={trend} title="Visit completion" series={[{ key: "visits", label: "Completed visits" }]}
-              formatX={(date) => fmtDate("en", date)}
-              summary={`${metrics.completedVisits} completed visits in this range.`} />
+              formatX={(date) => fmtDate("en", date)} today={todayIST()}
+              summary={`${count(metrics.completedVisits, "completed visit")} in this range.`} />
           </div>
           <section className="grid gap-2">
             <h2 className="text-xl font-semibold">Worker workload</h2>
@@ -88,8 +91,8 @@ export default function DashboardPage() {
                 <TBody>{workload.map((worker) => (
                   <TR key={`${worker.workerId}/${worker.centreId}`}>
                     <TD><Link className="font-semibold text-neel underline" href={endpoint("/s/workers", { centreId: worker.centreId, workerId: worker.workerId })}>{worker.name}</Link></TD>
-                    <TD>{centreLabel(centres, worker.centreId)}</TD>
-                    <TD>{worker.openTasks}</TD><TD>{worker.overdue}</TD><TD>{worker.completedInRange}</TD><TD>{worker.visitsInRange}</TD>
+                    <TD className="whitespace-nowrap">{centreLabel(centres, worker.centreId)}</TD>
+                    <TD className="tabular-nums">{worker.openTasks}</TD><TD className="tabular-nums">{worker.overdue}</TD><TD className="tabular-nums">{worker.completedInRange}</TD><TD className="tabular-nums">{worker.visitsInRange}</TD>
                   </TR>
                 ))}</TBody>
               </Table>}

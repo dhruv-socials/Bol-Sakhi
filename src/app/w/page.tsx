@@ -129,7 +129,7 @@ export default function WorkerHomePage() {
     {!centre && <Notice tone="warning" title={copy(lang, "centreMissing")} />}
 
     {next && person && nextHref && (
-      <Link href={nextHref} className="group block overflow-hidden rounded-[18px] bg-neel text-page">
+      <Link href={nextHref} className="block overflow-hidden rounded-[18px] bg-neel text-page transition-[scale] duration-[var(--duration-fast)] ease-[var(--ease-out)] active:scale-(--press-lg)">
         {/* eslint-disable-next-line @next/next/no-img-element -- local art, sized and compressed */}
         <img src="/art/visit.webp" alt="" aria-hidden width={1000} height={407} className="block aspect-[1000/407] w-full object-cover" />
         <div className="grid grid-cols-[1fr_auto] items-end gap-x-3 px-4 pt-3 pb-4">
@@ -142,7 +142,7 @@ export default function WorkerHomePage() {
             <p className="text-[24px] font-semibold leading-tight tracking-[-0.02em] break-words">{person.name}</p>
             {nextDetail && <p className="mt-0.5 text-sm leading-snug text-[#e4ece6]">{nextDetail}</p>}
           </div>
-          <span className="grid size-[30px] place-items-center rounded-full bg-[#dce9dc] text-neel transition-transform group-active:scale-90">
+          <span className="grid size-[30px] place-items-center rounded-full bg-[#dce9dc] text-neel">
             <ChevronRight aria-hidden className="size-5" />
           </span>
         </div>
@@ -150,18 +150,18 @@ export default function WorkerHomePage() {
     )}
 
     <section aria-label={t(lang, "home.title")}>
-      <div className="grid grid-cols-3 border-b border-line pb-3">
-        <Link href={sync.online ? "/w/tasks?filter=visits" : "/w/tasks#visits"} className="min-w-0 py-1 pr-2">
+      <div className="grid grid-cols-[repeat(3,minmax(min-content,1fr))] border-b border-line pb-3">
+        <Link href={sync.online ? "/w/tasks?filter=visits" : "/w/tasks#visits"} className="min-w-0 py-1 pr-2 active:opacity-60">
           <AnimatedNumber value={summary.visitsDue} className="block text-[24px] leading-tight" />
-          <span className="block text-[13px] leading-snug text-ink-soft [overflow-wrap:anywhere]">{t(lang, "home.visitsDue")}</span>
+          <span className="block text-[13px] leading-snug text-ink-soft break-words">{t(lang, "home.visitsDue")}</span>
         </Link>
-        <Link href={sync.online ? "/w/tasks?filter=followups" : "/w/tasks#followups"} className="min-w-0 py-1 pr-2">
+        <Link href={sync.online ? "/w/tasks?filter=followups" : "/w/tasks#followups"} className="min-w-0 py-1 pr-2 active:opacity-60">
           <AnimatedNumber value={summary.followUps} className="block text-[24px] leading-tight" />
-          <span className="block text-[13px] leading-snug text-ink-soft [overflow-wrap:anywhere]">{t(lang, "home.followUps")}</span>
+          <span className="block text-[13px] leading-snug text-ink-soft break-words">{t(lang, "home.followUps")}</span>
         </Link>
-        <Link href={dailyHref} className="min-w-0 py-1">
+        <Link href={dailyHref} className="min-w-0 py-1 active:opacity-60">
           <FileText aria-hidden className="mt-1 mb-1.5 size-5 text-ink" />
-          <span className="block text-[13px] leading-snug text-ink-soft [overflow-wrap:anywhere]">{t(lang, "records.dailyRecord")}</span>
+          <span className="block text-[13px] leading-snug text-ink-soft break-words">{t(lang, "records.dailyRecord")}</span>
           <span className={cn("block text-[12px] font-semibold", recordDone ? "text-success" : "text-warning")}>
             {recordQueued && !summary.dailyRecordDone ? t(lang, "sync.queued") : copy(lang, recordDone ? "done" : "notDone")}
           </span>
@@ -171,13 +171,13 @@ export default function WorkerHomePage() {
       <div className="border-b border-line">
         <div className="flex min-h-12 items-center justify-between gap-3">
           <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="briefing-text"
-            className="flex min-h-12 min-w-0 items-center gap-1.5 text-[15px] font-semibold">
-            {copy(lang, "briefing")}<ChevronDown aria-hidden className={cn("size-4 transition-transform", open && "rotate-180")} />
+            className="flex min-h-12 min-w-0 items-center gap-1.5 text-left text-[15px] font-semibold active:opacity-60">
+            {copy(lang, "briefing")}<ChevronDown aria-hidden className={cn("size-4 transition-transform duration-[var(--duration-base)] ease-[var(--ease-out)]", open && "rotate-180")} />
           </button>
           {!quiet && (
             <button type="button" onClick={() => speaking ? interrupt() : void speak(briefingText, briefingLang)}
               aria-label={copy(lang, speaking ? "stop" : "listen")} aria-pressed={speaking}
-              className="inline-flex min-h-11 items-center gap-1.5 px-1 text-[15px] text-ink">
+              className="inline-flex min-h-11 items-center gap-1.5 px-1 text-[15px] text-ink active:opacity-60">
               {speaking ? <Pause aria-hidden className="size-4 fill-current" /> : <Play aria-hidden className="size-4" />}
               {copy(lang, speaking ? "stop" : "hear")}
             </button>
@@ -217,8 +217,8 @@ export default function WorkerHomePage() {
             <p className="text-[13px] text-muted">{latest.supervisorName} · {fmtDate(lang, String(latest.createdAt))}</p>
             <p className="mt-2 break-words">{latest.feedback}</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <Button asChild variant="secondary" size="sm"><Link href={sync.online ? recordHref(latest.recordType, latest.recordId) : offlineDetailHref(recordHref(latest.recordType, latest.recordId))}>{t(lang, "records.title")}</Link></Button>
-              {!latest.seenByWorkerAt && !queuedSeen && seen !== latest.id && <Button type="button" variant="plain" size="sm" onClick={() => void acknowledge(latest.id)}>{copy(lang, "feedbackSeen")}</Button>}
+              <Button asChild variant="secondary" size="sm" className="min-h-11"><Link href={sync.online ? recordHref(latest.recordType, latest.recordId) : offlineDetailHref(recordHref(latest.recordType, latest.recordId))}>{t(lang, "records.title")}</Link></Button>
+              {!latest.seenByWorkerAt && !queuedSeen && seen !== latest.id && <Button type="button" variant="plain" size="sm" className="min-h-11" onClick={() => void acknowledge(latest.id)}>{copy(lang, "feedbackSeen")}</Button>}
             </div>
             {feedbackError && <p className="mt-2 text-sm text-danger" role="alert">{t(lang, "errors.generic")}</p>}
           </div>

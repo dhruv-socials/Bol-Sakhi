@@ -100,7 +100,7 @@ export function EvidenceTranscript({
           return (
             <mark
               key={i}
-              className={cn("evidence text-ink transition-opacity", dim && "opacity-40")}
+              className={cn("evidence text-ink transition-opacity", dim && "opacity-70")}
               style={{
                 textDecorationColor: slot.color,
                 textDecorationStyle: slot.style,

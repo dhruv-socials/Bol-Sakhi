@@ -9,6 +9,7 @@ import { Badge, Button, Dialog, EmptyState, Notice, Textarea } from "@/component
 import { centreLabel, concernLabel, endpoint, humanize, recordLink, useMutation, useResource, type Beneficiary, type BeneficiaryHistory, type Worker } from "../_lib";
 import { CentrePicker, DataState, filters, Loading, MutationMessage, panel, SelectField } from "../_ui";
 import { useScope } from "../_workspace";
+import { fmtDate } from "@/components/labels";
 
 export default function BeneficiariesPage() {
   return <Suspense fallback={<Loading />}><Beneficiaries /></Suspense>;
@@ -110,7 +111,7 @@ function BeneficiaryDetails({ beneficiary, onClose, onAssign }: { beneficiary: B
               </li>
             ))}</History>
             <History title="Task history" empty="No tasks assigned.">{data.tasks.map((task) => (
-              <li key={task.id} className="py-2">{humanize(task.type)} · {humanize(task.status)} · Due {task.dueDate}
+              <li key={task.id} className="py-2">{humanize(task.type)} · {humanize(task.status)} · Due {fmtDate("en", task.dueDate)}
                 {task.completedRecordId && task.completedRecordType && <p><Link className="text-neel underline" href={recordLink(task.completedRecordType, task.completedRecordId)}>Open completed record</Link></p>}
               </li>
             ))}</History>
