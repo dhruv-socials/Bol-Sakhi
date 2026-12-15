@@ -8,7 +8,8 @@
 
 /** Fully supported application languages. */
 export type Lang = "en" | "hi" | "ta" | "te";
-export const LANGS: readonly Lang[] = ["en", "hi", "ta", "te"] as const;
+/** Every supported language, in display order. */
+export const LANGS = ["en", "hi", "ta", "te"] as const satisfies readonly Lang[];
 
 /** Script detected in a span of text. */
 export type Script = "latin" | "devanagari" | "tamil" | "telugu" | "other";
@@ -102,6 +103,12 @@ export type FieldKey =
   | keyof DailyRecordFields
   | keyof HomeVisitFields
   | keyof RegistrationFields;
+
+/** Fields that take a spoken number. */
+export const NUMERIC_FIELDS: readonly FieldKey[] = ["attendance", "hotMeals", "thrDistributed", "weightKg", "ageMonths"];
+
+/** Fields whose presence means an utterance carries record data (not just a command). */
+export const DATA_FIELDS: readonly FieldKey[] = [...NUMERIC_FIELDS, "category"];
 
 /** Output of the extractor for one utterance. */
 export interface ExtractionResult {

@@ -18,6 +18,7 @@ import type {
   Observation,
   ObservationCode,
 } from "./types";
+import { DATA_FIELDS, NUMERIC_FIELDS } from "./types";
 import { detectScripts, tokenize, type Token } from "./script";
 import { parseNumbersInTokens, parseNumberWord, type NumberSpan } from "./numbers";
 import {
@@ -209,9 +210,6 @@ function isDative(t: Token | undefined): boolean {
 // Main
 // ---------------------------------------------------------------------------
 
-const COUNT_FIELDS: CountField[] = ["attendance", "hotMeals", "thrDistributed", "weightKg"];
-const NUMERIC_EXPECT: FieldKey[] = ["attendance", "hotMeals", "thrDistributed", "weightKg", "ageMonths"];
-
 interface NumInfo extends NumberSpan {
   supersedes?: NumInfo;
   supersededBy?: NumInfo;
@@ -294,10 +292,10 @@ export function extract(transcript: string, ctx: ExtractContext): ExtractionResu
   for (const d of dates) for (let i = d.first; i <= d.last; i++) consumed.add(i);
 
   // 3. Ages ("3 saal", "18 mahine") — consumed so they never become counts/weights
-  const numsAll = parseNumbersInTokens(toks, { lang: ctx.lang, skip: consumed }).map((n) => ({
+  const numsAll: NumInfo[] = parseNumbersInTokens(toks, { lang: ctx.lang, skip: consumed }).map((n) => ({
     ...n,
     text: transcript.slice(n.start, n.end),
-  })) as NumInfo[];
+  }));
   const ageNums: { months: number; n: NumInfo; last: number }[] = [];
   const nums: NumInfo[] = [];
   for (const n of numsAll) {
@@ -430,7 +428,7 @@ export function extract(transcript: string, ctx: ExtractContext): ExtractionResu
   // 7. Expecting: a bare number answers the pending question
   let leftovers = heads.filter((n) => !assignedNum.has(n));
   const cuePresent = cueHits.length > 0;
-  if (ctx.expecting && NUMERIC_EXPECT.includes(ctx.expecting) && !fields[ctx.expecting]) {
+  if (ctx.expecting && NUMERIC_FIELDS.includes(ctx.expecting) && !fields[ctx.expecting]) {
     const pool = ctx.expecting === "weightKg" ? [...leftovers.filter((n) => finalOf(n).unit), ...leftovers] : leftovers;
     const ageCand = ctx.expecting === "ageMonths" ? ageNums[ageNums.length - 1] : undefined;
     if (ageCand) {
@@ -717,7 +715,7 @@ function detectIntent(
 ): { intent: Intent; confidence: number } {
   const ws = wordsOnly(toks);
   const has = (l: readonly string[]) => findPhrases(toks, l).length > 0;
-  const dataFields = (["attendance", "hotMeals", "thrDistributed", "weightKg", "ageMonths", "category"] as FieldKey[]).filter((f) => fields[f]);
+  const dataFields = DATA_FIELDS.filter((f) => fields[f]);
 
   if (has(CANCEL_WORDS) && dataFields.length === 0) return { intent: "cancel", confidence: 0.9 };
   if (ws.length <= 3 && has(STOP_WORDS) && dataFields.length === 0) return { intent: "stop", confidence: 0.85 };

@@ -5,7 +5,6 @@ import { readJson, route } from "@/server/http/errors";
 import { getSimFlags, setSimFlags } from "@/server/services/sim";
 import { forgetSimFlags } from "@/lib/voice/server/route-helpers";
 
-
 const flagsSchema = z.object({
   userId: z.string().min(1),
   flags: z.object({

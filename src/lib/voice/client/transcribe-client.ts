@@ -67,9 +67,8 @@ export async function transcribeAudio(audio: Blob, lang: Lang | "auto", opts: Tr
     } catch {
       /* non-JSON */
     }
-    if (res.ok && body && (body as TranscribeResponse).ok === true && typeof (body as TranscribeResponse).transcript === "string") {
-      return body as TranscribeResponse;
-    }
+    const reading = body as TranscribeResponse | null;
+    if (res.ok && reading?.ok === true && typeof reading.transcript === "string") return reading;
     const b = (body ?? {}) as Partial<VoiceErrorResponse> & { error?: string };
     if (res.status === 401) return fail("session_expired", "Please sign in again", 401);
     if (res.status === 413) return fail("too_large", b.message ?? "Recording too large", 413);

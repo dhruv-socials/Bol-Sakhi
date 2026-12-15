@@ -17,6 +17,7 @@ import {
 import type { Actor } from "@/server/auth/guard";
 import { forbidden, notFound } from "@/server/http/errors";
 import { todayIST, addDays, ageInMonths } from "@/lib/dates";
+import { OPEN_TASK_STATUSES, isOpenTask } from "@/lib/domain/tasks";
 
 export async function workerBootstrap(db: Db, actor: Actor) {
   if (actor.role !== "worker") throw forbidden("Worker view only");
@@ -93,7 +94,7 @@ export async function workerBootstrap(db: Db, actor: Actor) {
           eq(tasks.assigneeId, actor.id),
           inArray(tasks.centreId, actor.centreIds),
           or(
-            inArray(tasks.status, ["assigned", "in_progress", "reopened"]),
+            inArray(tasks.status, OPEN_TASK_STATUSES),
             gte(tasks.updatedAt, new Date(Date.now() - 14 * 86400_000)),
           ),
         ),
@@ -152,7 +153,7 @@ export async function workerBootstrap(db: Db, actor: Actor) {
   const lastVisitBy = new Map<string, (typeof visits)[number]>();
   for (const v of visits) if (!lastVisitBy.has(v.beneficiaryId)) lastVisitBy.set(v.beneficiaryId, v);
 
-  const openTasks = myTasks.filter((t) => ["assigned", "in_progress", "reopened"].includes(t.status));
+  const openTasks = myTasks.filter((t) => isOpenTask(t.status));
   const summary = {
     today,
     /** Open home visits due today or earlier (follow-ups and clarifications are counted separately). */
@@ -178,13 +179,14 @@ export async function workerBootstrap(db: Db, actor: Actor) {
     },
     centre: centre ? { id: centre.id, code: centre.code, name: centre.name, village: centre.village } : null,
     summary,
-    beneficiaries: assigned.map((b) => ({
-      ...b,
-      ageMonths: b.dateOfBirth ? ageInMonths(b.dateOfBirth, today) : undefined,
-      lastVisit: lastVisitBy.get(b.id)
-        ? { date: lastVisitBy.get(b.id)!.visitDate, weightKg: lastVisitBy.get(b.id)!.weightKg }
-        : null,
-    })),
+    beneficiaries: assigned.map((b) => {
+      const last = lastVisitBy.get(b.id);
+      return {
+        ...b,
+        ageMonths: b.dateOfBirth ? ageInMonths(b.dateOfBirth, today) : undefined,
+        lastVisit: last ? { date: last.visitDate, weightKg: last.weightKg } : null,
+      };
+    }),
     tasks: myTasks,
     /** Every visit this worker recorded (up to 300), newest first. Sent once. */
     visits,
@@ -199,69 +201,59 @@ export type WorkerBootstrap = Awaited<ReturnType<typeof workerBootstrap>>;
 
 /** Version history + reviews + concerns for a single record the actor may see. */
 export async function recordDetail(db: Db, actor: Actor, recordType: "daily_record" | "home_visit", recordId: string) {
-  let base: { centreId: string; workerId: string } | undefined;
-  let record: unknown;
-  let beneficiary: unknown = null;
-  let previousVisits: unknown[] = [];
-  if (recordType === "daily_record") {
-    const [r] = await db.select().from(dailyRecords).where(eq(dailyRecords.id, recordId)).limit(1);
-    base = r;
-    record = r;
-  } else {
-    const [v] = await db.select().from(homeVisits).where(eq(homeVisits.id, recordId)).limit(1);
-    base = v;
-    record = v;
-    if (v && actor.centreIds.includes(v.centreId) && (actor.role !== "worker" || v.workerId === actor.id)) {
-      const [b] = await db.select().from(beneficiaries).where(and(eq(beneficiaries.id, v.beneficiaryId), eq(beneficiaries.centreId, v.centreId))).limit(1);
-      beneficiary = b ?? null;
-      previousVisits = await db
-        .select({ id: homeVisits.id, visitDate: homeVisits.visitDate, weightKg: homeVisits.weightKg, observations: homeVisits.observations })
-        .from(homeVisits)
-        .where(and(eq(homeVisits.beneficiaryId, v.beneficiaryId), eq(homeVisits.centreId, v.centreId), actor.role === "worker" ? eq(homeVisits.workerId, actor.id) : undefined))
-        .orderBy(desc(homeVisits.visitDate))
-        .limit(10);
-    }
-  }
+  const visit = recordType === "home_visit" ? (await db.select().from(homeVisits).where(eq(homeVisits.id, recordId)).limit(1))[0] : undefined;
+  const base = recordType === "home_visit" ? visit : (await db.select().from(dailyRecords).where(eq(dailyRecords.id, recordId)).limit(1))[0];
   if (!base || !actor.centreIds.includes(base.centreId)) throw notFound("Record");
   if (actor.role === "worker" && base.workerId !== actor.id) throw notFound("Record");
+  const record: unknown = base;
 
-  const versions = await db
-    .select({
-      version: recordVersions.version,
-      data: recordVersions.data,
-      reason: recordVersions.reason,
-      createdAt: recordVersions.createdAt,
-      changedByName: users.name,
-    })
-    .from(recordVersions)
-    .innerJoin(users, eq(users.id, recordVersions.changedBy))
-    .where(and(eq(recordVersions.recordType, recordType), eq(recordVersions.recordId, recordId)))
-    .orderBy(desc(recordVersions.version));
+  const [beneficiary, previousVisits, versions, recordReviews, concerns, [worker]] = await Promise.all([
+    visit
+      ? db.select().from(beneficiaries).where(and(eq(beneficiaries.id, visit.beneficiaryId), eq(beneficiaries.centreId, visit.centreId))).limit(1).then(([b]): unknown => b ?? null)
+      : null,
+    visit
+      ? db
+          .select({ id: homeVisits.id, visitDate: homeVisits.visitDate, weightKg: homeVisits.weightKg, observations: homeVisits.observations })
+          .from(homeVisits)
+          .where(and(eq(homeVisits.beneficiaryId, visit.beneficiaryId), eq(homeVisits.centreId, visit.centreId), actor.role === "worker" ? eq(homeVisits.workerId, actor.id) : undefined))
+          .orderBy(desc(homeVisits.visitDate))
+          .limit(10)
+      : ([] as unknown[]),
+    db
+      .select({
+        version: recordVersions.version,
+        data: recordVersions.data,
+        reason: recordVersions.reason,
+        createdAt: recordVersions.createdAt,
+        changedByName: users.name,
+      })
+      .from(recordVersions)
+      .innerJoin(users, eq(users.id, recordVersions.changedBy))
+      .where(and(eq(recordVersions.recordType, recordType), eq(recordVersions.recordId, recordId)))
+      .orderBy(desc(recordVersions.version)),
+    db
+      .select({
+        id: reviews.id,
+        action: reviews.action,
+        feedback: reviews.feedback,
+        recordVersion: reviews.recordVersion,
+        followUpTaskId: reviews.followUpTaskId,
+        createdAt: reviews.createdAt,
+        supervisorName: users.name,
+      })
+      .from(reviews)
+      .innerJoin(users, eq(users.id, reviews.supervisorId))
+      .where(and(eq(reviews.recordType, recordType), eq(reviews.recordId, recordId)))
+      .orderBy(desc(reviews.createdAt)),
+    db
+      .select()
+      .from(concernFlags)
+      .where(and(eq(concernFlags.recordType, recordType), eq(concernFlags.recordId, recordId), eq(concernFlags.centreId, base.centreId)))
+      .orderBy(desc(concernFlags.createdAt)),
+    db.select({ id: users.id, name: users.name }).from(users).where(eq(users.id, base.workerId)).limit(1),
+  ]);
 
-  const recordReviews = await db
-    .select({
-      id: reviews.id,
-      action: reviews.action,
-      feedback: reviews.feedback,
-      recordVersion: reviews.recordVersion,
-      followUpTaskId: reviews.followUpTaskId,
-      createdAt: reviews.createdAt,
-      supervisorName: users.name,
-    })
-    .from(reviews)
-    .innerJoin(users, eq(users.id, reviews.supervisorId))
-    .where(and(eq(reviews.recordType, recordType), eq(reviews.recordId, recordId)))
-    .orderBy(desc(reviews.createdAt));
-
-  const concerns = await db
-    .select()
-    .from(concernFlags)
-    .where(and(eq(concernFlags.recordType, recordType), eq(concernFlags.recordId, recordId), eq(concernFlags.centreId, base.centreId)))
-    .orderBy(desc(concernFlags.createdAt));
-
-  const [worker] = await db.select({ id: users.id, name: users.name }).from(users).where(eq(users.id, base.workerId)).limit(1);
-
-  return { recordType, record, beneficiary, previousVisits, versions, reviews: recordReviews, concerns: concerns.map((flag) => workerConcern(actor, flag)), worker };
+  return { recordType, record, beneficiary, previousVisits: previousVisits as unknown[], versions, reviews: recordReviews, concerns: concerns.map((flag) => workerConcern(actor, flag)), worker };
 }
 
 /** Weight comparisons can reference a prior visit another worker recorded. */

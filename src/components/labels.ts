@@ -1,9 +1,10 @@
 import type { BeneficiaryCategory, Lang, ObservationCode } from "@/lib/domain/types";
+import { LOCALE_TAG } from "@/lib/domain/locale";
 import { t, type MessageKey } from "@/lib/i18n";
 import type { Tone } from "@/components/ui/status";
 import type { Priority, ReviewStatus, SyncState, TaskStatus, TaskType } from "./types";
 
-const locale: Record<Lang, string> = { en: "en-IN", hi: "hi-IN", ta: "ta-IN", te: "te-IN" };
+const locale = LOCALE_TAG;
 
 /** "13 Dec" style short date in the user's language. */
 export function fmtDate(lang: Lang, iso: string, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }) {

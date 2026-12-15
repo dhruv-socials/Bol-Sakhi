@@ -3,7 +3,6 @@ import { getDb } from "@/server/db/client";
 import { readJson, route } from "@/server/http/errors";
 import { createTask, createTaskSchema, listTasks } from "@/server/services/supervisor";
 
-
 export const GET = route(async (req: Request) => {
   const actor = await requireActor(req, ["supervisor", "admin"]);
   const u = new URL(req.url).searchParams;

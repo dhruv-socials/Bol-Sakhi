@@ -7,7 +7,6 @@ import { userPreferences, users } from "@/server/db/schema";
 import { readJson, route } from "@/server/http/errors";
 import { syncPreferenceMemory } from "@/server/services/memory";
 
-
 const prefsSchema = z.object({
   responseLang: z.enum(["en", "hi", "ta", "te"]).optional(),
   uiLang: z.enum(["en", "hi", "ta", "te"]).optional(),

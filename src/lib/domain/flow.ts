@@ -27,6 +27,7 @@ import type {
   Prompt,
   ValidationIssue,
 } from "./types";
+import { NUMERIC_FIELDS } from "./types";
 import { classifyConfirmation } from "./confirm";
 import { matchBeneficiary, resolveDisambiguation } from "./match";
 import { disambiguationOptions, readbackDaily, readbackRegistration, readbackVisit } from "./prompts";
@@ -37,7 +38,6 @@ export const KIND_FIELDS: Record<DraftKind, FieldKey[]> = {
   home_visit: ["beneficiaryName", "beneficiaryId", "visitDate", "weightKg", "observations", "notes"],
   register_beneficiary: ["name", "category", "sex", "ageMonths", "guardianName", "expectedDeliveryDate"],
 };
-const NUMERIC_FIELDS: FieldKey[] = ["attendance", "hotMeals", "thrDistributed", "weightKg", "ageMonths"];
 
 export function initialContext(lang: Lang, mode: FlowContext["mode"] = "conversational"): FlowContext {
   return { state: "idle", lang, draft: null, issues: [], failedAttempts: 0, silenceCount: 0, mode };
@@ -140,8 +140,7 @@ function readbackFor(ctx: FlowContext, draft: Draft, deps: FlowDeps): Prompt {
  * Re-evaluate the draft: resolve beneficiary, fill safe defaults, validate and
  * decide the single next question — or read back for confirmation.
  */
-function advance(ctx: FlowContext, draftIn: Draft, deps: FlowDeps, pre: FlowEffect[] = [], prePrompts: Prompt[] = []): Out {
-  const draft = draftIn;
+function advance(ctx: FlowContext, draft: Draft, deps: FlowDeps, pre: FlowEffect[] = [], prePrompts: Prompt[] = []): Out {
   const persist: FlowEffect = { type: "persist_draft", draft };
   let c: FlowContext = { ...ctx, draft, pendingCandidates: undefined, pendingField: undefined };
 

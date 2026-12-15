@@ -10,7 +10,6 @@ export async function runMigrations() {
     await migrate(db, { migrationsFolder });
   } else {
     const { migrate } = await import("drizzle-orm/pglite/migrator");
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await migrate(db as any, { migrationsFolder });
+    await migrate(db as unknown as Parameters<typeof migrate>[0], { migrationsFolder });
   }
 }

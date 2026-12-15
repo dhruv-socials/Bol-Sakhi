@@ -1,7 +1,6 @@
 import { sql } from "drizzle-orm";
 import { getDb, dbKind } from "@/server/db/client";
 
-
 export async function GET() {
   const started = Date.now();
   try {

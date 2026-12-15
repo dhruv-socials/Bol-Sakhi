@@ -17,6 +17,7 @@ import type { Actor } from "@/server/auth/guard";
 import type { ClientOp, OpResult } from "@/lib/api/ops";
 import { HttpError } from "@/server/http/errors";
 import { addDays, todayIST } from "@/lib/dates";
+import { OPEN_TASK_STATUSES, VISIT_TASK_TYPES, isOpenTask } from "@/lib/domain/tasks";
 import { recomputeConcernsForVisit, recomputeNextWeightConcerns } from "./concerns";
 import { serverLimits } from "./limits";
 
@@ -72,15 +73,10 @@ async function applyOne(db: Db, actor: Actor, op: ClientOp): Promise<OpResult> {
       return result;
     });
   } catch (e) {
+    // Conflicts/rejections are not recorded as applied, so a corrected retry with a NEW op id works,
+    // while replaying the same op id re-evaluates (state may have changed).
     if (e instanceof OpRejected) {
-      const result: OpResult = {
-        clientOpId: op.clientOpId,
-        status: e.status,
-        error: { code: e.code, message: e.message, details: e.details },
-      };
-      // Conflicts/rejections are not recorded as applied, so a corrected retry with a NEW op id works,
-      // while replaying the same op id re-evaluates (state may have changed).
-      return result;
+      return { clientOpId: op.clientOpId, status: e.status, error: { code: e.code, message: e.message, details: e.details } };
     }
     if (e instanceof HttpError) {
       return { clientOpId: op.clientOpId, status: "rejected", error: { code: e.code, message: e.message } };
@@ -192,7 +188,7 @@ async function createDailyRecord(tx: Tx, actor: Actor, clientOpId: string, p: Da
           eq(tasks.assigneeId, actor.id),
           eq(tasks.centreId, centreId),
           eq(tasks.type, "daily_record"),
-          inArray(tasks.status, ["assigned", "in_progress", "reopened"]),
+          inArray(tasks.status, OPEN_TASK_STATUSES),
           lte(tasks.dueDate, p.date),
         ),
       )
@@ -223,12 +219,11 @@ async function assertAssignedBeneficiary(tx: Tx, actor: Actor, beneficiaryId: st
 }
 
 function validateWeight(category: typeof beneficiaries.$inferSelect.category, weightKg: number | null | undefined) {
+  if (weightKg == null) return;
   const limits = serverLimits();
-  if (weightKg != null) {
-    const [lo, hi] = category === "child" ? limits.childWeightKg : limits.adultWeightKg;
-    if (weightKg < lo || weightKg > hi) {
-      throw new OpRejected("weight_out_of_range", `Weight ${weightKg} kg is outside the expected range ${lo}–${hi} kg`, "rejected", { lo, hi });
-    }
+  const [lo, hi] = category === "child" ? limits.childWeightKg : limits.adultWeightKg;
+  if (weightKg < lo || weightKg > hi) {
+    throw new OpRejected("weight_out_of_range", `Weight ${weightKg} kg is outside the expected range ${lo}–${hi} kg`, "rejected", { lo, hi });
   }
 }
 
@@ -249,8 +244,8 @@ async function createHomeVisit(tx: Tx, actor: Actor, clientOpId: string, p: Visi
           eq(tasks.assigneeId, actor.id),
           eq(tasks.beneficiaryId, b.id),
           eq(tasks.centreId, b.centreId),
-          inArray(tasks.type, ["home_visit", "follow_up", "verification"]),
-          inArray(tasks.status, ["assigned", "in_progress", "reopened"]),
+          inArray(tasks.type, VISIT_TASK_TYPES),
+          inArray(tasks.status, OPEN_TASK_STATUSES),
         ),
       )
       .orderBy(asc(tasks.dueDate))
@@ -299,9 +294,9 @@ async function completeTask(tx: Tx, actor: Actor, taskId: string, record: {
   if (!t || t.assigneeId !== actor.id || t.centreId !== record.centreId) throw new OpRejected("task_not_found", "Task not found");
   const compatible = record.type === "daily_record"
     ? ["daily_record", "record_clarification"].includes(t.type)
-    : ["home_visit", "follow_up", "verification"].includes(t.type);
+    : (VISIT_TASK_TYPES as readonly string[]).includes(t.type);
   if (!compatible || t.beneficiaryId !== record.beneficiaryId) throw new OpRejected("task_mismatch", "Task does not match this record");
-  if (!["assigned", "in_progress", "reopened"].includes(t.status)) throw new OpRejected("task_unavailable", "This task is no longer open", "conflict");
+  if (!isOpenTask(t.status)) throw new OpRejected("task_unavailable", "This task is no longer open", "conflict");
   await tx.update(tasks).set({ status: "completed", completedAt: new Date(), completedRecordType: record.type, completedRecordId: record.id }).where(eq(tasks.id, taskId));
 }
 
@@ -314,7 +309,7 @@ async function completeClarification(tx: Tx, actor: Actor, taskId: string, recor
     const [r] = await tx.select({ recordType: reviews.recordType, recordId: reviews.recordId }).from(reviews).where(eq(reviews.id, t.parentReviewId)).limit(1);
     if (r && (r.recordType !== record.type || r.recordId !== record.id)) throw new OpRejected("task_mismatch", "Task does not match this record");
   }
-  if (!["assigned", "in_progress", "reopened"].includes(t.status)) return;
+  if (!isOpenTask(t.status)) return;
   await tx.update(tasks).set({ status: "completed", completedAt: new Date(), completedRecordType: record.type, completedRecordId: record.id }).where(eq(tasks.id, taskId));
 }
 
@@ -479,7 +474,7 @@ async function startTask(tx: Tx, actor: Actor, p: { taskId: string; status: "in_
   workerCentre(actor);
   const [t] = await tx.select().from(tasks).where(eq(tasks.id, p.taskId)).for("no key update");
   if (!t || t.assigneeId !== actor.id || !actor.centreIds.includes(t.centreId)) throw new OpRejected("task_not_found", "Task not found");
-  if (!["assigned", "in_progress", "reopened"].includes(t.status)) throw new OpRejected("task_unavailable", "This task is no longer open", "conflict");
+  if (!isOpenTask(t.status)) throw new OpRejected("task_unavailable", "This task is no longer open", "conflict");
   if (["assigned", "reopened"].includes(t.status)) {
     await tx.update(tasks).set({ status: "in_progress" }).where(eq(tasks.id, t.id));
   }
@@ -496,7 +491,7 @@ async function markFeedbackSeen(tx: Tx, actor: Actor, p: { reviewIds: string[] }
       .set({ seenByWorkerAt: new Date() })
       .where(and(inArray(reviews.id, p.reviewIds), eq(reviews.workerId, actor.id), isNull(reviews.seenByWorkerAt),
         or(and(eq(reviews.recordType, "daily_record"), inArray(reviews.recordId, daily)),
-           and(eq(reviews.recordType, "home_visit"), inArray(reviews.recordId, visits)))));;
+           and(eq(reviews.recordType, "home_visit"), inArray(reviews.recordId, visits)))));
   }
   return {};
 }

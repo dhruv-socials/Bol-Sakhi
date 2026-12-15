@@ -15,7 +15,7 @@ import type {
   Observation,
   ObservationCode,
 } from "@/lib/domain/types";
-import { ProviderError, type ProviderId } from "@/lib/voice/types";
+import { ProviderError, type LlmProvider, type ProviderId } from "@/lib/voice/types";
 import { providerFetch, readJson } from "./http";
 
 // ---------------------------------------------------------------------------
@@ -320,4 +320,44 @@ export async function llmExtractVia(
   const raw = await chatJson({ ...o, messages: buildExtractionMessages(transcript, lang, deterministic) });
   if (!raw || typeof raw !== "object") throw new ProviderError(o.provider, "invalid_response", "Not an object");
   return rawToPartial(raw as RawLlmExtraction);
+}
+
+/** Throw the provider's not_configured error when its API key is unset; otherwise return the key. */
+export function requireKey(provider: ProviderId, apiKey: string | undefined, envName: string): string {
+  if (!apiKey) throw new ProviderError(provider, "not_configured", `${envName} missing`);
+  return apiKey;
+}
+
+export interface OpenAiCompatLlmSpec {
+  id: ProviderId;
+  model: () => string;
+  isConfigured: () => boolean;
+  /** Request options for one call (reads config and checks the key each time). */
+  options: (signal?: AbortSignal) => Omit<ChatJsonOptions, "messages">;
+  /** Body key a caller's maxTokens overrides (provider-specific). */
+  maxTokensKey: "max_tokens" | "max_completion_tokens";
+}
+
+/** An LlmProvider over an OpenAI-compatible chat endpoint: extract → llmExtractVia, chat → chatJson. */
+export function openAiCompatLlm(spec: OpenAiCompatLlmSpec): LlmProvider {
+  return {
+    id: spec.id,
+    get model() {
+      return spec.model();
+    },
+    isConfigured: spec.isConfigured,
+    async extract(req) {
+      return llmExtractVia(spec.options(req.signal), req.transcript, req.lang, req.deterministic);
+    },
+    async chat(req) {
+      const base = spec.options(req.signal);
+      return chatJson({
+        ...base,
+        extra: { ...base.extra, ...(req.maxTokens ? { [spec.maxTokensKey]: req.maxTokens } : {}) },
+        messages: req.messages,
+        schema: req.schema,
+        schemaName: req.schemaName,
+      });
+    },
+  };
 }

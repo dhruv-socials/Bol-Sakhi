@@ -3,7 +3,7 @@
  * Measures transcript → fields accuracy. It does NOT measure speech recognition
  * accuracy; real-world accuracy also depends on the STT layer.
  */
-import type { DraftKind, FieldKey, Intent, Lang } from "./types";
+import { NUMERIC_FIELDS, type DraftKind, type FieldKey, type Intent, type Lang } from "./types";
 import { extract, addDaysISO } from "./extract";
 import { phoneticKey, keySimilarity } from "./script";
 
@@ -40,7 +40,7 @@ export interface BenchResult {
   failures: { id: string; text: string; expected: unknown; got: unknown }[];
 }
 
-const NUMERIC: string[] = ["attendance", "hotMeals", "thrDistributed", "weightKg", "ageMonths"];
+const NUMERIC: readonly string[] = NUMERIC_FIELDS;
 
 function resolveExpected(v: unknown, today: string): unknown {
   if (v === "@today") return today;

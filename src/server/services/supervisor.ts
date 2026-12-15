@@ -20,11 +20,11 @@ import { badRequest, conflict, forbidden, notFound } from "@/server/http/errors"
 import { workerConcern } from "./worker";
 import { isoDate } from "@/lib/api/ops";
 import { addDays, ageInMonths, todayIST } from "@/lib/dates";
+import { OPEN_TASK_STATUSES, VISIT_TASK_TYPES, isOpenTask } from "@/lib/domain/tasks";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
-const openTaskStatuses = ["assigned", "in_progress", "reopened"] as const;
-const taskStatuses = z.enum([...openTaskStatuses, "completed", "reviewed", "cancelled"]);
+const taskStatuses = z.enum([...OPEN_TASK_STATUSES, "completed", "reviewed", "cancelled"]);
 const category = z.enum(["child", "pregnant", "lactating"]);
 
 function requireSupervisor(actor: Actor) {
@@ -52,46 +52,42 @@ export async function dashboard(db: Db, actor: Actor, opts: { from?: string; to?
   const cids = scopeCentres(actor, opts.centreId);
   if (!cids.length) return emptyDashboard(from, to);
 
-  const workerRows = await db
-    .select({ id: users.id, name: users.name, active: users.active, centreId: memberships.centreId })
-    .from(memberships)
-    .innerJoin(users, eq(users.id, memberships.userId))
-    .where(and(inArray(memberships.centreId, cids), eq(memberships.role, "worker"), eq(memberships.active, true), eq(users.role, "worker")));
-
-  const [{ n: beneficiaryCount }] = await db
-    .select({ n: count() })
-    .from(beneficiaries)
-    .where(and(inArray(beneficiaries.centreId, cids), eq(beneficiaries.active, true)));
-
-  const dailyInRange = await db
-    .select({ recordDate: dailyRecords.recordDate, centreId: dailyRecords.centreId, attendance: dailyRecords.attendance, hotMeals: dailyRecords.hotMeals })
-    .from(dailyRecords)
-    .where(and(inArray(dailyRecords.centreId, cids), gte(dailyRecords.recordDate, from), lte(dailyRecords.recordDate, to)));
-
-  const visitsInRange = await db
-    .select({ visitDate: homeVisits.visitDate, workerId: homeVisits.workerId, centreId: homeVisits.centreId })
-    .from(homeVisits)
-    .where(and(inArray(homeVisits.centreId, cids), gte(homeVisits.visitDate, from), lte(homeVisits.visitDate, to)));
-
-  const taskRows = await db
-    .select({ id: tasks.id, status: tasks.status, centreId: tasks.centreId, dueDate: tasks.dueDate, assigneeId: tasks.assigneeId, type: tasks.type, completedAt: tasks.completedAt })
-    .from(tasks)
-    .where(inArray(tasks.centreId, cids));
-
-  const open = taskRows.filter((t) => ["assigned", "in_progress", "reopened"].includes(t.status));
-  const [{ n: openConcerns }] = await db
-    .select({ n: count() })
-    .from(concernFlags)
-    .where(and(inArray(concernFlags.centreId, cids), eq(concernFlags.status, "open"), isNull(concernFlags.supersededAt)));
-
-  const [{ n: pendingVisitReviews }] = await db
-    .select({ n: count() })
-    .from(homeVisits)
-    .where(and(inArray(homeVisits.centreId, cids), inArray(homeVisits.reviewStatus, ["pending", "changed_after_review"])));
-  const [{ n: pendingDailyReviews }] = await db
-    .select({ n: count() })
-    .from(dailyRecords)
-    .where(and(inArray(dailyRecords.centreId, cids), inArray(dailyRecords.reviewStatus, ["pending", "changed_after_review"])));
+  const [workerRows, [{ n: beneficiaryCount }], dailyInRange, visitsInRange, taskRows, [{ n: openConcerns }], [{ n: pendingVisitReviews }], [{ n: pendingDailyReviews }]] = await Promise.all([
+    db
+      .select({ id: users.id, name: users.name, active: users.active, centreId: memberships.centreId })
+      .from(memberships)
+      .innerJoin(users, eq(users.id, memberships.userId))
+      .where(and(inArray(memberships.centreId, cids), eq(memberships.role, "worker"), eq(memberships.active, true), eq(users.role, "worker"))),
+    db
+      .select({ n: count() })
+      .from(beneficiaries)
+      .where(and(inArray(beneficiaries.centreId, cids), eq(beneficiaries.active, true))),
+    db
+      .select({ recordDate: dailyRecords.recordDate, centreId: dailyRecords.centreId, attendance: dailyRecords.attendance, hotMeals: dailyRecords.hotMeals })
+      .from(dailyRecords)
+      .where(and(inArray(dailyRecords.centreId, cids), gte(dailyRecords.recordDate, from), lte(dailyRecords.recordDate, to))),
+    db
+      .select({ visitDate: homeVisits.visitDate, workerId: homeVisits.workerId, centreId: homeVisits.centreId })
+      .from(homeVisits)
+      .where(and(inArray(homeVisits.centreId, cids), gte(homeVisits.visitDate, from), lte(homeVisits.visitDate, to))),
+    db
+      .select({ id: tasks.id, status: tasks.status, centreId: tasks.centreId, dueDate: tasks.dueDate, assigneeId: tasks.assigneeId, type: tasks.type, completedAt: tasks.completedAt })
+      .from(tasks)
+      .where(inArray(tasks.centreId, cids)),
+    db
+      .select({ n: count() })
+      .from(concernFlags)
+      .where(and(inArray(concernFlags.centreId, cids), eq(concernFlags.status, "open"), isNull(concernFlags.supersededAt))),
+    db
+      .select({ n: count() })
+      .from(homeVisits)
+      .where(and(inArray(homeVisits.centreId, cids), inArray(homeVisits.reviewStatus, ["pending", "changed_after_review"]))),
+    db
+      .select({ n: count() })
+      .from(dailyRecords)
+      .where(and(inArray(dailyRecords.centreId, cids), inArray(dailyRecords.reviewStatus, ["pending", "changed_after_review"]))),
+  ]);
+  const open = taskRows.filter((t) => isOpenTask(t.status));
 
   // Trends: one point per day in range.
   const days: string[] = [];
@@ -160,16 +156,42 @@ export async function listCentres(db: Db, actor: Actor) {
   requireSupervisor(actor);
   if (!actor.centreIds.length) return [];
   const today = todayIST();
-  const rows = await db.select().from(centres).where(inArray(centres.id, actor.centreIds)).orderBy(asc(centres.code));
-  const out = [];
-  for (const c of rows) {
-    const [{ n: workers }] = await db.select({ n: count() }).from(memberships).where(and(eq(memberships.centreId, c.id), eq(memberships.role, "worker"), eq(memberships.active, true)));
-    const [{ n: bens }] = await db.select({ n: count() }).from(beneficiaries).where(and(eq(beneficiaries.centreId, c.id), eq(beneficiaries.active, true)));
-    const [todayRec] = await db.select({ id: dailyRecords.id }).from(dailyRecords).where(and(eq(dailyRecords.centreId, c.id), eq(dailyRecords.recordDate, today))).limit(1);
-    const [{ n: concerns }] = await db.select({ n: count() }).from(concernFlags).where(and(eq(concernFlags.centreId, c.id), eq(concernFlags.status, "open"), isNull(concernFlags.supersededAt)));
-    out.push({ ...c, workers: Number(workers), beneficiaries: Number(bens), submittedToday: !!todayRec, openConcerns: Number(concerns) });
-  }
-  return out;
+  const cids = actor.centreIds;
+  const [rows, workerCounts, benCounts, submitted, concernCounts] = await Promise.all([
+    db.select().from(centres).where(inArray(centres.id, cids)).orderBy(asc(centres.code)),
+    db
+      .select({ centreId: memberships.centreId, n: count() })
+      .from(memberships)
+      .innerJoin(users, eq(users.id, memberships.userId))
+      .where(and(inArray(memberships.centreId, cids), eq(memberships.role, "worker"), eq(memberships.active, true), eq(users.role, "worker")))
+      .groupBy(memberships.centreId),
+    db
+      .select({ centreId: beneficiaries.centreId, n: count() })
+      .from(beneficiaries)
+      .where(and(inArray(beneficiaries.centreId, cids), eq(beneficiaries.active, true)))
+      .groupBy(beneficiaries.centreId),
+    db
+      .selectDistinct({ centreId: dailyRecords.centreId })
+      .from(dailyRecords)
+      .where(and(inArray(dailyRecords.centreId, cids), eq(dailyRecords.recordDate, today))),
+    db
+      .select({ centreId: concernFlags.centreId, n: count() })
+      .from(concernFlags)
+      .where(and(inArray(concernFlags.centreId, cids), eq(concernFlags.status, "open"), isNull(concernFlags.supersededAt)))
+      .groupBy(concernFlags.centreId),
+  ]);
+  const byCentre = (counts: { centreId: string; n: number }[]) => new Map(counts.map((r) => [r.centreId, Number(r.n)]));
+  const workers = byCentre(workerCounts);
+  const bens = byCentre(benCounts);
+  const concerns = byCentre(concernCounts);
+  const submittedToday = new Set(submitted.map((r) => r.centreId));
+  return rows.map((c) => ({
+    ...c,
+    workers: workers.get(c.id) ?? 0,
+    beneficiaries: bens.get(c.id) ?? 0,
+    submittedToday: submittedToday.has(c.id),
+    openConcerns: concerns.get(c.id) ?? 0,
+  }));
 }
 
 export async function listWorkers(db: Db, actor: Actor, centreId?: string | null) {
@@ -190,7 +212,7 @@ export async function listWorkers(db: Db, actor: Actor, centreId?: string | null
     : [];
   return rows.map((w) => {
     const mine = taskRows.filter((t) => t.assigneeId === w.id && t.centreId === w.centreId);
-    const open = mine.filter((t) => ["assigned", "in_progress", "reopened"].includes(t.status));
+    const open = mine.filter((t) => isOpenTask(t.status));
     return {
       ...w,
       assignedBeneficiaries: assignRows.filter((a) => a.workerId === w.id && a.centreId === w.centreId).length,
@@ -257,7 +279,7 @@ export async function listBeneficiaries(db: Db, actor: Actor, opts: { centreId?:
     ? await db
         .select({ beneficiaryId: tasks.beneficiaryId, n: count() })
         .from(tasks)
-        .where(and(inArray(tasks.beneficiaryId, ids), inArray(tasks.centreId, cids), inArray(tasks.status, openTaskStatuses)))
+        .where(and(inArray(tasks.beneficiaryId, ids), inArray(tasks.centreId, cids), inArray(tasks.status, OPEN_TASK_STATUSES)))
         .groupBy(tasks.beneficiaryId)
     : [];
   return rows.map((r) => ({
@@ -327,7 +349,7 @@ async function moveAssignment(tx: Tx, actor: Actor, b: typeof beneficiaries.$inf
   if (current) await tx.update(beneficiaryAssignments).set({ endedAt: startedAt }).where(eq(beneficiaryAssignments.id, current.id));
   const id = randomUUID();
   await tx.insert(beneficiaryAssignments).values({ id, beneficiaryId: b.id, workerId, assignedBy: actor.id, startedAt, reason: reason ?? (current ? "reassigned" : "initial assignment") });
-  await tx.update(tasks).set({ assigneeId: workerId }).where(and(eq(tasks.beneficiaryId, b.id), eq(tasks.centreId, b.centreId), inArray(tasks.status, openTaskStatuses)));
+  await tx.update(tasks).set({ assigneeId: workerId }).where(and(eq(tasks.beneficiaryId, b.id), eq(tasks.centreId, b.centreId), inArray(tasks.status, OPEN_TASK_STATUSES)));
   await tx.insert(auditLogs).values({ id: randomUUID(), actorId: actor.id, action: current ? "beneficiary.reassign" : "beneficiary.assign", entityType: "beneficiary", entityId: b.id, centreId: b.centreId, meta: { from: current?.workerId ?? null, to: workerId, reason: reason ?? null } });
   return { assignmentId: id, unchanged: false };
 }
@@ -358,7 +380,7 @@ export async function createTask(db: Db, actor: Actor, input: z.infer<typeof cre
   requireSupervisor(actor);
   return db.transaction(async (tx) => {
     const b = input.beneficiaryId ? await lockBeneficiary(tx, actor, input.beneficiaryId) : undefined;
-    if (!b && ["home_visit", "follow_up", "verification"].includes(input.type)) throw badRequest("This task type needs a beneficiary");
+    if (!b && (VISIT_TASK_TYPES as readonly string[]).includes(input.type)) throw badRequest("This task type needs a beneficiary");
     if (b && input.type === "daily_record") throw badRequest("A daily record task is for a centre");
     if (b && input.centreId && input.centreId !== b.centreId) throw badRequest("Centre does not match the beneficiary");
     const centreId = b?.centreId ?? input.centreId;
@@ -391,6 +413,13 @@ export async function createTask(db: Db, actor: Actor, input: z.infer<typeof cre
 
 export const updateTaskSchema = z.object({ status: z.enum(["cancelled", "reopened", "reviewed"]) });
 
+/** Which current statuses each supervisor action may move a task out of. */
+const TASK_TRANSITIONS: Record<z.infer<typeof updateTaskSchema>["status"], readonly string[]> = {
+  cancelled: OPEN_TASK_STATUSES,
+  reviewed: ["completed"],
+  reopened: ["completed", "reviewed", "cancelled"],
+};
+
 export async function updateTask(db: Db, actor: Actor, taskId: string, input: z.infer<typeof updateTaskSchema>) {
   requireSupervisor(actor);
   await db.transaction(async (tx) => {
@@ -400,6 +429,7 @@ export async function updateTask(db: Db, actor: Actor, taskId: string, input: z.
     if (t.beneficiaryId && input.status === "reopened") await lockBeneficiary(tx, actor, t.beneficiaryId);
     [t] = await tx.select().from(tasks).where(eq(tasks.id, taskId)).for("no key update");
     if (!t) throw notFound("Task");
+    if (!TASK_TRANSITIONS[input.status].includes(t.status)) throw conflict(`This task is ${t.status.replace("_", " ")} and cannot be ${input.status}`, { currentStatus: t.status });
     const assignment = t.beneficiaryId && input.status === "reopened" ? await currentAssignment(tx, t.beneficiaryId) : undefined;
     if (input.status === "reopened") await assertWorkerInCentre(tx, assignment?.workerId ?? t.assigneeId, t.centreId);
     await tx.update(tasks).set({

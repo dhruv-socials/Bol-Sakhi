@@ -1,4 +1,6 @@
 import type { Lang } from "@/lib/domain/types";
+import type { NavTarget } from "@/lib/domain/commands";
+import { joinAnd } from "@/lib/domain/prompts";
 
 /** Copy for the always-present Sakhi command dock (worker app). */
 export interface DockCopy {
@@ -22,7 +24,7 @@ export interface DockCopy {
   opening: (what: string) => string;
   starting: string;
   resuming: string;
-  places: Record<"home" | "tasks" | "followups" | "beneficiaries" | "records" | "settings", string>;
+  places: Record<NavTarget, string>;
   languageSet: string;
   quietOn: string;
   quietOff: string;
@@ -34,12 +36,6 @@ export interface DockCopy {
   failed: string;
   nothingToRepeat: string;
 }
-
-const join = (lang: Lang, names: string[]) => {
-  if (names.length <= 1) return names.join("");
-  const and = { en: "and", hi: "और", ta: "மற்றும்", te: "మరియు" }[lang];
-  return `${names.slice(0, -1).join(", ")} ${and} ${names[names.length - 1]}`;
-};
 
 export const DOCK_COPY: Record<Lang, DockCopy> = {
   en: {
@@ -172,9 +168,8 @@ export const DOCK_COPY: Record<Lang, DockCopy> = {
   },
 };
 
-export function listNames(lang: Lang, names: string[]) {
-  return join(lang, names);
-}
+/** Spoken "A, B and C" list of names. */
+export const listNames = joinAnd;
 
 // ---------------------------------------------------------------------------
 // Voice mode: the app driven hands-free (dock copy + spoken screen summaries)
@@ -231,7 +226,7 @@ export const VOICE_MODE_COPY: Record<Lang, VoiceModeCopy> = {
     sayNext: (label) => `Next: ${label}. Say yes to start, or tell me what to do.`,
     sayWhat: "What would you like to do?",
     home: ({ visits, followUps, dailyPending }) => `${visits} home visit${visits === 1 ? "" : "s"} and ${followUps} follow-up${followUps === 1 ? "" : "s"} due.${dailyPending ? " Today's daily record is not done yet." : ""}`,
-    tasks: ({ count, names }) => count ? `${count} open task${count === 1 ? "" : "s"}${names.length ? `: ${join("en", names)}` : ""}. Say first, second, or a name.` : "No open tasks.",
+    tasks: ({ count, names }) => count ? `${count} open task${count === 1 ? "" : "s"}${names.length ? `: ${joinAnd("en", names)}` : ""}. Say first, second, or a name.` : "No open tasks.",
     task: ({ what, name }) => `${what}${name ? ` for ${name}` : ""}.`,
     people: ({ count }) => `${count} people in your list. Say a name to open, or say add a new person.`,
     person: ({ name, category }) => `${name}, ${category}.`,
@@ -254,7 +249,7 @@ export const VOICE_MODE_COPY: Record<Lang, VoiceModeCopy> = {
     sayNext: (label) => `अगला: ${label}। शुरू करने के लिए 'हाँ' बोलिए, या बताइए क्या करना है।`,
     sayWhat: "बताइए, क्या करना है?",
     home: ({ visits, followUps, dailyPending }) => `${visits} घर के दौरे और ${followUps} फ़ॉलो-अप बाकी हैं।${dailyPending ? " आज का दैनिक रिकॉर्ड अभी नहीं भरा।" : ""}`,
-    tasks: ({ count, names }) => count ? `${count} काम बाकी हैं${names.length ? `: ${join("hi", names)}` : ""}। पहला, दूसरा, या नाम बोलिए।` : "कोई काम बाकी नहीं है।",
+    tasks: ({ count, names }) => count ? `${count} काम बाकी हैं${names.length ? `: ${joinAnd("hi", names)}` : ""}। पहला, दूसरा, या नाम बोलिए।` : "कोई काम बाकी नहीं है।",
     task: ({ what, name }) => `${name ? `${name} — ` : ""}${what}।`,
     people: ({ count }) => `आपकी सूची में ${count} लोग हैं। खोलने के लिए नाम बोलिए, या 'नया व्यक्ति जोड़ो' बोलिए।`,
     person: ({ name, category }) => `${name}, ${category}।`,
@@ -278,7 +273,7 @@ export const VOICE_MODE_COPY: Record<Lang, VoiceModeCopy> = {
     sayNext: (label) => `அடுத்து: ${label}. தொடங்க 'ஆமா' சொல்லுங்க, இல்லன்னா என்ன செய்யணும்னு சொல்லுங்க.`,
     sayWhat: "என்ன செய்யணும்?",
     home: ({ visits, followUps, dailyPending }) => `${visits} வீட்டு வருகை, ${followUps} பின்தொடர்வு பாக்கி.${dailyPending ? " இன்றைய தினசரி பதிவு இன்னும் செய்யல." : ""}`,
-    tasks: ({ count, names }) => count ? `${count} பணிகள் பாக்கி${names.length ? `: ${join("ta", names)}` : ""}. முதல், இரண்டாவது, அல்லது பெயர் சொல்லுங்க.` : "பாக்கி பணி இல்லை.",
+    tasks: ({ count, names }) => count ? `${count} பணிகள் பாக்கி${names.length ? `: ${joinAnd("ta", names)}` : ""}. முதல், இரண்டாவது, அல்லது பெயர் சொல்லுங்க.` : "பாக்கி பணி இல்லை.",
     task: ({ what, name }) => `${name ? `${name} — ` : ""}${what}.`,
     people: ({ count }) => `உங்க பட்டியலில் ${count} பேர். திறக்க பெயர் சொல்லுங்க, அல்லது 'புதிய பதிவு' சொல்லுங்க.`,
     person: ({ name, category }) => `${name}, ${category}.`,
@@ -302,7 +297,7 @@ export const VOICE_MODE_COPY: Record<Lang, VoiceModeCopy> = {
     sayNext: (label) => `తర్వాత: ${label}. మొదలుపెట్టడానికి 'అవును' అనండి, లేదా ఏమి చేయాలో చెప్పండి.`,
     sayWhat: "ఏమి చేయాలి?",
     home: ({ visits, followUps, dailyPending }) => `${visits} ఇంటి సందర్శనలు, ${followUps} ఫాలో-అప్‌లు ఉన్నాయి.${dailyPending ? " ఈరోజు రోజువారీ నమోదు ఇంకా చేయలేదు." : ""}`,
-    tasks: ({ count, names }) => count ? `${count} పనులు ఉన్నాయి${names.length ? `: ${join("te", names)}` : ""}. మొదటి, రెండో, లేదా పేరు చెప్పండి.` : "పనులు ఏమీ లేవు.",
+    tasks: ({ count, names }) => count ? `${count} పనులు ఉన్నాయి${names.length ? `: ${joinAnd("te", names)}` : ""}. మొదటి, రెండో, లేదా పేరు చెప్పండి.` : "పనులు ఏమీ లేవు.",
     task: ({ what, name }) => `${name ? `${name} — ` : ""}${what}.`,
     people: ({ count }) => `మీ జాబితాలో ${count} మంది. తెరవడానికి పేరు చెప్పండి, లేదా 'కొత్త నమోదు' అనండి.`,
     person: ({ name, category }) => `${name}, ${category}.`,

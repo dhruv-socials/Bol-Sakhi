@@ -8,7 +8,7 @@ import type { Db } from "@/server/db/client";
 import { beneficiaryAssignments, concernFlags, homeVisits, memberships, recordVersions, reviews, syncOps, tasks, users } from "@/server/db/schema";
 import { applyOps } from "@/server/services/ops";
 import { getSimFlags, setSimFlags } from "@/server/services/sim";
-import { assignBeneficiary, beneficiaryHistory, createTask, dashboard, listBeneficiaries, listTasks, listWorkers, setWorkerActive, submitReview, updateTask } from "@/server/services/supervisor";
+import { assignBeneficiary, beneficiaryHistory, createTask, dashboard, listBeneficiaries, listCentres, listTasks, listWorkers, setWorkerActive, submitReview, updateTask } from "@/server/services/supervisor";
 import { recordDetail, workerBootstrap } from "@/server/services/worker";
 import { actor, freshDb, opId } from "./helpers";
 
@@ -263,4 +263,32 @@ it("keeps Better Auth role, activation and interface language server-controlled"
   expect(auth.options.user.additionalFields).toMatchObject({
     role: { input: false }, active: { input: false }, preferredLang: { input: false },
   });
+});
+
+it("only lets supervisors move tasks along legal transitions", async () => {
+  const meena = await actor(db, "usr_meena");
+  await expect(updateTask(db, meena, "tsk_aarav_fu", { status: "reviewed" })).rejects.toMatchObject({ status: 409 });
+  await expect(updateTask(db, meena, "tsk_aarav_fu", { status: "reopened" })).rejects.toMatchObject({ status: 409 });
+  await expect(updateTask(db, meena, "tsk_done_1", { status: "cancelled" })).rejects.toMatchObject({ status: 409 });
+  await expect(updateTask(db, meena, "tsk_done_1", { status: "reviewed" })).rejects.toMatchObject({ status: 409 });
+  await db.update(tasks).set({ status: "completed" }).where(eq(tasks.id, "tsk_done_1"));
+  await updateTask(db, meena, "tsk_done_1", { status: "reviewed" });
+  await updateTask(db, meena, "tsk_aarav_fu", { status: "cancelled" });
+  await expect(updateTask(db, meena, "tsk_aarav_fu", { status: "cancelled" })).rejects.toMatchObject({ status: 409 });
+  await updateTask(db, meena, "tsk_aarav_fu", { status: "reopened" });
+  const [task] = await db.select().from(tasks).where(eq(tasks.id, "tsk_aarav_fu"));
+  expect(task.status).toBe("reopened");
+});
+
+it("lists centre totals that agree with the worker list", async () => {
+  const meena = await actor(db, "usr_meena");
+  const centres = await listCentres(db, meena);
+  expect(centres.length).toBe(meena.centreIds.length);
+  for (const c of centres) {
+    expect((await listWorkers(db, meena, c.id)).length).toBe(c.workers);
+    expect((await listBeneficiaries(db, meena, { centreId: c.id })).length).toBeLessThanOrEqual(c.beneficiaries);
+  }
+  expect(centres.some((c) => c.beneficiaries > 0)).toBe(true);
+  await applyOps(db, await actor(db, "usr_sunita"), [daily()]);
+  expect((await listCentres(db, meena)).some((c) => c.submittedToday)).toBe(true);
 });

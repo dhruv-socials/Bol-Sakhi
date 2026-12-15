@@ -1,7 +1,6 @@
 import { toNextJsHandler } from "better-auth/next-js";
 import { getAuth } from "@/server/auth/config";
 
-
 export async function GET(req: Request) {
   return toNextJsHandler(getAuth()).GET(req);
 }

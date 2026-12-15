@@ -35,7 +35,7 @@ export function listenForWakeWord(lang: Lang, onWake: (rest: string) => void): (
   let timer: ReturnType<typeof setTimeout> | undefined;
   let release: () => void = () => undefined;
   /** "Sakhi" heard in an unfinished phrase: wait briefly for the rest of the request. */
-  let pending: { rest: string; at: number } | null = null;
+  let pending: { rest: string } | null = null;
 
   const later = (fn: () => void, ms: number) => {
     clearTimeout(timer);
@@ -87,7 +87,7 @@ export function listenForWakeWord(lang: Lang, onWake: (rest: string) => void): (
           // A finished phrase, or a request already said after the name: act now.
           if (result.isFinal || hit.rest.split(" ").length >= 3) { fire(hit.rest); return; }
           // Only the name so far: give the worker a moment to carry on talking.
-          pending = { rest: hit.rest, at: Date.now() };
+          pending = { rest: hit.rest };
           later(() => { if (pending) fire(pending.rest); }, 900);
           return;
         }

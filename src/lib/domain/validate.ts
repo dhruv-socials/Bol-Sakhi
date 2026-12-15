@@ -35,7 +35,7 @@ export interface ValidateOptions {
 type FieldValues = Partial<Record<FieldKey | string, unknown>>;
 
 function isExtracted(v: unknown): v is ExtractedField<unknown> {
-  return !!v && typeof v === "object" && "value" in (v as object) && "evidence" in (v as object);
+  return !!v && typeof v === "object" && "value" in v && "evidence" in v;
 }
 
 /** Unwrap a record of ExtractedField (draft.fields) into plain values. */
@@ -126,10 +126,8 @@ export function validate(kind: DraftKind, fieldsIn: Record<string, unknown>, opt
   }
 
   if (kind === "register_beneficiary") {
-    if (present(f.ageMonths)) {
-      if (checkCount(issues, "ageMonths", f.ageMonths) && f.category === "child" && Number(f.ageMonths) > 72) {
-        issues.push({ code: "category_mismatch", field: "ageMonths", severity: "error", params: { value: Number(f.ageMonths), category: "child" } });
-      }
+    if (present(f.ageMonths) && checkCount(issues, "ageMonths", f.ageMonths) && f.category === "child" && Number(f.ageMonths) > 72) {
+      issues.push({ code: "category_mismatch", field: "ageMonths", severity: "error", params: { value: Number(f.ageMonths), category: "child" } });
     }
     if (present(f.ageMonths) && f.category && f.category !== "child") {
       const years = Number(f.ageMonths) / 12;

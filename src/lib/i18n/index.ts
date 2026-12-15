@@ -14,12 +14,10 @@
  * covers data that somehow arrives from outside the typed bundle.
  */
 
+import type { Lang } from "@/lib/domain/types";
 import { messages } from "./messages";
 
-export type Lang = "en" | "hi" | "ta" | "te";
-
-/** Every supported language, in display order. */
-export const LANGS = ["en", "hi", "ta", "te"] as const satisfies readonly Lang[];
+export { LANGS, type Lang } from "@/lib/domain/types";
 
 export const DEFAULT_LANG: Lang = "en";
 

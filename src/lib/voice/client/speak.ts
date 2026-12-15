@@ -4,6 +4,7 @@
  * and the worker starting to talk interrupts playback.
  */
 import type { Lang } from "@/lib/domain/types";
+import { LOCALE_TAG } from "@/lib/domain/locale";
 import type { ProviderId } from "@/lib/voice/types";
 import { acquireAudioFocus } from "./audio-focus";
 
@@ -28,10 +29,10 @@ export interface SpeakOptions {
   fetchImpl?: typeof fetch;
 }
 
-export const BCP47_TAG: Record<Lang, string> = { en: "en-IN", hi: "hi-IN", ta: "ta-IN", te: "te-IN" };
+export const BCP47_TAG = LOCALE_TAG;
 
 /** Pick the best device voice; null when there is none for this language (never read Tamil with an English voice). */
-export function pickVoice(voices: readonly Pick<SpeechSynthesisVoice, "lang" | "name" | "localService">[], lang: Lang) {
+export function pickVoice<V extends Pick<SpeechSynthesisVoice, "lang" | "name" | "localService">>(voices: readonly V[], lang: Lang): V | null {
   const tag = BCP47_TAG[lang].toLowerCase();
   const norm = (v: { lang: string }) => v.lang.replace("_", "-").toLowerCase();
   const exact = voices.filter((v) => norm(v) === tag);
@@ -172,7 +173,7 @@ export class Speaker {
     const synth = window.speechSynthesis;
     return new Promise((resolve) => {
       const u = new SpeechSynthesisUtterance(text);
-      u.voice = voice as SpeechSynthesisVoice;
+      u.voice = voice;
       u.lang = voice.lang;
       u.rate = 0.95;
       let settled = false;

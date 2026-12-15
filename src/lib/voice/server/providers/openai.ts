@@ -6,10 +6,10 @@
  * NOTE: OpenAI lists /v1/audio/speech models (tts-1, gpt-4o-mini-tts) for shutdown on 2027-01-06 and the
  * gpt-4o-*-transcribe models for 2027-02-26; override via env when migrating.
  */
-import { ProviderError, type LlmProvider, type SttProvider, type TtsProvider } from "@/lib/voice/types";
+import { ProviderError, type SttProvider, type TtsProvider } from "@/lib/voice/types";
 import { openaiConfig, type Env } from "../config";
 import { extForMime, providerFetch, readJson, toBlob } from "../http";
-import { chatJson, llmExtractVia, type ChatJsonOptions } from "../llm-extract";
+import { openAiCompatLlm, requireKey } from "../llm-extract";
 
 export function createOpenAIProviders(env: Env = process.env) {
   const cfg = () => openaiConfig(env);
@@ -23,7 +23,7 @@ export function createOpenAIProviders(env: Env = process.env) {
     supports: () => true,
     async transcribe(req) {
       const c = cfg();
-      if (!c.apiKey) throw new ProviderError("openai", "not_configured", "OPENAI_API_KEY missing");
+      const apiKey = requireKey("openai", c.apiKey, "OPENAI_API_KEY");
       const form = new FormData();
       form.append("file", toBlob(req.audio, req.mimeType), `audio.${extForMime(req.mimeType)}`);
       form.append("model", c.sttModel);
@@ -32,7 +32,7 @@ export function createOpenAIProviders(env: Env = process.env) {
       if (req.lang !== "auto" && !c.sttModel.startsWith("gpt-transcribe")) form.append("language", req.lang);
       const res = await providerFetch("openai", `${c.baseUrl}/audio/transcriptions`, {
         method: "POST",
-        headers: { authorization: `Bearer ${c.apiKey}` },
+        headers: { authorization: `Bearer ${apiKey}` },
         body: form,
         signal: req.signal,
       });
@@ -51,10 +51,10 @@ export function createOpenAIProviders(env: Env = process.env) {
     supports: () => true,
     async synthesize(req) {
       const c = cfg();
-      if (!c.apiKey) throw new ProviderError("openai", "not_configured", "OPENAI_API_KEY missing");
+      const apiKey = requireKey("openai", c.apiKey, "OPENAI_API_KEY");
       const res = await providerFetch("openai", `${c.baseUrl}/audio/speech`, {
         method: "POST",
-        headers: { authorization: `Bearer ${c.apiKey}`, "content-type": "application/json" },
+        headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
         body: JSON.stringify({ model: c.ttsModel, voice: c.ttsVoice, input: req.text, response_format: "wav" }),
         signal: req.signal,
       });
@@ -64,51 +64,25 @@ export function createOpenAIProviders(env: Env = process.env) {
     },
   };
 
-  const llm: LlmProvider = {
+  const llm = openAiCompatLlm({
     id: "openai",
-    get model() {
-      return cfg().llmModel;
-    },
+    model: () => cfg().llmModel,
     isConfigured: () => !!cfg().apiKey,
-    async extract(req) {
+    maxTokensKey: "max_completion_tokens",
+    options: (signal) => {
       const c = cfg();
-      if (!c.apiKey) throw new ProviderError("openai", "not_configured", "OPENAI_API_KEY missing");
-      return llmExtractVia(
-        {
-          provider: "openai",
-          url: `${c.baseUrl}/chat/completions`,
-          headers: { authorization: `Bearer ${c.apiKey}` },
-          model: c.llmModel,
-          format: "json_schema",
-          extra: c.llmReasoningEffort ? { reasoning_effort: c.llmReasoningEffort } : undefined,
-          signal: req.signal,
-        },
-        req.transcript,
-        req.lang,
-        req.deterministic,
-      );
+      const apiKey = requireKey("openai", c.apiKey, "OPENAI_API_KEY");
+      return {
+        provider: "openai",
+        url: `${c.baseUrl}/chat/completions`,
+        headers: { authorization: `Bearer ${apiKey}` },
+        model: c.llmModel,
+        format: "json_schema",
+        extra: c.llmReasoningEffort ? { reasoning_effort: c.llmReasoningEffort } : undefined,
+        signal,
+      };
     },
-    async chat(req) {
-      const c = cfg();
-      if (!c.apiKey) throw new ProviderError("openai", "not_configured", "OPENAI_API_KEY missing");
-      const base: Omit<ChatJsonOptions, "messages"> = {
-          provider: "openai",
-          url: `${c.baseUrl}/chat/completions`,
-          headers: { authorization: `Bearer ${c.apiKey}` },
-          model: c.llmModel,
-          format: "json_schema",
-          extra: c.llmReasoningEffort ? { reasoning_effort: c.llmReasoningEffort } : undefined,
-          signal: req.signal,
-        };
-      return chatJson({
-        ...base,
-        extra: { ...base.extra, ...(req.maxTokens ? { max_completion_tokens: req.maxTokens } : {}) },
-        messages: req.messages,
-        schema: req.schema,
-        schemaName: req.schemaName,
-      });
-    },
-  };
+  });
 
   return { stt, tts, llm };
 }

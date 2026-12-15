@@ -61,13 +61,7 @@ export function classifyConfirmation(utterance: string, lang: Lang): Confirmatio
     return fieldHits.length || denyHits.length || cueHits.length ? "correction" : "unclear";
   }
 
-  if (findPhrases(toks, REPEAT_WORDS).length && !confirmHits.length && !denyHits.length) {
-    const rep = new Set<number>();
-    findPhrases(toks, REPEAT_WORDS).forEach((h) => {
-      for (let i = h.first; i <= h.last; i++) rep.add(i);
-    });
-    if (words.length <= 5) return "repeat";
-  }
+  if (findPhrases(toks, REPEAT_WORDS).length && !confirmHits.length && !denyHits.length && words.length <= 5) return "repeat";
 
   // Deny words that are also correction cues ("nahi", "no"): plain denial.
   mark(DENY_WORDS);

@@ -99,7 +99,7 @@ export async function enqueue(op: ClientOp, label: string): Promise<QueuedOp> {
   };
   const saved = await db.transaction("rw", db.queue, async () => {
     const existing = await db.queue.get(op.clientOpId);
-    if (existing?.userId !== user && existing) throw new Error("This record belongs to another account");
+    if (existing && existing.userId !== user) throw new Error("This record belongs to another account");
     if (existing && existing.status !== "needs_attention") return existing;
     await db.queue.put(row);
     return row;

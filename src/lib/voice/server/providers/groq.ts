@@ -5,10 +5,10 @@
  *  LLM  POST {base}/chat/completions      strict json_schema on openai/gpt-oss-20b|120b.
  * Groq has no Indic TTS, so no TtsProvider.
  */
-import { ProviderError, type LlmProvider, type SttProvider } from "@/lib/voice/types";
+import { ProviderError, type SttProvider } from "@/lib/voice/types";
 import { groqConfig, type Env } from "../config";
 import { extForMime, providerFetch, readJson, toBlob } from "../http";
-import { chatJson, llmExtractVia, type ChatJsonOptions } from "../llm-extract";
+import { openAiCompatLlm, requireKey } from "../llm-extract";
 
 export function createGroqProviders(env: Env = process.env) {
   const cfg = () => groqConfig(env);
@@ -22,7 +22,7 @@ export function createGroqProviders(env: Env = process.env) {
     supports: () => true,
     async transcribe(req) {
       const c = cfg();
-      if (!c.apiKey) throw new ProviderError("groq", "not_configured", "GROQ_API_KEY missing");
+      const apiKey = requireKey("groq", c.apiKey, "GROQ_API_KEY");
       const form = new FormData();
       form.append("file", toBlob(req.audio, req.mimeType), `audio.${extForMime(req.mimeType)}`);
       form.append("model", c.sttModel);
@@ -31,7 +31,7 @@ export function createGroqProviders(env: Env = process.env) {
       if (req.lang !== "auto") form.append("language", req.lang);
       const res = await providerFetch("groq", `${c.baseUrl}/audio/transcriptions`, {
         method: "POST",
-        headers: { authorization: `Bearer ${c.apiKey}` },
+        headers: { authorization: `Bearer ${apiKey}` },
         body: form,
         signal: req.signal,
       });
@@ -41,53 +41,26 @@ export function createGroqProviders(env: Env = process.env) {
     },
   };
 
-  const llm: LlmProvider = {
+  const llm = openAiCompatLlm({
     id: "groq",
-    get model() {
-      return cfg().llmModel;
-    },
+    model: () => cfg().llmModel,
     isConfigured: () => !!cfg().apiKey,
-    async extract(req) {
+    maxTokensKey: "max_completion_tokens",
+    options: (signal) => {
       const c = cfg();
-      if (!c.apiKey) throw new ProviderError("groq", "not_configured", "GROQ_API_KEY missing");
+      const apiKey = requireKey("groq", c.apiKey, "GROQ_API_KEY");
       const strict = /gpt-oss-(20b|120b)|qwen3|muse-spark/.test(c.llmModel);
-      return llmExtractVia(
-        {
-          provider: "groq",
-          url: `${c.baseUrl}/chat/completions`,
-          headers: { authorization: `Bearer ${c.apiKey}` },
-          model: c.llmModel,
-          format: strict ? "json_schema" : "json_object",
-          extra: { temperature: 0, max_completion_tokens: 1024 },
-          signal: req.signal,
-        },
-        req.transcript,
-        req.lang,
-        req.deterministic,
-      );
+      return {
+        provider: "groq",
+        url: `${c.baseUrl}/chat/completions`,
+        headers: { authorization: `Bearer ${apiKey}` },
+        model: c.llmModel,
+        format: strict ? "json_schema" : "json_object",
+        extra: { temperature: 0, max_completion_tokens: 1024 },
+        signal,
+      };
     },
-    async chat(req) {
-      const c = cfg();
-      if (!c.apiKey) throw new ProviderError("groq", "not_configured", "GROQ_API_KEY missing");
-      const strict = /gpt-oss-(20b|120b)|qwen3|muse-spark/.test(c.llmModel);
-      const base: Omit<ChatJsonOptions, "messages"> = {
-          provider: "groq",
-          url: `${c.baseUrl}/chat/completions`,
-          headers: { authorization: `Bearer ${c.apiKey}` },
-          model: c.llmModel,
-          format: strict ? "json_schema" : "json_object",
-          extra: { temperature: 0, max_completion_tokens: 1024 },
-          signal: req.signal,
-        };
-      return chatJson({
-        ...base,
-        extra: { ...base.extra, ...(req.maxTokens ? { max_completion_tokens: req.maxTokens } : {}) },
-        messages: req.messages,
-        schema: req.schema,
-        schemaName: req.schemaName,
-      });
-    },
-  };
+  });
 
   return { stt, llm };
 }

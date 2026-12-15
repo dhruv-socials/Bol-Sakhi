@@ -11,7 +11,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useSpeaker } from "@/hooks/voice/useSpeaker";
 import { useVoiceCapture } from "@/hooks/voice/useVoiceCapture";
-import { ASSIST_DRAFT, briefing, classifyConfirmation, matchBeneficiary, parseCommand, type AssistAction, type AssistFacts, saysGoAhead, spokenOrdinal, type BeneficiaryCandidate, type Command, type Lang, type NavTarget } from "@/lib/domain";
+import { briefing, classifyConfirmation, parseCommand, type AssistAction, type AssistFacts, saysGoAhead, spokenOrdinal, type BeneficiaryCandidate, type Command, type Lang, type NavTarget } from "@/lib/domain";
+import { assistToCommand, type AssistOutcome } from "@/lib/domain/assist-command";
 import { api } from "@/lib/client/api";
 import { DOCK_COPY, listNames, VOICE_MODE_COPY } from "@/lib/i18n/voice-commands";
 import { useCurrentVoiceScreen } from "@/lib/client/voice-screen";
@@ -302,7 +303,7 @@ export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; o
    * children are registered?"). The server checks the action against the worker's
    * permissions and the facts; here it becomes a command, a screen pick or a reply.
    */
-  async function assist(said: string, signal: AbortSignal): Promise<Command | { say: string } | { pick: number } | null> {
+  async function assist(said: string, signal: AbortSignal): Promise<AssistOutcome | null> {
     try {
       const response = await fetch("/api/voice/assist", {
         method: "POST",
@@ -315,24 +316,7 @@ export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; o
       const result = await response.json() as { used?: boolean; action?: AssistAction };
       const a = result.used ? result.action : undefined;
       if (!a) return null;
-      const draft = ASSIST_DRAFT[a.action];
-      if (draft) return { kind: "start", draft, seed: said };
-      switch (a.action) {
-        case "navigate": return { kind: "go", to: a.target as NavTarget };
-        case "open_person": {
-          const match = matchBeneficiary(a.target ?? "", candidates);
-          return match.kind === "none" ? { say: VOICE_MODE_COPY[responseLang].notFound(a.target ?? "") } : { kind: "open_beneficiary", match };
-        }
-        case "continue_draft": return { kind: "resume" };
-        case "pick_item": return { pick: Number(a.target) - 1 };
-        case "back": case "briefing": case "who_to_visit": case "describe": case "repeat": case "help": case "sleep":
-          return { kind: a.action };
-        case "set_language": return { kind: "set_language", lang: a.target as Lang };
-        case "quiet_on": case "quiet_off": return { kind: "quiet", on: a.action === "quiet_on" };
-        case "noisy_on": case "noisy_off": return { kind: "noisy", on: a.action === "noisy_on" };
-        case "voice_mode_off": return { kind: "voice_mode", on: false };
-        default: return { say: a.reply };
-      }
+      return assistToCommand(a, { said, candidates, notFound: VOICE_MODE_COPY[responseLang].notFound });
     } catch {
       return null;
     }

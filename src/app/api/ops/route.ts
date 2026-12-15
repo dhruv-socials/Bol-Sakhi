@@ -5,7 +5,6 @@ import { applyOps } from "@/server/services/ops";
 import { opsRequestSchema } from "@/lib/api/ops";
 import { getSimFlags } from "@/server/services/sim";
 
-
 /** Idempotent write endpoint used for both online saves and offline queue sync. */
 export const POST = route(async (req: Request) => {
   const actor = await requireActor(req);

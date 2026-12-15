@@ -50,12 +50,6 @@ export async function requireActor(req: Request | Headers, roles?: Role[]): Prom
   return actor;
 }
 
-/** Compatibility export for voice routes. */
-export async function requireSession(req: Request) {
-  const actor = await requireActor(req);
-  return { user: { id: actor.id, role: actor.role }, actor };
-}
-
 export function assertCentre(actor: Actor, centreId: string) {
   if (!actor.centreIds.includes(centreId)) throw forbidden("This centre is outside your jurisdiction");
 }

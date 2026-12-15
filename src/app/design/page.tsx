@@ -30,7 +30,7 @@ import {
   Tooltip,
 } from "@/components/ui";
 import { Logo, LogoMark } from "@/components/brand/Logo";
-import { Section, Specimen } from "./_kit";
+import { Section } from "./_kit";
 
 const colours: [string, string, string][] = [
   ["ink", "#161c45", "Text, 15.6:1"],

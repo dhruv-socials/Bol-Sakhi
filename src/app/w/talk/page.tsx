@@ -13,6 +13,7 @@ import type { EvidenceField } from "@/components/voice/EvidenceTranscript";
 import type { SakhiState } from "@/components/voice/voice-states";
 import type { BeneficiaryCandidate, BeneficiaryCategory, Draft, DraftKind, FieldKey, Lang, Observation } from "@/lib/domain";
 import { FIELD_LABELS, KIND_FIELDS, renderPrompt, REQUIRED_FIELDS, toAsciiDigits } from "@/lib/domain";
+import { isOpenTask } from "@/lib/domain/tasks";
 import { useSakhiSession } from "@/lib/client/use-sakhi-session";
 import { useWorker } from "@/lib/client/worker-data";
 import { useVoiceMode } from "@/lib/client/voice-mode";
@@ -143,11 +144,10 @@ function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline }: {
     aliases: candidate.aliases ?? undefined,
     guardianName: candidate.guardianName ?? undefined,
   }));
-  const task = data.tasks.find((item) => item.id === taskId && ["assigned", "in_progress", "reopened"].includes(item.status));
+  const task = data.tasks.find((item) => item.id === taskId && isOpenTask(item.status));
   const linkedKind = task ? (task.type === "daily_record" ? "daily_record" : "home_visit") : kind;
   const selected = candidates.find((candidate) => candidate.id === (task?.beneficiaryId ?? beneficiaryId));
   const unavailable = !!taskId && (!task || (task.type !== "daily_record" && !selected));
-  // One daily record per day: offer the saved one instead of starting a duplicate.
   // One daily record per centre per day: a colleague at the same centre may have saved it.
   const todayRecordId = data.dailyRecords.find((record) => record.recordDate === data.summary.today)?.id ?? data.summary.todayRecordId ?? undefined;
   const todayRecord = linkedKind === "daily_record" && todayRecordId ? { id: todayRecordId } : undefined;
@@ -169,7 +169,7 @@ function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline }: {
     handsFree: voiceMode || (data.prefs?.handsFree ?? true),
     existingDailyDates: [...data.dailyRecords.map((record) => record.recordDate), ...(data.summary.dailyRecordDone ? [data.summary.today] : [])],
     dueCandidates: data.tasks
-      .filter((item) => item.beneficiaryId && (item.type === "home_visit" || item.type === "follow_up") && item.dueDate <= data.summary.today && ["assigned", "in_progress", "reopened"].includes(item.status))
+      .filter((item) => item.beneficiaryId && (item.type === "home_visit" || item.type === "follow_up") && item.dueDate <= data.summary.today && isOpenTask(item.status))
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
       .flatMap((item) => candidates.filter((candidate) => candidate.id === item.beneficiaryId))
       .filter((candidate, index, all) => all.findIndex((other) => other.id === candidate.id) === index),
@@ -180,9 +180,12 @@ function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline }: {
   const [editing, setEditing] = useState<FieldKey | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const initialized = useRef(false);
-  const startSession = session.start;
-  const sayFirst = session.input;
-  const restoreDraft = session.restore;
+  // session.start/input/restore are recreated every render; the start-up effects
+  // call them through this ref so they run once rather than on every render.
+  const sessionRef = useRef(session);
+  useEffect(() => {
+    sessionRef.current = session;
+  });
   const latestDraft = session.resumable[0];
 
   // Dock hand-over: replay the spoken words as the first turn, so the flow's own
@@ -191,26 +194,26 @@ function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline }: {
     if (initialized.current || !say || taskId) return;
     const timer = setTimeout(() => {
       initialized.current = true;
-      void sayFirst(say);
+      void sessionRef.current.input(say);
     }, 0);
     return () => clearTimeout(timer);
-  }, [say, taskId, sayFirst]);
+  }, [say, taskId]);
 
   useEffect(() => {
     if (initialized.current || !resume || !latestDraft) return;
     initialized.current = true;
     setEditing(null);
-    restoreDraft(latestDraft);
-  }, [resume, latestDraft, restoreDraft]);
+    sessionRef.current.restore(latestDraft);
+  }, [resume, latestDraft]);
 
   useEffect(() => {
-    if (initialized.current || !linkedKind || unavailable || todayRecord || (say && !taskId)) return;
+    if (initialized.current || !linkedKind || unavailable || (linkedKind === "daily_record" && todayRecordId) || (say && !taskId)) return;
     const timer = setTimeout(() => {
       initialized.current = true;
-      void startSession(linkedKind, task?.id, selected?.id);
+      void sessionRef.current.start(linkedKind, task?.id, selected?.id);
     }, 0);
     return () => clearTimeout(timer);
-  }, [linkedKind, unavailable, todayRecord, task?.id, taskId, say, selected?.id, startSession]);
+  }, [linkedKind, unavailable, todayRecordId, task?.id, taskId, say, selected?.id]);
 
   const { context, question } = session;
   const draft = context.draft ?? (context.state === "saved" ? session.savedDraft : null);
@@ -223,7 +226,7 @@ function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline }: {
   const complete = !!draft && !context.issues.some((issue) => issue.severity === "error");
   const showReview = ["awaiting_confirmation", "saving", "recovering"].includes(context.state) || (context.state === "paused" && complete);
   // The next job after saving: the first open task that isn't the one just done.
-  const nextTask = saved ? data.tasks.find((item) => item.id !== task?.id && item.beneficiaryId && ["assigned", "in_progress", "reopened"].includes(item.status) && item.dueDate <= data.summary.today && (item.type === "home_visit" || item.type === "follow_up")) : undefined;
+  const nextTask = saved ? data.tasks.find((item) => item.id !== task?.id && item.beneficiaryId && isOpenTask(item.status) && item.dueDate <= data.summary.today && (item.type === "home_visit" || item.type === "follow_up")) : undefined;
   const nextName = nextTask ? candidates.find((candidate) => candidate.id === nextTask.beneficiaryId)?.name : undefined;
   const editingField = editing ?? (guided && context.state === "clarifying" ? context.pendingField : undefined);
   const name = candidates.find((candidate) => candidate.id === draft?.fields.beneficiaryId?.value)?.name;
@@ -248,13 +251,12 @@ function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline }: {
           : context.state;
 
   // Voice mode: after "Saved", go back to today, where Sakhi offers the next job.
-  const handsFree = voiceMode;
   const speakingNow = session.speaking;
   useEffect(() => {
-    if (!saved || !handsFree || speakingNow) return;
+    if (!saved || !voiceMode || speakingNow) return;
     const timer = setTimeout(() => router.push("/w"), 1500);
     return () => clearTimeout(timer);
-  }, [saved, handsFree, speakingNow, router]);
+  }, [saved, voiceMode, speakingNow, router]);
 
   function openTyping() {
     session.pauseInput();
@@ -461,7 +463,7 @@ function ManualField({ lang, field, draft, candidates, onCommit, onCandidate }: 
               {(["male", "female"] as const).map((option) => (
                 <button key={option} type="button" role="radio" aria-checked={value === option}
                   onClick={() => { setValue(option); setInvalid(false); }}
-                  className={value === option ? "min-h-12 rounded-[12px] border border-neel bg-[#dfebdf] font-semibold text-neel" : "min-h-12 rounded-[12px] border border-line-strong bg-surface"}>
+                  className={value === option ? "min-h-12 rounded-[12px] border border-neel bg-[#dfebdf] font-semibold text-neel" : "min-h-12 rounded-[12px] border border-line-strong bg-surface active:bg-surface-sunk"}>
                   {words[option]}
                 </button>
               ))}

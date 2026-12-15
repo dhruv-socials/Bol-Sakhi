@@ -1,6 +1,6 @@
 /** Shared fetch + error mapping for provider adapters. No SDKs: plain fetch/FormData. */
 import { ProviderError, type ProviderId } from "@/lib/voice/types";
-import type { Lang } from "@/lib/domain/types";
+import { LOCALE_TAG } from "@/lib/domain/locale";
 
 const QUOTA_RE = /quota|credit|insufficient|billing|balance|exhausted/i;
 
@@ -56,7 +56,7 @@ export async function readJson<T>(provider: ProviderId, res: Response): Promise<
 }
 
 /** BCP-47 India locale for our app languages. */
-export const BCP47: Record<Lang, string> = { en: "en-IN", hi: "hi-IN", ta: "ta-IN", te: "te-IN" };
+export const BCP47 = LOCALE_TAG;
 
 /** File extension providers use to detect the container (OpenAI/Groq sniff by filename). */
 export function extForMime(mime: string): string {

@@ -33,12 +33,12 @@ const MONTH_NAMES: Record<Lang, string[]> = {
 const TODAY_WORD: Record<Lang, string> = { en: "Today", hi: "आज", ta: "இன்று", te: "ఈరోజు" };
 const YESTERDAY_WORD: Record<Lang, string> = { en: "Yesterday", hi: "कल", ta: "நேற்று", te: "నిన్న" };
 
-/** "13 December", prefixed with "Today,"/"आज," when it is today. */
 /** Read-backs say just "Today" for today's records; any other day is spoken in full. */
 function readbackDate(lang: Lang, iso: string | undefined, today?: string): string {
   return today && iso === today ? TODAY_WORD[lang] : spokenDate(lang, iso, today);
 }
 
+/** "13 December", prefixed with "Today,"/"आज," when it is today. */
 export function spokenDate(lang: Lang, iso: string | undefined, today?: string): string {
   if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso ?? "";
   const [, m, d] = iso.split("-").map(Number);
@@ -204,11 +204,15 @@ const SEX_LABELS: Record<Lang, Record<"male" | "female", string>> = {
 
 const AND: Record<Lang, string> = { en: "and", hi: "और", ta: "மற்றும்", te: "మరియు" };
 
+/** "A, B and C" in the given language ("" for none, the item itself for one). */
+export function joinAnd(lang: Lang, items: readonly string[]): string {
+  if (items.length <= 1) return items.join("");
+  return `${items.slice(0, -1).join(", ")} ${AND[lang]} ${items[items.length - 1]}`;
+}
+
 /** "attendance, hot meals and ration packets" from a comma-separated list of field keys. */
 function fieldList(lang: Lang, keys: unknown): string {
-  const names = String(keys ?? "").split(",").filter(Boolean).map((k) => FIELD_LABELS[lang][k as FieldKey] ?? k);
-  if (names.length <= 1) return names.join("");
-  return `${names.slice(0, -1).join(", ")} ${AND[lang]} ${names[names.length - 1]}`;
+  return joinAnd(lang, String(keys ?? "").split(",").filter(Boolean).map((k) => FIELD_LABELS[lang][k as FieldKey] ?? k));
 }
 
 const ASK_ALL: Record<Lang, Record<DraftKindKey, (p: P) => string>> = {

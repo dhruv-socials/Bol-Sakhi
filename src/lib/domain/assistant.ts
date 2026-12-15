@@ -16,8 +16,10 @@
  *  - Nothing here saves data. Record actions open the talk screen, where the
  *    worker still hears the read-back and confirms.
  */
-import type { DraftKind, Lang } from "./types";
-import type { NavTarget } from "./commands";
+import { LANGS, type DraftKind, type Lang } from "./types";
+import { NAV_TARGETS } from "./commands";
+
+export { NAV_TARGETS };
 
 export const ASSIST_ACTIONS = [
   "navigate",          // target: home | tasks | followups | beneficiaries | records | settings
@@ -74,9 +76,6 @@ export interface AssistFacts {
   language: Lang;
 }
 
-export const NAV_TARGETS: NavTarget[] = ["home", "tasks", "followups", "beneficiaries", "records", "settings"];
-const LANG_CODES: Lang[] = ["en", "hi", "ta", "te"];
-
 /** OpenAI strict-mode schema: every key required, nullable via type arrays. */
 export const ASSIST_JSON_SCHEMA = {
   type: "object",
@@ -113,7 +112,7 @@ export function verifyAssistAction(raw: unknown, facts: AssistFacts): AssistActi
 
   switch (action) {
     case "navigate":
-      return target && (NAV_TARGETS as string[]).includes(target) ? { action, target, reply: "" } : unclear(reply);
+      return target && (NAV_TARGETS as readonly string[]).includes(target) ? { action, target, reply: "" } : unclear(reply);
     case "open_person":
       return target ? { action, target, reply: "" } : unclear(reply);
     case "start_home_visit":
@@ -124,7 +123,7 @@ export function verifyAssistAction(raw: unknown, facts: AssistFacts): AssistActi
       return Number.isInteger(n) && n >= 1 && n <= Math.max(1, facts.screenItems.length) ? { action, target: String(n), reply: "" } : unclear(reply);
     }
     case "set_language":
-      return target && (LANG_CODES as string[]).includes(target) ? { action, target, reply: "" } : unclear(reply);
+      return target && (LANGS as readonly string[]).includes(target) ? { action, target, reply: "" } : unclear(reply);
     case "answer": {
       if (!reply) return unclear();
       // Grounding: an answer may not state a number the facts do not contain.

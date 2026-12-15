@@ -114,8 +114,7 @@ export function resolveDisambiguation(utterance: string, candidates: Beneficiary
     if (!yr && !mo) continue;
     const v = t.kind === "num" ? Number(t.norm) : parseNumberWord(t.norm);
     if (v === undefined) continue;
-    const withAge = candidates.filter((c) => c.ageMonths != null);
-    const hits = withAge.filter((c) => (yr ? Math.floor((c.ageMonths as number) / 12) === v : Math.abs((c.ageMonths as number) - v) <= 1));
+    const hits = candidates.filter((c) => c.ageMonths != null && (yr ? Math.floor(c.ageMonths / 12) === v : Math.abs(c.ageMonths - v) <= 1));
     if (hits.length === 1) return one(hits[0]);
     if (hits.length > 1) return { kind: "ambiguous", candidates: hits };
   }

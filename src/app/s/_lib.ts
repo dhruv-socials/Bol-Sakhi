@@ -26,11 +26,11 @@ export function requestError(error: unknown) {
   return error instanceof ApiError ? error : new ApiError(0, "network", "Could not connect. Check your connection and try again.");
 }
 
-// Track which URL produced a result and abort replaced requests when filters change.
 function fetchJson<T>(url: string, signal: AbortSignal) {
   return api<T>(url, { signal, cache: "no-store" });
 }
 
+// Track which URL produced a result and abort replaced requests when filters change.
 export function useResource<T>(url: string | null, pollMs?: number, fetchData = fetchJson<T>) {
   const [result, setResult] = useState<{ url: string; revision: number; data: T | null; error: ApiError | null }>();
   const [revision, setRevision] = useState(0);

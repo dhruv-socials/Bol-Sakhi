@@ -4,6 +4,7 @@
  * REQUIRES INTERNET and is not an offline fallback. Indic support varies by device.
  */
 import type { Lang } from "@/lib/domain/types";
+import { LOCALE_TAG } from "@/lib/domain/locale";
 import { acquireAudioFocus } from "./audio-focus";
 
 export const BROWSER_STT_REQUIRES_INTERNET = true;
@@ -36,7 +37,7 @@ export function isBrowserSttAvailable(): boolean {
   return !!ctor();
 }
 
-export const TAG: Record<Lang, string> = { en: "en-IN", hi: "hi-IN", ta: "ta-IN", te: "te-IN" };
+export const TAG = LOCALE_TAG;
 
 export function mapRecognitionError(code: string): Extract<BrowserSttResult, { ok: false }>["error"] {
   switch (code) {

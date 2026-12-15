@@ -8,13 +8,14 @@
  * Anything outside this grammar is `unknown`; there are no open-ended actions.
  */
 import { findWake } from "./wake";
-import type { BeneficiaryCandidate, DraftKind, Lang, MatchResult } from "./types";
+import { DATA_FIELDS, type BeneficiaryCandidate, type DraftKind, type Lang, type MatchResult } from "./types";
 import { extract } from "./extract";
 import { matchBeneficiary } from "./match";
-import { findPhrases, REPEAT_WORDS, type PhraseHit } from "./lexicon";
+import { findPhrases, INTENT_KEYWORDS, REPEAT_WORDS, type PhraseHit } from "./lexicon";
 import { tokenize, type Token } from "./script";
 
-export type NavTarget = "home" | "tasks" | "followups" | "beneficiaries" | "records" | "settings";
+export const NAV_TARGETS = ["home", "tasks", "followups", "beneficiaries", "records", "settings"] as const;
+export type NavTarget = (typeof NAV_TARGETS)[number];
 
 export type Command =
   | { kind: "go"; to: NavTarget }
@@ -69,26 +70,17 @@ const NAV: Record<Exclude<NavTarget, "tasks" | "followups">, string[]> = {
   ],
 };
 
+// Command vocabularies extend the extractor's intent keywords (lexicon.ts) with
+// navigation-only phrases. Bare "काम" (tasks) and "chalu karo" (resume) are
+// deliberately excluded: as standalone commands they are too loose.
 const TASK_WORDS = [
-  "tasks", "my tasks", "task list", "show tasks", "to do", "todo", "work list",
-  "kaam dikhao", "kaam ki list", "kaam batao", "mera kaam",
-  "काम दिखाओ", "काम की सूची", "मेरा काम", "कार्य",
-  "பணிகள்", "வேலைகள்", "வேலை பட்டியல்", "పనులు", "పని జాబితా",
+  ...INTENT_KEYWORDS.show_tasks.filter((w) => w !== "काम"),
+  "work list", "mera kaam", "काम की सूची", "मेरा काम",
 ];
 
-const FOLLOWUP_WORDS = [
-  "follow up", "follow ups", "follow-up", "follow-ups", "followup", "followups", "pending follow",
-  "फॉलो अप", "फॉलोअप", "फ़ॉलो-अप", "ఫాలో అప్", "ఫాలోఅప్", "பாலோ அப்", "பின்தொடர்*",
-];
+const FOLLOWUP_WORDS = [...INTENT_KEYWORDS.show_followups, "pending follow", "फ़ॉलो-अप"];
 
-const BRIEFING_WORDS = [
-  "what do i need to do today", "what should i do today", "what do i do today", "todays plan", "today's plan", "plan for today",
-  "briefing", "brief me", "daily briefing", "summary", "what's pending", "whats pending", "read my day",
-  "aaj kya karna hai", "kya karna hai", "aaj ka kaam", "aaj kya kaam hai", "aaj ka plan",
-  "आज क्या करना है", "क्या करना है", "आज का काम", "आज की जानकारी",
-  "இன்னைக்கு என்ன செய்ய*", "என்ன செய்யணும்", "இன்றைய வேலை",
-  "ఈరోజు ఏమి చేయాలి", "ఏం చేయాలి", "ఏమి చేయాలి", "ఈరోజు పని",
-];
+const BRIEFING_WORDS = [...INTENT_KEYWORDS.briefing, "daily briefing", "read my day", "आज की जानकारी"];
 
 const WHO_TO_VISIT = [
   "who do i need to visit", "who do i visit", "who should i visit", "who to visit", "whom to visit", "who is due",
@@ -100,10 +92,9 @@ const WHO_TO_VISIT = [
 ];
 
 const RESUME_WORDS = [
-  "resume", "continue", "carry on", "where was i", "unfinished", "unfinished record", "finish my record",
-  "jari rakho", "jaari rakho", "aage badho", "wahi se", "adhoora", "adhura",
-  "जारी रखो", "आगे बढ़ो", "वहीं से", "अधूरा", "अधूरा काम",
-  "தொடர்*", "தொடரு*", "பாதியில்*", "కొనసాగించు*", "కొనసాగు*", "అసంపూర్తి*",
+  ...INTENT_KEYWORDS.resume.filter((w) => w !== "chalu karo"),
+  "unfinished", "unfinished record", "finish my record", "adhoora", "adhura",
+  "अधूरा", "अधूरा काम", "பாதியில்*", "అసంపూర్తి*",
 ];
 
 const LANG_NAMES: Record<Lang, string[]> = {
@@ -332,8 +323,7 @@ export function parseCommand(transcript: string, ctx: CommandContext): Command {
 
   // Everything below may carry record data; let the extractor see it first.
   const extraction = extract(text, { lang: ctx.lang, today: ctx.today });
-  const dataFields = (["attendance", "hotMeals", "thrDistributed", "weightKg", "ageMonths", "category"] as const)
-    .filter((f) => extraction.fields[f]);
+  const dataFields = DATA_FIELDS.filter((f) => extraction.fields[f]);
   const carriesData = dataFields.length > 0 || extraction.observations.length > 0;
 
   if (!carriesData) {
