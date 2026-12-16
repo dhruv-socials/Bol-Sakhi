@@ -1,8 +1,8 @@
 /**
- * Database client factory. No "server-only" import so scripts/tests can use it.
- * - DATABASE_URL set  -> Neon serverless (WebSocket Pool, supports transactions)
- * - otherwise         -> embedded PGlite (./.pglite) for local development
- * - PGLITE_MEMORY=1   -> in-memory PGlite (tests)
+ * Database client factory. It has no "server-only" import, so scripts and tests can use it.
+ * - With DATABASE_URL set, it uses Neon serverless (a WebSocket Pool that supports transactions).
+ * - Otherwise it uses embedded PGlite in ./.pglite for local development.
+ * - With PGLITE_MEMORY=1, it uses in-memory PGlite for tests.
  */
 import { Pool } from "@neondatabase/serverless";
 import { drizzle as drizzleNeon, type NeonDatabase } from "drizzle-orm/neon-serverless";
@@ -24,7 +24,7 @@ export function getDb(): Db {
   if (process.env.VERCEL) {
     throw new Error("DATABASE_URL is required in deployed environments");
   }
-  // Local fallback: PGlite. Loaded lazily so it is never bundled into Neon deployments' hot path.
+  // Local fallback: PGlite. It loads lazily, so Neon deployments never load it on the request path.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { PGlite } = require("@electric-sql/pglite") as typeof import("@electric-sql/pglite");
   // eslint-disable-next-line @typescript-eslint/no-require-imports

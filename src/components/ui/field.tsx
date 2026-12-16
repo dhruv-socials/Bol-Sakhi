@@ -18,7 +18,7 @@ export interface FieldProps {
   children: (ids: { id: string; describedBy?: string; invalid: boolean }) => React.ReactNode;
 }
 
-/** Label + control + hint + error, with aria wiring. */
+/** Label, control, hint and error, with aria wiring. */
 export function Field({ label, hint, error, required, id, className, children }: FieldProps) {
   const auto = React.useId();
   const controlId = id ?? `f${auto}`;
@@ -26,14 +26,14 @@ export function Field({ label, hint, error, required, id, className, children }:
   const errId = error ? `${controlId}-err` : undefined;
   const describedBy = [errId, hintId].filter(Boolean).join(" ") || undefined;
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
+    <div className={cn("flex flex-col gap-2", className)}>
       <label htmlFor={controlId} className="text-sm font-medium text-ink-soft flex gap-2 items-baseline">
         {label}
         {required && <span className="text-xs font-normal text-muted">Required</span>}
       </label>
       {children({ id: controlId, describedBy, invalid: !!error })}
       {error && (
-        <p id={errId} role="alert" className="text-sm text-danger flex gap-1.5 items-start">
+        <p id={errId} role="alert" className="text-sm text-danger flex gap-2 items-start">
           <AlertCircle aria-hidden className="size-4 mt-0.5 shrink-0" />
           {error}
         </p>
@@ -48,9 +48,9 @@ export function Field({ label, hint, error, required, id, className, children }:
 }
 
 export const controlBase =
-  "w-full min-w-0 bg-surface text-ink rounded-[12px] border border-line-strong px-3.5 " +
+  "w-full min-w-0 bg-surface text-ink rounded-sm border border-line-strong px-4 " +
   "placeholder:text-muted/80 transition-[border-color,box-shadow] duration-[var(--duration-fast)] " +
-  "hover:border-[#aeaeb2] focus-visible:outline-none focus-visible:border-neel focus-visible:shadow-[0_0_0_4px_rgb(25_49_45/0.14)] " +
+  "hover:border-muted focus-visible:outline-none focus-visible:border-neel focus-visible:shadow-[0_0_0_4px_rgb(25_49_45/0.14)] " +
   "aria-[invalid=true]:border-danger aria-[invalid=true]:shadow-[0_0_0_4px_rgb(196_43_31/0.12)] disabled:bg-surface-sunk disabled:text-muted";
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -69,7 +69,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(function Inp
         controlBase,
         inputSize === "md" && "h-10 text-sm",
         inputSize === "touch" && "h-12 text-base",
-        inputSize === "xl" && "h-16 text-3xl num",
+        inputSize === "xl" && "h-16 text-2xl num",
         className,
       )}
       {...props}

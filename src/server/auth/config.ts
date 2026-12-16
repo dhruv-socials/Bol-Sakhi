@@ -35,7 +35,7 @@ function makeAuth() {
     ],
     emailAndPassword: {
       enabled: true,
-      // Accounts are provisioned by supervisors/admins (and the synthetic seed), not self sign-up.
+      // Supervisors, admins and the synthetic seed create accounts. Nobody can sign up on their own.
       disableSignUp: true,
       minPasswordLength: 8,
     },

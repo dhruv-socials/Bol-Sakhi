@@ -1,6 +1,6 @@
 /**
- * Validation of draft fields. Limits are configurable demo/domain constraints —
- * NOT official government rules. Issues are returned in priority order: the flow
+ * Validation of draft fields. Limits are configurable demo/domain constraints.
+ * They are NOT official government rules. Issues are returned in priority order: the flow
  * asks about the FIRST error only (one targeted question at a time).
  */
 import type { BeneficiaryCategory, DomainLimits, DraftKind, ExtractedField, FieldKey, ValidationIssue } from "./types";
@@ -26,7 +26,7 @@ export interface ValidateOptions {
   today: string;
   /** ISO dates of daily records that already exist for this centre (duplicate check). */
   existing?: string[];
-  /** Category of the resolved beneficiary (home visits) — selects the weight range. */
+  /** Category of the resolved beneficiary (home visits). It selects the weight range. */
   beneficiaryCategory?: BeneficiaryCategory;
   /** True when the spoken name matched several beneficiaries and none was chosen yet. */
   ambiguousBeneficiary?: boolean;

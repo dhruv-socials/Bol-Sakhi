@@ -52,7 +52,7 @@ export interface ProgressRingProps {
   value: number;
   size?: number;
   stroke?: number;
-  /** Accessible label, e.g. "3 of 4 visits done". */
+  /** Accessible label, for example "3 of 4 visits done". */
   label: string;
   tone?: "neel" | "success" | "haldi";
   children?: React.ReactNode;

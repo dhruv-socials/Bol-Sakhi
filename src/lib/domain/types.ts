@@ -46,7 +46,7 @@ export interface ExtractedField<T> {
   value: T;
   evidence: Evidence[];
   method: ExtractionMethod;
-  /** 0..1 — deterministic keyword-adjacent matches should be high, loose association lower. */
+  /** 0..1. Deterministic keyword-adjacent matches should score high, loose associations lower. */
   confidence: number;
 }
 
@@ -152,13 +152,13 @@ export interface ValidationIssue {
   params?: Record<string, string | number>;
 }
 
-/** Configurable demo/domain constraints — NOT official government rules. */
+/** Configurable demo/domain constraints. These are NOT official government rules. */
 export interface DomainLimits {
   maxAttendance: number; // e.g. 60
   maxThr: number; // e.g. 200
   childWeightKg: [number, number]; // e.g. [1.5, 30]
   adultWeightKg: [number, number]; // e.g. [30, 120]
-  weightDropConcernKg: number; // e.g. 0.3 — operational flag threshold, configurable
+  weightDropConcernKg: number; // e.g. 0.3. Configurable threshold for the operational flag.
 }
 
 /** Minimal beneficiary view used for matching (no sensitive fields). */

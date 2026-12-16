@@ -62,7 +62,7 @@ async function applyOne(db: Db, actor: Actor, op: ClientOp): Promise<OpResult> {
       if (!claim) {
         const [prior] = await tx.select().from(syncOps).where(eq(syncOps.clientOpId, op.clientOpId));
         if (prior.userId !== actor.id || prior.opType !== op.type) {
-          throw new OpRejected("op_id_reused", "Operation id is already in use");
+          throw new OpRejected("op_id_reused", "This operation id was already used for a different entry. Retry with a new id.");
         }
         const stored = prior.result as unknown as OpResult;
         return { ...stored, clientOpId: op.clientOpId, status: prior.status === "applied" ? "duplicate" : (stored?.status ?? "rejected") };
@@ -73,8 +73,8 @@ async function applyOne(db: Db, actor: Actor, op: ClientOp): Promise<OpResult> {
       return result;
     });
   } catch (e) {
-    // Conflicts/rejections are not recorded as applied, so a corrected retry with a NEW op id works,
-    // while replaying the same op id re-evaluates (state may have changed).
+    // Conflicts and rejections are not recorded as applied. A corrected retry with a NEW op id works,
+    // and a replay of the same op id runs the checks again because state may have changed.
     if (e instanceof OpRejected) {
       return { clientOpId: op.clientOpId, status: e.status, error: { code: e.code, message: e.message, details: e.details } };
     }
@@ -106,9 +106,9 @@ async function dispatch(tx: Tx, actor: Actor, op: ClientOp): Promise<Partial<OpR
 }
 
 function workerCentre(actor: Actor): string {
-  if (actor.role !== "worker") throw new OpRejected("forbidden", "Only workers record field data");
+  if (actor.role !== "worker") throw new OpRejected("forbidden", "Only field workers can save field records");
   const c = actor.centreIds[0];
-  if (!c) throw new OpRejected("no_centre", "You are not assigned to a centre");
+  if (!c) throw new OpRejected("no_centre", "You are not assigned to a centre. Ask your supervisor to add you to one.");
   return c;
 }
 
@@ -129,7 +129,7 @@ function validateDaily(date: string, p: { attendance: number; hotMeals: number; 
   const limits = serverLimits();
   assertNotFuture(date, "Record date");
   if (p.hotMeals > p.attendance) {
-    throw new OpRejected("meals_exceed_attendance", "Hot meals cannot exceed attendance", "rejected", { attendance: p.attendance, hotMeals: p.hotMeals });
+    throw new OpRejected("meals_exceed_attendance", "Hot meals cannot be more than attendance", "rejected", { attendance: p.attendance, hotMeals: p.hotMeals });
   }
   if (p.attendance > limits.maxAttendance) {
     throw new OpRejected("implausible", `Attendance above ${limits.maxAttendance} needs supervisor review`);
@@ -149,7 +149,7 @@ async function createDailyRecord(tx: Tx, actor: Actor, clientOpId: string, p: Da
     .where(and(eq(dailyRecords.centreId, centreId), eq(dailyRecords.recordDate, p.date)))
     .limit(1);
   if (existing[0]) {
-    throw new OpRejected("duplicate_record", "A daily record already exists for this date", "conflict", existing[0].workerId === actor.id ? {
+    throw new OpRejected("duplicate_record", "A daily record already exists for this date. Open it to make a correction.", "conflict", existing[0].workerId === actor.id ? {
       recordId: existing[0].id,
       version: existing[0].version,
     } : undefined);
@@ -223,7 +223,7 @@ function validateWeight(category: typeof beneficiaries.$inferSelect.category, we
   const limits = serverLimits();
   const [lo, hi] = category === "child" ? limits.childWeightKg : limits.adultWeightKg;
   if (weightKg < lo || weightKg > hi) {
-    throw new OpRejected("weight_out_of_range", `Weight ${weightKg} kg is outside the expected range ${lo}–${hi} kg`, "rejected", { lo, hi });
+    throw new OpRejected("weight_out_of_range", `Weight ${weightKg} kg is outside the expected range of ${lo} to ${hi} kg. Check the scale reading.`, "rejected", { lo, hi });
   }
 }
 
@@ -326,12 +326,12 @@ async function nextDisplayId(tx: Tx, centreId: string) {
 
 async function createBeneficiary(tx: Tx, actor: Actor, clientOpId: string, p: BenPayload) {
   const centreId = workerCentre(actor);
-  if (p.category === "child" && !p.dateOfBirth) throw new OpRejected("missing_required", "Date of birth (or age) is required for a child");
+  if (p.category === "child" && !p.dateOfBirth) throw new OpRejected("missing_required", "Enter a date of birth or age for a child");
   if (p.dateOfBirth) assertNotFuture(p.dateOfBirth, "Date of birth");
   const [clash] = await tx.select({ id: beneficiaries.id }).from(beneficiaries).where(eq(beneficiaries.id, p.id)).limit(1);
   if (clash) throw new OpRejected("id_conflict", "Beneficiary id already exists", "conflict");
 
-  // Same name is allowed (names are not identities) — report possible duplicates so the UI can warn.
+  // Two beneficiaries may share a name, because a name is not an identity. Report possible duplicates so the UI can warn.
   const sameName = await tx
     .select({ id: beneficiaries.id })
     .from(beneficiaries)
@@ -375,7 +375,7 @@ async function correctRecord(tx: Tx, actor: Actor, clientOpId: string, p: Correc
     if (!r || !actor.centreIds.includes(r.centreId)) throw new OpRejected("not_found", "Record not found");
     if (actor.role === "worker" && r.workerId !== actor.id) throw new OpRejected("forbidden", "Only the recording worker can correct this record");
     if (r.version !== p.baseVersion) {
-      throw new OpRejected("version_conflict", "This record changed since you opened it", "conflict", { currentVersion: r.version, current: { attendance: r.attendance, hotMeals: r.hotMeals, thrDistributed: r.thrDistributed, date: r.recordDate } });
+      throw new OpRejected("version_conflict", "This record changed since you opened it. Reload it and try again.", "conflict", { currentVersion: r.version, current: { attendance: r.attendance, hotMeals: r.hotMeals, thrDistributed: r.thrDistributed, date: r.recordDate } });
     }
     const next = {
       attendance: p.changes.attendance ?? r.attendance,
@@ -394,7 +394,7 @@ async function correctRecord(tx: Tx, actor: Actor, clientOpId: string, p: Correc
         evidence: p.evidence ?? r.evidence,
       })
       .where(and(eq(dailyRecords.id, r.id), eq(dailyRecords.version, r.version))).returning({ id: dailyRecords.id });
-    if (!updated) throw new OpRejected("version_conflict", "This record changed since you opened it", "conflict");
+    if (!updated) throw new OpRejected("version_conflict", "This record changed since you opened it. Reload it and try again.", "conflict");
     await tx.insert(recordVersions).values({
       id: randomUUID(),
       recordType: "daily_record",
@@ -414,7 +414,7 @@ async function correctRecord(tx: Tx, actor: Actor, clientOpId: string, p: Correc
   if (!v || !actor.centreIds.includes(v.centreId)) throw new OpRejected("not_found", "Record not found");
   if (actor.role === "worker" && v.workerId !== actor.id) throw new OpRejected("forbidden", "Only the recording worker can correct this record");
   if (v.version !== p.baseVersion) {
-    throw new OpRejected("version_conflict", "This record changed since you opened it", "conflict", { currentVersion: v.version });
+    throw new OpRejected("version_conflict", "This record changed since you opened it. Reload it and try again.", "conflict", { currentVersion: v.version });
   }
   const targetId = p.changes.beneficiaryId ?? v.beneficiaryId;
   // Lock timelines in a stable order before changing either of them.
@@ -424,7 +424,7 @@ async function correctRecord(tx: Tx, actor: Actor, clientOpId: string, p: Correc
   const target = timeline.find((b) => b.id === targetId);
   if (!target || target.centreId !== v.centreId) throw new OpRejected("unknown_beneficiary", "Beneficiary not found in this centre");
   if (targetId !== v.beneficiaryId) {
-    if (v.taskId) throw new OpRejected("task_mismatch", "A visit linked to a task cannot change beneficiary");
+    if (v.taskId) throw new OpRejected("task_mismatch", "A visit linked to a task cannot move to another beneficiary");
     await assertAssignedBeneficiary(tx, actor, targetId);
   }
   const next = {
@@ -446,7 +446,7 @@ async function correctRecord(tx: Tx, actor: Actor, clientOpId: string, p: Correc
       evidence: p.evidence ?? v.evidence,
     })
     .where(and(eq(homeVisits.id, v.id), eq(homeVisits.version, v.version))).returning({ id: homeVisits.id });
-  if (!updated) throw new OpRejected("version_conflict", "This record changed since you opened it", "conflict");
+  if (!updated) throw new OpRejected("version_conflict", "This record changed since you opened it. Reload it and try again.", "conflict");
   await tx.insert(recordVersions).values({
     id: randomUUID(),
     recordType: "home_visit",
@@ -457,7 +457,7 @@ async function correctRecord(tx: Tx, actor: Actor, clientOpId: string, p: Correc
     reason: p.reason ?? "correction",
     clientOpId,
   });
-  // Concern flags are recalculated from the corrected observation; stale ones are superseded.
+  // Recalculate concern flags from the corrected observation and supersede stale ones.
   await recomputeConcernsForVisit(tx, v.id);
   if (v.beneficiaryId !== next.beneficiaryId || v.visitDate !== next.visitDate || v.weightKg !== next.weightKg) {
     if (v.weightKg != null) await recomputeNextWeightConcerns(tx, v.beneficiaryId, v.centreId, v.visitDate);

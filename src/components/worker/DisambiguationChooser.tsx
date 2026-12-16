@@ -54,9 +54,9 @@ function askedName(heard: string, candidates: BeneficiaryCandidate[]) {
 
 export interface DisambiguationChooserProps {
   lang: Lang;
-  /** The name as heard, e.g. "Meena". */
+  /** The name as heard, for example "Meena". */
   heardName: string;
-  /** 2–4 candidates. */
+  /** 2 to 4 candidates. */
   candidates: BeneficiaryCandidate[];
   onSelect: (id: string) => void;
   /** None of these: offers register/search instead. */
@@ -98,7 +98,7 @@ export function DisambiguationChooser({ lang, heardName, candidates, onSelect, o
                 )}
               >
                 <span className="flex w-14 shrink-0 flex-col items-center">
-                  <span className="num text-4xl leading-none text-neel">{i + 1}</span>
+                  <span className="num text-2xl leading-none text-neel">{i + 1}</span>
                   <span className="text-xs text-muted">{o[i]}</span>
                 </span>
                 <span className="flex flex-1 min-w-0 flex-col">

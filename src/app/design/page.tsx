@@ -55,7 +55,7 @@ export default function FoundationsPage() {
   return (
     <div className="flex flex-col gap-12">
       <header className="max-w-3xl">
-        <h1 className="text-3xl font-bold">
+        <h1 className="text-2xl font-semibold">
           Bol Sakhi design system
         </h1>
         <p className="mt-2 text-lg text-ink-soft">
@@ -79,7 +79,7 @@ export default function FoundationsPage() {
           {colours.map(([n, hex, use]) => (
             <li key={n} className="overflow-hidden rounded-sm border border-line bg-surface">
               <span className="block h-14" style={{ background: hex }} />
-              <span className="block px-2.5 py-2 text-sm">
+              <span className="block px-3 py-2 text-sm">
                 <span className="font-semibold">{n}</span> <span className="text-muted">{hex}</span>
                 <br />
                 <span className="text-ink-soft">{use}</span>
@@ -92,7 +92,7 @@ export default function FoundationsPage() {
       <Section id="type" title="Type" note="Anek in four matched scripts. Condensed bold numerals carry read-backs and metrics.">
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="flex flex-col gap-3">
-            <p className="text-3xl font-bold">Today&apos;s work</p>
+            <p className="text-2xl font-semibold">Today&apos;s work</p>
             <p className="text-2xl font-semibold">Namaste, Priya</p>
             <p className="text-xl font-semibold">How many children came today?</p>
             <p className="text-base">Records saved on this phone will sync when the network returns.</p>

@@ -27,7 +27,7 @@ it("returns 400 for malformed request JSON and invalid export dates", async () =
     method: "POST", body: "{", headers: { "content-type": "application/json" },
   }));
   expect(response.status).toBe(400);
-  expect(await response.json()).toMatchObject({ message: "Invalid JSON body" });
+  expect(await response.json()).toMatchObject({ message: "The request body is not valid JSON" });
   const invalidExport = await exportDaily(new Request("http://localhost/api/export/daily?to=2026-02-30"));
   expect(invalidExport.status).toBe(400);
 });

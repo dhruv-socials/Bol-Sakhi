@@ -1,11 +1,11 @@
 /**
  * Sakhi's assistant layer: what a language model may ask the app to do.
  *
- * The deterministic grammar (commands.ts) answers first. When it cannot place a
+ * The deterministic grammar (commands.ts) answers first. When it cannot match a
  * request ("let's finish today's visits", "how many children have I registered?",
  * "make the voice slower… no, put it in Tamil"), the model reads the request
  * plus a small set of facts about the worker's day and picks ONE action from a
- * closed list. This module is the contract both sides trust:
+ * closed list. This module defines the rules both sides follow:
  *
  *  - ASSIST_ACTIONS is the complete list. There is no free-form action, no
  *    delete, no approval, no task assignment: a worker's account cannot do those,
@@ -42,7 +42,7 @@ export const ASSIST_ACTIONS = [
   "noisy_on",
   "noisy_off",
   "voice_mode_off",
-  "answer",            // reply: an answer grounded in the facts
+  "answer",            // reply: an answer based only on the facts
   "not_allowed",       // reply: why the worker's account cannot do this
   "unclear",           // reply: a short question asking what they meant
 ] as const;
@@ -100,7 +100,7 @@ const unclear = (reply = ""): AssistAction => ({ action: "unclear", target: null
 
 /**
  * Accepts only a well-formed action the worker's account may take.
- * `facts` grounds spoken answers: every number in an answer must come from them.
+ * `facts` limits spoken answers. Every number in an answer must come from them.
  */
 export function verifyAssistAction(raw: unknown, facts: AssistFacts): AssistAction {
   if (!raw || typeof raw !== "object") return unclear();
@@ -126,7 +126,7 @@ export function verifyAssistAction(raw: unknown, facts: AssistFacts): AssistActi
       return target && (LANGS as readonly string[]).includes(target) ? { action, target, reply: "" } : unclear(reply);
     case "answer": {
       if (!reply) return unclear();
-      // Grounding: an answer may not state a number the facts do not contain.
+      // An answer may not state a number the facts do not contain.
       const known = new Set(numbersIn(JSON.stringify(facts)));
       if (numbersIn(reply).some((n) => !known.has(n))) return unclear();
       return { action, target: null, reply };

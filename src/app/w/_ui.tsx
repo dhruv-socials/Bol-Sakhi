@@ -37,7 +37,7 @@ export function WorkerLoading() {
 
 export function PageHeading({ title, action }: { title: string; action?: ReactNode }) {
   return <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
-    <h1 className="text-[34px] font-semibold leading-tight tracking-[-0.03em] break-words">{title}</h1>
+    <h1 className="text-2xl font-semibold leading-tight break-words">{title}</h1>
     {action}
   </div>;
 }
@@ -52,8 +52,8 @@ function SyncPill({ lang, sync }: { lang: Lang; sync: SyncSnapshot }) {
   const action = online && !syncing && (pending > 0 || failed > 0);
   const content = <><Icon aria-hidden className={cn("size-3.5 shrink-0", syncing && "animate-spin")} /><span className="truncate">{label}</span></>;
   return action
-    ? <button type="button" onClick={() => void retryAll().catch(() => undefined)} className={cn("inline-flex min-h-8 max-w-[14rem] items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-[scale] duration-[var(--duration-fast)] ease-[var(--ease-out)] active:scale-(--press-sm)", tone)}>{content}</button>
-    : <span className={cn("inline-flex min-h-8 max-w-[14rem] items-center gap-1.5 rounded-full px-3 text-xs font-semibold", tone)}>{content}</span>;
+    ? <button type="button" onClick={() => void retryAll().catch(() => undefined)} className={cn("inline-flex min-h-8 max-w-[14rem] items-center gap-2 rounded-[8px] px-3 text-xs font-semibold transition-[scale] duration-[var(--duration-fast)] ease-[var(--ease-out)] active:scale-(--press-sm)", tone)}>{content}</button>
+    : <span className={cn("inline-flex min-h-8 max-w-[14rem] items-center gap-2 rounded-[8px] px-3 text-xs font-semibold", tone)}>{content}</span>;
 }
 
 function Dock({ data, online, refresh }: { data: WorkerData; online: boolean; refresh: () => Promise<void> }) {
@@ -70,7 +70,7 @@ export function WorkerShell({ children }: { children: ReactNode }) {
   if (status === "signed-out") {
     return <main className="mx-auto mt-16 grid w-full max-w-md justify-items-center gap-4 px-4 text-center" lang={lang}>
       <LogoMark size={52} />
-      <h1 className="text-2xl font-bold">{t(lang, "auth.sessionExpired")}</h1>
+      <h1 className="text-2xl font-semibold">{t(lang, "auth.sessionExpired")}</h1>
       <Link className={buttonVariants()} href="/login">{t(lang, "auth.signIn")}</Link>
     </main>;
   }
@@ -83,7 +83,7 @@ export function WorkerShell({ children }: { children: ReactNode }) {
     </main>;
   }
 
-  if (talk) return <div lang={lang} className="min-h-dvh bg-[#e5e8df]"><div className="mx-auto min-h-dvh max-w-[430px] bg-page">{children}</div></div>;
+  if (talk) return <div lang={lang} className="min-h-dvh bg-surface-strong"><div className="mx-auto min-h-dvh max-w-[430px] bg-page">{children}</div></div>;
 
   const isActive = (href: string) => href === "/w" ? pathname === href : pathname === href || pathname.startsWith(href + "/");
   const label = (key: MessageKey | "profile") => key === "profile" ? copy(lang, "profile") : t(lang, key);
@@ -92,15 +92,15 @@ export function WorkerShell({ children }: { children: ReactNode }) {
   // muted backdrop on laptops (supervisors use /s for the wide console).
   return (
     <VoiceScreenProvider>
-    <div lang={lang} className="min-h-dvh bg-[#e5e8df]">
+    <div lang={lang} className="min-h-dvh bg-surface-strong">
       <div className="relative mx-auto min-h-dvh w-full max-w-[430px] bg-page pb-[calc(9.5rem+env(safe-area-inset-bottom))] min-[431px]:border-x min-[431px]:border-line">
-        <a href="#worker-main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-2 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2">{copy(lang, "skip")}</a>
+        <a href="#worker-main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-2 focus:z-50 focus:rounded-sm focus:bg-surface focus:px-4 focus:py-2">{copy(lang, "skip")}</a>
         <div className="sticky top-0 z-30 flex h-0 justify-end px-4 print:hidden">
           {/* Live region stays mounted so each sync change is announced; the pill inside keeps its button role. */}
           <div role="status" className="pt-3"><SyncPill lang={lang} sync={sync} /></div>
         </div>
 
-        <div className="px-[19px]">
+        <div className="px-5">
           {status === "offline-cache" && <Notice className="mt-12" tone="offline" title={copy(lang, "cached")}>{sync.online ? t(lang, "errors.loadFailed") : t(lang, "sync.offlineBody")}</Notice>}
           {sync.needsAttention > 0 && pathname !== "/w/records" && <Link className="mt-12 inline-flex min-h-11 items-center font-semibold text-neel" href="/w/records#sync">{copy(lang, "syncQueue")} ({sync.needsAttention})</Link>}
           <main id="worker-main" tabIndex={-1} className="grid grid-cols-[minmax(0,1fr)] gap-6 pt-12 pb-6 outline-none">{children}</main>
@@ -114,9 +114,9 @@ export function WorkerShell({ children }: { children: ReactNode }) {
             return <li key={href} className="relative min-w-0">
               {active && <span aria-hidden className="absolute inset-x-5 top-0 h-[3px] rounded-b-full bg-neel" />}
               <Link href={href} aria-current={active ? "page" : undefined}
-                className={cn("flex min-h-16 flex-col items-center justify-center gap-1 px-0.5 text-center text-[12px] leading-tight active:bg-surface-sunk",
+                className={cn("flex min-h-16 flex-col items-center justify-center gap-1 px-0.5 text-center text-2xs leading-tight active:bg-surface-sunk",
                   active ? "font-semibold text-neel" : "text-muted")}>
-                <Icon aria-hidden className="size-[22px] shrink-0" strokeWidth={active ? 2.2 : 1.7} />
+                <Icon aria-hidden className="size-6 shrink-0" strokeWidth={active ? 2.2 : 1.7} />
                 {/* Wraps to two lines instead of truncating: Tamil labels are wider than a 64px tab. */}
                 <span className="w-full [overflow-wrap:anywhere] line-clamp-2">{label(key)}</span>
               </Link>

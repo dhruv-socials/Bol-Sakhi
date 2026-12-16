@@ -1,6 +1,6 @@
 /**
- * Spoken prompt copy in en / hi / ta / te, read-back builders and the daily briefing.
- * Numbers are rendered as digits (TTS speaks them in the voice's language).
+ * Spoken prompt copy in English, Hindi, Tamil and Telugu, read-back builders and the daily briefing.
+ * Numbers stay as digits. The TTS voice speaks them in its own language.
  * Strings marked `// REVIEW` need native-speaker review before production use.
  */
 import type {
@@ -250,7 +250,7 @@ const opt = (v: unknown, s: string) => (v !== undefined && v !== null && v !== "
 
 const COPY: Record<Lang, Copy> = {
   en: {
-    ask_intent: () => "Hello! What would you like to record — attendance, a home visit, or a new registration?",
+    ask_intent: () => "Hello! What would you like to record? Attendance, a home visit, or a new registration?",
     ask_field: (p) => ASK.en[p.field as FieldKey] ?? `Please tell me the ${label("en", p.field)}.`,
     conflict_meals_attendance: (p) =>
       `You said ${p.hotMeals} hot meals, but attendance is ${p.attendance}. Meals can't be more than attendance. How many children got a hot meal?`,
@@ -271,7 +271,7 @@ const COPY: Record<Lang, Copy> = {
     not_understood: () => "Sorry, I didn't understand that.",
     repeat_please: () => "Sorry, I couldn't hear that clearly. Please say it again.",
     still_there: () => "Are you still there?",
-    paused: () => "I've paused. Your draft is kept safely. Say resume when you're ready.",
+    paused: () => "I've paused. I'm keeping your draft. Say resume when you're ready.",
     offer_guided: () => "Let's go step by step. I'll ask one thing at a time.",
     correction_applied: (p) => `Okay, changed ${label("en", p.field)} to ${p.value}.`,
     confirm_ambiguous: () => "Please say yes to save, or tell me what to change.",
@@ -384,7 +384,7 @@ export function renderPrompt(lang: Lang, prompt: Prompt): string {
 }
 
 // ---------------------------------------------------------------------------
-// Read-back builders (Prompt objects carry every critical value)
+// Read-back builders. Each Prompt carries every value the worker must confirm.
 // ---------------------------------------------------------------------------
 
 export function readbackDaily(lang: Lang, f: DailyRecordFields, today?: string): Prompt {

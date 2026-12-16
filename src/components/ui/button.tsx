@@ -13,28 +13,28 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        /** Filled indigo, the main action on a screen. */
+        /** Filled pine, the main action on a screen. */
         primary: "bg-neel text-page hover:bg-neel-strong",
         /** Tinted; the alternative to primary ("Change" next to "Confirm"). */
-        secondary: "bg-[#e9ebe2] text-neel hover:bg-[#dfe2d6]",
+        secondary: "bg-surface-strong text-neel hover:bg-line",
         /** Plain white with a soft shadow, for actions sitting on the grey page. */
         plain: "bg-transparent text-neel underline-offset-4 hover:underline",
         /** Low emphasis, inline. */
         ghost: "bg-transparent text-neel hover:bg-neel-wash",
         /** Destructive or cancelling actions. */
         danger: "bg-danger text-white hover:brightness-95",
-        /** Turmeric, reserved for actions next to the voice orb ("Speak again"). */
+        /** Pine, reserved for actions next to the voice orb ("Speak again"). */
         voice: "bg-neel text-page hover:bg-neel-strong",
         /** Quiet text link styling. */
         link: "bg-transparent text-neel underline underline-offset-4 decoration-2 px-0 h-auto active:scale-100",
       },
       size: {
-        sm: "min-h-9 px-3.5 py-1.5 text-sm rounded-full whitespace-nowrap",
-        md: "min-h-11 px-4 py-2 text-[0.9375rem] rounded-[12px]",
+        sm: "min-h-9 px-4 py-1.5 text-sm rounded-[8px] whitespace-nowrap",
+        md: "min-h-11 px-4 py-2 text-sm rounded-sm",
         /** Worker default: 48px. */
-        touch: "min-h-12 px-5 py-2.5 text-base rounded-[14px]",
+        touch: "min-h-12 px-5 py-2.5 text-base rounded-sm",
         /** Big confirm / change on worker read-backs: 56px. */
-        xl: "min-h-14 px-6 py-3 text-lg rounded-[16px]",
+        xl: "min-h-14 px-6 py-3 text-lg rounded-[12px]",
       },
       block: { true: "w-full" },
     },
@@ -45,7 +45,7 @@ export const buttonVariants = cva(
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
-  /** Render as child element (e.g. a Next.js Link). */
+  /** Render as child element (for example a Next.js Link). */
   asChild?: boolean;
   /** Shows a spinner, sets aria-busy and disables the button. */
   loading?: boolean;

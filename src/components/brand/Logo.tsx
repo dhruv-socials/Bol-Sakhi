@@ -33,14 +33,14 @@ export interface LogoProps extends LogoMarkProps {
   withScript?: boolean;
 }
 
-/** Mark + wordmark. Accessible name "Bol Sakhi". */
+/** Mark and wordmark. Accessible name "Bol Sakhi". */
 export function Logo({ size = 32, className, surface = "on-light", withScript }: LogoProps) {
   return (
-    <span role="img" aria-label="Bol Sakhi" className={cn("inline-flex items-center gap-2.5", className)}>
+    <span role="img" aria-label="Bol Sakhi" className={cn("inline-flex items-center gap-3", className)}>
       <LogoMark size={size} surface={surface} />
       <span className="flex flex-col leading-none">
         <span
-          className={cn("font-bold tracking-tight", surface === "on-dark" ? "text-white" : "text-ink")}
+          className={cn("font-semibold tracking-tight", surface === "on-dark" ? "text-white" : "text-ink")}
           style={{ fontSize: size * 0.62 }}
         >
           Bol Sakhi

@@ -45,7 +45,7 @@ export function Badge({ tone = "neutral", className, ...props }: BadgeProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-[6px] px-1.5 py-px text-xs font-semibold leading-5 whitespace-nowrap",
+        "inline-flex items-center gap-1 rounded-xs px-1.5 py-px text-xs font-semibold leading-5 whitespace-nowrap",
         toneClass[tone],
         className,
       )}
@@ -66,14 +66,14 @@ export interface StatusPillProps {
   className?: string;
 }
 
-/** Status = icon + text + tone. */
+/** Status shown as an icon, text and tone. */
 export function StatusPill({ tone, children, icon, busy, size = "md", className }: StatusPillProps) {
   const Icon = toneIcon[tone];
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full font-medium whitespace-nowrap",
-        size === "sm" ? "px-2 py-0.5 text-xs" : "px-2.5 py-1 text-sm",
+        "inline-flex items-center gap-2 font-medium whitespace-nowrap",
+        size === "sm" ? "rounded-xs px-2 py-0.5 text-xs" : "rounded-[8px] px-3 py-1 text-sm",
         toneClass[tone],
         className,
       )}

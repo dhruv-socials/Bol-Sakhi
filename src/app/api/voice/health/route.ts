@@ -1,5 +1,5 @@
 /**
- * GET /api/voice/health → { ok:true, data: ProviderHealth[], candidates: { stt, tts, llm } }
+ * GET /api/voice/health returns { ok:true, data: ProviderHealth[], candidates: { stt, tts, llm } }
  * Diagnostics only: provider ids, models, circuit state, latency. No keys, no transcripts.
  */
 import { requireActor } from "@/server/auth/guard";

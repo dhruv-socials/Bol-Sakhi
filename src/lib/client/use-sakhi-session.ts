@@ -310,7 +310,7 @@ export function useSakhiSession(options: SessionOptions) {
       await send({ type: "START", kind }, signal);
       return;
     }
-    // Preselect an assigned beneficiary for a linked task before presenting a question.
+    // Preselect an assigned beneficiary for a linked task before asking a question.
     const now = new Date().toISOString();
     const draft: Draft = { id: crypto.randomUUID(), kind, fields: {}, turns: [], createdAt: now, updatedAt: now };
     current.current = { ...current.current, draft };

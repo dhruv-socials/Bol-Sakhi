@@ -20,7 +20,7 @@ export interface ReadbackItem {
   label: string;
   /** Formatted value. Numbers render in large condensed numerals. */
   value: string;
-  /** Unit shown small after the value, e.g. "kg". */
+  /** Unit shown small after the value, for example "kg". */
   unit?: string;
   /** Text values (names, dates) render at body size instead of numerals. */
   kind?: "number" | "text";
@@ -28,7 +28,7 @@ export interface ReadbackItem {
 
 export interface ConfirmationCardProps {
   lang: Lang;
-  /** e.g. "Daily record, 13 Dec". */
+  /** For example "Daily record, 13 Dec". */
   title: string;
   items: ReadbackItem[];
   /** Observations / notes summary, plain text. */
@@ -68,7 +68,7 @@ export function ConfirmationCard({ lang, title, items, notes, state = "idle", er
       <header className={cn("px-4 pt-4 pb-2", done ? "bg-success-wash" : "bg-neel-wash")}>
         <p className={cn("text-sm font-semibold", done ? "text-success" : "text-neel")}>
           {done ? (
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-2">
               {state === "saved_offline" ? <CloudOff aria-hidden className="size-4" /> : <CheckCircle2 aria-hidden className="size-4" />}
               {state === "saved_offline" ? t(lang, "records.savedOffline") : t(lang, "common.saved")}
             </span>
@@ -103,7 +103,7 @@ export function ConfirmationCard({ lang, title, items, notes, state = "idle", er
                 )}
                 {it.unit && <span className="text-base text-ink-soft">{it.unit}</span>}
               </dd>
-              {!done && <Pencil aria-hidden className="size-4 text-[#704c7e]" />}
+              {!done && <Pencil aria-hidden className="size-4 text-haldi-strong" />}
             </button>
           </div>
         ))}

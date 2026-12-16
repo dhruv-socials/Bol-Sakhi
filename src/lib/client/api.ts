@@ -29,7 +29,7 @@ async function fetchOnce<T>(url: string): Promise<Loaded<T>> {
   }
 }
 
-/** Tiny polling fetch hook: lightweight live updates without websockets. */
+/** Small polling fetch hook. It refreshes data without websockets. */
 export function useApi<T>(url: string | null, opts: { pollMs?: number } = {}) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<ApiError | null>(null);

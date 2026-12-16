@@ -87,7 +87,7 @@ test("cloud speech failures keep typed input, deterministic interpretation, and 
     await page.waitForFunction(() => document.documentElement.dataset.testMicReady === "true");
     await page.getByRole("button", { name: /stop/i }).first().click();
     expect((await transcribe).ok()).toBe(false);
-    await expect(page.getByText(/Speech could not be transcribed/)).toBeVisible();
+    await expect(page.getByText(/Sakhi could not make out your words/)).toBeVisible();
 
     const interpretation = page.waitForResponse((response) => response.url().endsWith("/api/voice/interpret"));
     const date = addDays(todayIST(), -15);

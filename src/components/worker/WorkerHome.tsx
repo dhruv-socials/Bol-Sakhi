@@ -43,14 +43,14 @@ export interface WorkerHomeProps {
   onSyncNow?: () => void;
   /** Manual fallback ("Type instead"). */
   onTypeInstead?: () => void;
-  /** Slot above the header, e.g. <ConnectionBanner/>. */
+  /** Slot above the header, for example <ConnectionBanner/>. */
   banner?: React.ReactNode;
   className?: string;
 }
 
 /**
  * The worker's day on one screen: who and where, what's due, whether work is
- * safe, the supervisor's last word — and the voice disc in thumb reach.
+ * safe, the supervisor's last word, and the voice disc in thumb reach.
  */
 export function WorkerHome({
   identity,
@@ -87,7 +87,7 @@ export function WorkerHome({
               {identity.centreName}
               {identity.centreCode && ` (${identity.centreCode})`}
             </p>
-            <h1 className="text-2xl font-bold leading-tight">
+            <h1 className="text-2xl font-semibold leading-tight">
               {t(lang, "home.greeting", { name: firstName })}
             </h1>
             <p className="text-sm text-ink-soft">{fmtDate(lang, today, { weekday: "long", day: "numeric", month: "long" })}</p>
@@ -95,7 +95,7 @@ export function WorkerHome({
           <button
             type="button"
             onClick={onChangeLanguage}
-            className="inline-flex h-12 items-center gap-1.5 rounded-full border-2 border-line bg-surface px-3.5 text-sm font-semibold hover:border-line-strong"
+            className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-line bg-surface px-4 text-sm font-semibold hover:border-line-strong"
           >
             <Languages aria-hidden className="size-4 text-neel" />
             <span lang={lang}>{LANG_LABELS[lang]}</span>
@@ -201,7 +201,7 @@ function SummaryRow({ n, label, onClick, tone }: { n: number; label: string; onC
   return (
     <li>
       <button type="button" onClick={onClick} className="flex w-full min-h-16 items-center gap-4 px-4 py-2 text-left hover:bg-surface-sunk active:bg-surface-sunk">
-        <span className={cn("num w-12 text-center text-[2.75rem] leading-none", tone === "pending" ? "text-pending" : n === 0 ? "text-muted" : "text-neel")}>
+        <span className={cn("num w-12 text-center text-2xl leading-none", tone === "pending" ? "text-pending" : n === 0 ? "text-muted" : "text-neel")}>
           {n}
         </span>
         <span className="flex-1 font-semibold">{label}</span>

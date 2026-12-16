@@ -85,7 +85,7 @@ export function RecordDetails({ id, kind }: { id: string; kind: RecordKind }) {
     <PageHeading title={title} />
     <section className="grid gap-4 rounded-md border border-line bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold">{copy(lang, "currentVersion")}</h2>
+        <h2 className="text-xl font-semibold">{copy(lang, "currentVersion")}</h2>
         <div className="flex flex-wrap gap-2">
           <StatusPill tone="neutral">{t(lang, "records.version", { number: row.version })}</StatusPill>
           <StatusPill tone={reviewStatus[row.reviewStatus].tone}>{reviewLabel(lang, row.reviewStatus)}</StatusPill>
@@ -132,7 +132,7 @@ export function RecordDetails({ id, kind }: { id: string; kind: RecordKind }) {
       onConflict={() => { setSaved("conflict"); setEditing(false); void detail.reload(); }} />}
 
     <section className="grid gap-3 rounded-md border border-line bg-surface p-4 sm:p-5">
-      <h2 className="text-xl font-bold">{copy(lang, "versionHistory")}</h2>
+      <h2 className="text-xl font-semibold">{copy(lang, "versionHistory")}</h2>
       {!live && (detail.loading ? <WorkerLoading /> : <Notice tone="offline" title={copy(lang, "historyOffline")}
         action={sync.online && <Button type="button" variant="ghost" size="md" onClick={() => void detail.reload()}>{t(lang, "common.retry")}</Button>} />)}
       {live?.versions.map((item) => <details key={item.version} className="rounded-sm border border-line p-3" open={item.version === row.version || undefined}>
@@ -146,7 +146,7 @@ export function RecordDetails({ id, kind }: { id: string; kind: RecordKind }) {
     </section>
 
     <section className="grid gap-3 rounded-md border border-line bg-surface p-4 sm:p-5">
-      <h2 className="text-xl font-bold">{t(lang, "supervisor.feedback")}</h2>
+      <h2 className="text-xl font-semibold">{t(lang, "supervisor.feedback")}</h2>
       {!feedback.length && <EmptyState title={t(lang, "records.reviewStatusPending")} className="!p-2 !items-start" />}
       {feedback.map((item) => <article key={item.id} className="rounded-sm bg-neel-wash/50 p-3">
         <p className="text-sm text-neel">{item.supervisorName} · {fmtDate(lang, String(item.createdAt))} · {t(lang, "records.version", { number: item.recordVersion })}</p>

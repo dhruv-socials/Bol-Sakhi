@@ -1,6 +1,6 @@
 /**
  * Level-3 STT fallback: the browser's Web Speech API (webkitSpeechRecognition).
- * NOTE: on Chrome/Android this usually streams audio to the vendor's cloud, so it typically
+ * NOTE: on Chrome/Android this usually streams audio to the vendor's cloud, so it
  * REQUIRES INTERNET and is not an offline fallback. Indic support varies by device.
  */
 import type { Lang } from "@/lib/domain/types";

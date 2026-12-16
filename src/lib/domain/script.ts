@@ -93,7 +93,7 @@ export function tokenize(text: string): Token[] {
 }
 
 // ---------------------------------------------------------------------------
-// Transliteration (loose, for matching only — not a scholarly scheme)
+// Transliteration (loose, for matching only, not a scholarly scheme)
 // ---------------------------------------------------------------------------
 
 interface TranslitTable {
@@ -218,7 +218,7 @@ export function transliterate(text: string): string {
 
 /**
  * Loose phonetic key: transliterate native scripts, then collapse vowel length,
- * aspirates (bh→b, th→t …), v/w, sh/s, z/j, doubled letters and a trailing 'a'.
+ * aspirates (bh to b, th to t and so on), v/w, sh/s, z/j, doubled letters and a trailing 'a'.
  */
 export function phoneticKey(text: string): string {
   let s = transliterate(text).toLowerCase();

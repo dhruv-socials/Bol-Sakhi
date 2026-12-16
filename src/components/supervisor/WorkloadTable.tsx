@@ -15,7 +15,7 @@ export interface WorkerLoad {
   overdue: number;
   completedThisWeek: number;
   pendingReview: number;
-  /** Human text, e.g. "2 h ago". */
+  /** Human text, for example "2 h ago". */
   lastActive?: string;
 }
 
@@ -32,7 +32,7 @@ export interface WorkloadTableProps {
 
 type Key = "name" | "openTasks" | "overdue" | "completedThisWeek" | "pendingReview";
 
-/** Who has how much work. Sortable; overdue is flagged with icon + number. */
+/** Open work per worker. Sortable; overdue work is flagged with an icon and a number. */
 export function WorkloadTable({ workers, capacity = 12, onOpenWorker, onAssign, status = "ready", onRetry, className }: WorkloadTableProps) {
   const [sort, setSort] = React.useState<{ key: Key; dir: SortDir }>({ key: "overdue", dir: "desc" });
   const rows = React.useMemo(() => {
@@ -94,7 +94,7 @@ export function WorkloadTable({ workers, capacity = 12, onOpenWorker, onAssign, 
           return (
             <TR key={w.id}>
               <TD>
-                <button type="button" onClick={() => onOpenWorker?.(w.id)} className="flex items-center gap-2.5 text-left hover:underline">
+                <button type="button" onClick={() => onOpenWorker?.(w.id)} className="flex items-center gap-3 text-left hover:underline">
                   <Avatar name={w.name} size="sm" />
                   <span className="flex flex-col">
                     <span className="font-semibold text-ink">{w.name}</span>
@@ -138,7 +138,7 @@ export function WorkloadTable({ workers, capacity = 12, onOpenWorker, onAssign, 
                   <button
                     type="button"
                     onClick={() => onAssign(w.id)}
-                    className="h-9 rounded-sm px-2.5 text-sm font-semibold text-neel hover:bg-neel-wash"
+                    className="h-9 rounded-sm px-3 text-sm font-semibold text-neel hover:bg-neel-wash"
                   >
                     Assign<span className="sr-only"> to {w.name}</span>
                   </button>

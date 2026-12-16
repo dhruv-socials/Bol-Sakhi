@@ -10,8 +10,8 @@
  *
  * The catalogue files are typed as `typeof en`, so a missing key is already a
  * build error. The `MessageKeyParity` check below makes the same guarantee for
- * the dotted-key surface consumed by the app, and the runtime fallback in `t`
- * covers data that somehow arrives from outside the typed bundle.
+ * the dotted keys the app uses. The runtime fallback in `t` covers data that
+ * arrives from outside the typed bundle.
  */
 
 import type { Lang } from "@/lib/domain/types";
@@ -51,7 +51,7 @@ type MustBeTrue<T extends true> = T;
 
 /**
  * Type-level parity check: `false` here is a compile error, which is what
- * happens if any language drifts from the English key set.
+ * happens if any language's keys differ from the English key set.
  */
 export type MessageKeyParity = [
   MustBeTrue<SameKeySet<Lang, keyof typeof messages>>,
@@ -88,8 +88,8 @@ function readPath(table: unknown, key: string): string | undefined {
 /**
  * Translate `key` into `lang`.
  *
- * Order of resolution: requested language, English, then the key itself. An
- * empty translation is treated as missing so a partially translated file never
+ * Order of resolution: requested language, English, then the key itself. `t`
+ * treats an empty translation as missing, so a partially translated file never
  * shows a blank label.
  */
 export function t(

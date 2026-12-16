@@ -97,7 +97,7 @@ export const verifications = pgTable(
 );
 
 // ---------------------------------------------------------------------------
-// Organisation: blocks -> centres -> memberships
+// Organisation: blocks, centres and memberships
 // ---------------------------------------------------------------------------
 
 export const blocks = pgTable("blocks", {
@@ -123,7 +123,7 @@ export const centres = pgTable(
   (t) => [index("centres_block_idx").on(t.blockId)],
 );
 
-/** Worker belongs to a centre; supervisor oversees centres. One row per (user, centre). */
+/** A worker belongs to a centre and a supervisor oversees centres. One row per user and centre. */
 export const memberships = pgTable(
   "memberships",
   {
@@ -267,7 +267,7 @@ export const tasks = pgTable(
 );
 
 // ---------------------------------------------------------------------------
-// Records (current state) + immutable version history
+// Records (current state) and their immutable version history
 // ---------------------------------------------------------------------------
 
 export const reviewStatusEnum = pgEnum("review_status", [
@@ -293,7 +293,7 @@ export const dailyRecords = pgTable(
     thrDistributed: integer("thr_distributed"),
     version: integer("version").default(1).notNull(),
     reviewStatus: reviewStatusEnum("review_status").default("pending").notNull(),
-    /** Original transcript + evidence spans; never raw audio. */
+    /** Original transcript and evidence spans. Never raw audio. */
     evidence: jsonb("evidence").$type<RecordEvidence>(),
     clientOpId: text("client_op_id").notNull().unique(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -386,7 +386,7 @@ export const concernFlags = pgTable(
     recordId: text("record_id").notNull(),
     recordVersion: integer("record_version").notNull(),
     kind: concernKindEnum("kind").notNull(),
-    /** Observation codes / numbers that triggered the flag; never a diagnosis. */
+    /** Observation codes and numbers that triggered the flag. Never a diagnosis. */
     detail: jsonb("detail").$type<Record<string, unknown>>().notNull(),
     status: concernStatusEnum("status").default("open").notNull(),
     /** Set when a correction made the flag no longer apply. */
@@ -470,7 +470,7 @@ export const userPreferences = pgTable("user_preferences", {
   noisyMode: boolean("noisy_mode").default(false).notNull(),
   handsFree: boolean("hands_free").default(true).notNull(),
   memoryOptIn: boolean("memory_opt_in").default(false).notNull(),
-  /** Failure-simulation flags for demos; only settable by a supervisor/admin of this user's centre. */
+  /** Failure-simulation flags for demos. Only a supervisor or admin of this user's centre can set them. */
   simFlags: jsonb("sim_flags").$type<Record<string, boolean>>(),
   updatedAt: timestamp("updated_at")
     .defaultNow()

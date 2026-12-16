@@ -109,45 +109,45 @@ export default function SettingsPage() {
 
   return <>
     <PageHeading title={copy(lang, "profile")} />
-    <section aria-labelledby="profile-name" className="rounded-[18px] border border-line bg-surface">
+    <section aria-labelledby="profile-name" className="rounded-md border border-line bg-surface">
       <div className="flex items-center gap-4 p-4">
         <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-full bg-neel text-xl font-semibold text-page">{me.name.slice(0, 1)}</span>
         <div className="min-w-0">
-          <h2 id="profile-name" className="break-words text-[22px] font-semibold leading-tight">{me.name}</h2>
+          <h2 id="profile-name" className="break-words text-xl font-semibold leading-tight">{me.name}</h2>
           <p className="text-sm text-muted">{copy(lang, "roleWorker")}</p>
         </div>
       </div>
       <dl className="divide-y divide-line border-t border-line">
         {profileRows.map(([label, value]) => <div key={label} className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] gap-3 px-4 py-3">
           <dt className="text-sm text-muted">{label}</dt>
-          <dd className="break-words text-[15px] font-medium">{value}</dd>
+          <dd className="break-words text-sm font-medium">{value}</dd>
         </div>)}
       </dl>
-      <p className="border-t border-line px-4 py-3 text-[13px] text-muted">{copy(lang, "dataNote")}</p>
+      <p className="border-t border-line px-4 py-3 text-xs text-muted">{copy(lang, "dataNote")}</p>
     </section>
-    <h2 className="text-[22px] font-semibold">{copy(lang, "preferences")}</h2>
-    <label className="-mb-2 flex min-h-15 cursor-pointer items-center gap-4 rounded-[18px] border border-line bg-surface px-4 py-3">
+    <h2 className="ruled text-xl font-semibold">{copy(lang, "preferences")}</h2>
+    <label className="-mb-2 flex min-h-15 cursor-pointer items-center gap-4 rounded-md border border-line bg-surface px-4 py-3">
       <span className="grid flex-1">
         <span className="font-semibold">{VOICE_MODE_COPY[lang].voiceMode}</span>
         <span className="text-sm text-muted">{copy(lang, "voiceModeHelp")}</span>
       </span>
       <input type="checkbox" role="switch" checked={voiceMode} onChange={(event) => setVoiceMode(event.target.checked)}
-        className="relative h-[31px] w-[51px] shrink-0 cursor-pointer appearance-none rounded-full bg-[#848f89] transition-colors duration-[var(--duration-base)] checked:bg-neel before:absolute before:left-[2px] before:top-[2px] before:size-[27px] before:rounded-full before:bg-white before:shadow-[0_1px_3px_rgb(0_0_0/0.2)] before:transition-transform before:duration-[var(--duration-base)] before:ease-[var(--ease-out)] before:content-[''] checked:before:translate-x-5" />
+        className="relative h-8 w-13 shrink-0 cursor-pointer appearance-none rounded-full bg-control-off transition-colors duration-[var(--duration-base)] checked:bg-neel before:absolute before:left-[2px] before:top-[2px] before:size-7 before:rounded-full before:bg-white before:shadow-[0_1px_3px_rgb(0_0_0/0.2)] before:transition-transform before:duration-[var(--duration-base)] before:ease-[var(--ease-out)] before:content-[''] checked:before:translate-x-5" />
     </label>
     <form className="grid gap-5" onSubmit={save}>
       {(showVoice ? (["uiLang", "responseLang"] as const) : (["uiLang"] as const)).map((key) => <fieldset key={key} className="grid gap-2" disabled={!!busy}>
-        <legend className="mb-2 text-[17px] font-semibold">{key === "uiLang" ? (showVoice ? copy(lang, "uiLang") : copy(lang, "language")) : copy(lang, "voiceLang")}</legend>
+        <legend className="mb-2 text-base font-semibold">{key === "uiLang" ? (showVoice ? copy(lang, "uiLang") : copy(lang, "language")) : copy(lang, "voiceLang")}</legend>
         {/* Segmented language control: each script shown in its own script. */}
-        <div className="grid grid-cols-4 gap-1 rounded-[12px] bg-[#e5e5dd] p-1">
+        <div className="grid grid-cols-4 gap-1 rounded-sm bg-surface-strong p-1">
           {LANGS.map((item) => <label key={item} className="relative min-w-0">
             <input type="radio" name={key} value={item} checked={current[key] === item} onChange={() => change(key, item)} className="peer sr-only" />
-            <span lang={item} className="flex min-h-11 cursor-pointer items-center justify-center rounded-[9px] px-1 text-center text-sm text-ink-soft peer-checked:bg-surface peer-checked:font-semibold peer-checked:text-neel peer-checked:shadow-[0_1px_2px_rgb(0_0_0/0.08)] peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-focus">
+            <span lang={item} className="flex min-h-11 cursor-pointer items-center justify-center rounded-xs px-1 text-center text-sm text-ink-soft peer-checked:bg-surface peer-checked:font-semibold peer-checked:text-neel peer-checked:shadow-[0_1px_2px_rgb(0_0_0/0.08)] peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-focus">
               {LANG_LABELS[item]}
             </span>
           </label>)}
         </div>
       </fieldset>)}
-      {!showVoice && <button type="button" onClick={() => setOtherVoice(true)} className="-mt-2 min-h-11 justify-self-start text-[15px] font-semibold text-neel underline underline-offset-4">{copy(lang, "otherVoice")}</button>}
+      {!showVoice && <button type="button" onClick={() => setOtherVoice(true)} className="-mt-2 min-h-11 justify-self-start text-sm font-semibold text-neel underline underline-offset-4">{copy(lang, "otherVoice")}</button>}
       <fieldset className="divide-y divide-line border-y border-line" disabled={!!busy}>
         {toggles.map((key) => <label key={key} className="flex min-h-15 cursor-pointer items-center gap-4 py-3">
           <span className="grid flex-1">
@@ -155,7 +155,7 @@ export default function SettingsPage() {
             {labels[key].help && <span className="text-sm text-muted">{labels[key].help}</span>}
           </span>
           <input type="checkbox" role="switch" checked={current[key]} onChange={(event) => change(key, event.target.checked)}
-            className="relative h-[31px] w-[51px] shrink-0 cursor-pointer appearance-none rounded-full bg-[#848f89] transition-colors duration-[var(--duration-base)] checked:bg-neel before:absolute before:left-[2px] before:top-[2px] before:size-[27px] before:rounded-full before:bg-white before:shadow-[0_1px_3px_rgb(0_0_0/0.2)] before:transition-transform before:duration-[var(--duration-base)] before:ease-[var(--ease-out)] before:content-[''] checked:before:translate-x-5" />
+            className="relative h-8 w-13 shrink-0 cursor-pointer appearance-none rounded-full bg-control-off transition-colors duration-[var(--duration-base)] checked:bg-neel before:absolute before:left-[2px] before:top-[2px] before:size-7 before:rounded-full before:bg-white before:shadow-[0_1px_3px_rgb(0_0_0/0.2)] before:transition-transform before:duration-[var(--duration-base)] before:ease-[var(--ease-out)] before:content-[''] checked:before:translate-x-5" />
         </label>)}
       </fieldset>
       {!sync.online && <Notice tone="offline" title={t(lang, "errors.network")} />}

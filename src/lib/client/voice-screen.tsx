@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * What the current worker screen offers to voice: a short spoken summary, the
+ * What voice can use on the current worker screen: a short spoken summary, the
  * items on it ("first", "second", or a person's name) and the main next step
  * ("yes" / "start"). Pages register it with `useVoiceScreen`; the Sakhi dock
- * reads it to drive the app hands-free in Voice mode.
+ * reads it to run the app hands-free in Voice mode.
  */
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 

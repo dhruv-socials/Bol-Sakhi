@@ -1,10 +1,10 @@
 /**
- * Multilingual keyword dictionaries (en / hi / ta / te, native script + romanized)
+ * Multilingual keyword dictionaries (English, Hindi, Tamil, Telugu; native script and romanized)
  * and an offset-preserving phrase matcher over tokens.
  *
  * Pattern syntax: words separated by spaces; a trailing "*" on a word means prefix
  * match (for agglutinative suffixes, e.g. "வருகை*"). Latin words also match by
- * phonetic key (so "bachchon" ≈ "bachon", "hazir" ≈ "haazir"). Tamil/Telugu words
+ * phonetic key (so "bachchon" matches "bachon" and "hazir" matches "haazir"). Tamil/Telugu words
  * of 3+ characters match as prefixes automatically (case suffixes).
  */
 import type { BeneficiaryCategory, ObservationCode } from "./types";
@@ -48,7 +48,7 @@ export const FIELD_KEYWORDS: Record<CountField, string[]> = {
   ],
 };
 
-/** Count nouns: neutral bridges between a number and a field keyword. */
+/** Count nouns that may sit between a number and a field keyword without changing the association. */
 export const COUNT_NOUNS = [
   "children", "child", "kids", "kid", "students", "people", "beneficiaries", "persons", "nos", "number",
   "bachche", "bachchon", "bachon", "bacche", "bachhe", "bachcho", "baccho", "log", "logon", "jan",
@@ -57,7 +57,7 @@ export const COUNT_NOUNS = [
   "పిల్లలు", "పిల్ల*", "మంది*", "మందికి",
 ];
 
-/** Clause boundaries reduce number↔keyword association. */
+/** Clause boundaries reduce number-to-keyword association. */
 export const CLAUSE_BREAKS = [
   "and", "but", "then", "also", "aur", "lekin", "par", "magar", "phir", "fir", "tatha",
   "और", "लेकिन", "पर", "मगर", "फिर", "तथा",
@@ -65,7 +65,7 @@ export const CLAUSE_BREAKS = [
   "మరియు", "కానీ", "తర్వాత", "ఇంకా",
 ];
 
-/** English recipient verbs (number is a receiver → meals/THR, not attendance). */
+/** English recipient verbs (the number counts receivers, so it is meals or THR, not attendance). */
 export const RECIPIENT_WORDS = [
   "got", "received", "given", "get", "ko", "को", "diya", "diye", "दिया", "दिए", "दिये", "कोई",
   "கொடுத்தோம்", "கொடுத்தேன்", "கொடுத்த*", "குடுத்தோம்", "குடுத்த*",
@@ -405,7 +405,7 @@ export function compile(list: readonly string[]): Pattern[] {
       });
     return { source: src, words };
   });
-  // longest patterns first so multiword phrases win
+  // longest patterns first so multiword phrases take precedence
   pats.sort((a, b) => b.words.length - a.words.length || b.source.length - a.source.length);
   compiled.set(list, pats);
   return pats;

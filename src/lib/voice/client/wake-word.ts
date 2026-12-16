@@ -4,7 +4,7 @@
  * Runs only while the app is open and visible, Voice mode is on and Sakhi is not
  * already listening. Nothing is recorded or sent by this app: the browser
  * recogniser streams to its vendor (Chrome: Google) and needs internet.
- * Where it is unavailable the dock simply asks for a tap instead.
+ * Where it is unavailable, the dock asks for a tap instead.
  */
 import type { Lang } from "@/lib/domain/types";
 import { findWake } from "@/lib/domain/wake";
@@ -19,11 +19,11 @@ export function isWakeWordAvailable(): boolean {
 
 /**
  * Listens until the wake word is heard, then calls `onWake` with whatever was
- * said after it ("Sakhi, go to profile" → "go to profile") and stops.
+ * said after it ("Sakhi, go to profile" gives "go to profile") and stops.
  *
- * Keeps itself alive: Chrome ends recognition after some silence, and Sakhi's
- * own speech takes the microphone away; both just pause the listener, which
- * starts again as soon as it can. Returns a stop function.
+ * It restarts itself. Chrome ends recognition after some silence, and Sakhi's
+ * own speech takes the microphone. Both only pause the listener, which starts
+ * again as soon as it can. Returns a stop function.
  */
 export function listenForWakeWord(lang: Lang, onWake: (rest: string) => void): () => void {
   const C = ctor();

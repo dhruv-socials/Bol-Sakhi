@@ -8,11 +8,11 @@ export interface Metric {
   label: string;
   /** Formatted headline value. */
   value: string;
-  /** e.g. "of 42 due" */
+  /** For example "of 42 due". */
   context?: string;
-  /** Change vs previous period, already formatted ("+12%"). */
+  /** Change from the previous period, already formatted ("+12%"). */
   delta?: { text: string; direction: "up" | "down" | "flat"; /** Is this direction good? */ good?: boolean };
-  /** Marks metrics that need attention (adds an icon + text, not just colour). */
+  /** Marks metrics that need attention (adds an icon and text, so colour is not the only cue). */
   attention?: string;
   onClick?: () => void;
 }
@@ -46,14 +46,14 @@ export function MetricStrip({ metrics, loading, className }: MetricStripProps) {
                 <Skeleton className="h-10 w-20" />
               ) : (
                 <span className="flex items-baseline gap-2">
-                  <span className="num text-[2.6rem] leading-none text-ink">{m.value}</span>
+                  <span className="num text-2xl leading-none text-ink">{m.value}</span>
                   {m.context && <span className="text-sm text-muted">{m.context}</span>}
                 </span>
               )}
               {m.delta && !loading && (
                 <span
                   className={cn(
-                    "mt-1.5 inline-flex items-center gap-0.5 text-sm font-semibold",
+                    "mt-2 inline-flex items-center gap-0.5 text-sm font-semibold",
                     m.delta.good === undefined ? "text-ink-soft" : m.delta.good ? "text-success" : "text-danger",
                   )}
                 >
@@ -62,7 +62,7 @@ export function MetricStrip({ metrics, loading, className }: MetricStripProps) {
                 </span>
               )}
               {m.attention && !loading && (
-                <span className="mt-1.5 inline-flex items-center gap-1 text-sm font-semibold text-warning">
+                <span className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-warning">
                   <span aria-hidden className="size-2 rounded-full bg-warning" />
                   {m.attention}
                 </span>

@@ -134,7 +134,7 @@ export function buildExtractionMessages(transcript: string, lang: Lang, d: Extra
   ];
 }
 
-/** Robustly pull one JSON object out of model content (fences, <think> blocks). */
+/** Pull one JSON object out of model content, skipping code fences and <think> blocks. */
 export function parseJsonContent(content: string): unknown {
   let s = content.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
   const fenced = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -209,7 +209,7 @@ export interface DroppedValue {
   reason: "evidence_not_in_transcript" | "value_not_in_evidence" | "invalid_value";
 }
 
-/** Keep only values provably grounded in the transcript; compute real evidence offsets. */
+/** Keep only values the transcript supports, and compute their real evidence offsets. */
 export function verifyExtraction(
   partial: Partial<ExtractionResult>,
   transcript: string,
@@ -310,7 +310,7 @@ export async function chatJson(o: ChatJsonOptions): Promise<unknown> {
   }
 }
 
-/** Full LLM extraction via an OpenAI-compatible endpoint → unverified partial (caller verifies). */
+/** Full LLM extraction via an OpenAI-compatible endpoint. Returns an unverified partial that the caller verifies. */
 export async function llmExtractVia(
   o: Omit<ChatJsonOptions, "messages">,
   transcript: string,
@@ -338,7 +338,7 @@ export interface OpenAiCompatLlmSpec {
   maxTokensKey: "max_tokens" | "max_completion_tokens";
 }
 
-/** An LlmProvider over an OpenAI-compatible chat endpoint: extract → llmExtractVia, chat → chatJson. */
+/** An LlmProvider over an OpenAI-compatible chat endpoint. extract calls llmExtractVia and chat calls chatJson. */
 export function openAiCompatLlm(spec: OpenAiCompatLlmSpec): LlmProvider {
   return {
     id: spec.id,

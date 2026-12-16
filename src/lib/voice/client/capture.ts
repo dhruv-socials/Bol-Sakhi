@@ -1,6 +1,6 @@
 /**
- * Browser microphone capture: getUserMedia (+AEC/NS/AGC) → MediaRecorder, with a Web Audio
- * AnalyserNode feeding a real-time level meter and the energy VAD in ./vad.ts.
+ * Browser microphone capture. getUserMedia (with AEC/NS/AGC) records into MediaRecorder. A Web Audio
+ * AnalyserNode feeds the live level meter and the energy VAD in ./vad.ts.
  * Modes: "push_to_talk" (explicit stop) and "hands_free" (VAD ends the utterance).
  */
 import { acquireAudioFocus } from "./audio-focus";
@@ -26,7 +26,7 @@ export interface CaptureOptions {
   onStatus?: (s: CaptureStatus) => void;
 }
 
-/** Preference order: Opus in WebM (Chrome/Android/Firefox) → Ogg → MP4/AAC (Safari/iOS). */
+/** Preference order: Opus in WebM (Chrome/Android/Firefox), then Ogg, then MP4/AAC (Safari/iOS). */
 export const MIME_CANDIDATES = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/ogg", "audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/aac"];
 
 export function pickMimeType(isTypeSupported?: (t: string) => boolean): string | undefined {
@@ -74,7 +74,7 @@ export function mapGetUserMediaError(e: unknown): { error: CaptureErrorKind; mes
     case "NotReadableError":
     case "TrackStartError":
     case "AbortError":
-      return { error: "mic_busy", message: "The microphone is in use by another app" };
+      return { error: "mic_busy", message: "Another app is using the microphone" };
     default:
       return { error: "unsupported", message: e instanceof Error ? e.message : "Could not start the microphone" };
   }
@@ -209,7 +209,7 @@ export class VoiceCapture {
       /* no analyser: rely on manual stop + backup timer */
     }
 
-    // rAF pauses in background tabs: guarantee the max-duration cap with a timer.
+    // rAF pauses in background tabs, so a timer enforces the max-duration cap.
     if (this.finishing) return done;
     this.backupTimer = setTimeout(() => void this.finalize("max_duration"), cfg.maxDurationMs + 500);
     this.setStatus("listening");

@@ -27,12 +27,12 @@ export function PermissionDenied({ lang, onRetry, onTypeInstead, className }: Pe
           <p className="text-ink-soft">{t(lang, "voice.micDeniedBody")}</p>
         </div>
       </div>
-      <ol className="flex flex-wrap items-center gap-1.5 rounded-sm bg-surface-sunk px-3 py-2.5 text-sm font-semibold">
+      <ol className="flex flex-wrap items-center gap-2 rounded-sm bg-surface-sunk px-3 py-2.5 text-sm font-semibold">
         {t(lang, "voice.micDeniedHelp")
           .split(">")
           .map((s, i, a) => (
-            <li key={i} className="inline-flex items-center gap-1.5">
-              <span className="num grid size-5 place-items-center rounded-full bg-ink text-[0.7rem] text-white">{i + 1}</span>
+            <li key={i} className="inline-flex items-center gap-2">
+              <span className="num grid size-5 place-items-center rounded-full bg-ink text-2xs text-white">{i + 1}</span>
               {s.trim()}
               {i < a.length - 1 && <span aria-hidden className="text-muted">/</span>}
             </li>
@@ -83,7 +83,7 @@ export function QuietModeToggle({ lang, quiet, onChange, className }: QuietModeT
         onClick={() => onChange(!quiet)}
         className={cn(
           "relative h-8 w-14 shrink-0 rounded-full transition-colors duration-[var(--duration-base)] after:absolute after:-inset-2 after:content-['']",
-          quiet ? "bg-neel" : "bg-[#848f89]", // off track 3.3:1 on white (1.4.11); line-strong was 1.8:1
+          quiet ? "bg-neel" : "bg-control-off", // off track 3.3:1 on white (1.4.11); line-strong was 1.8:1
         )}
       >
         <span

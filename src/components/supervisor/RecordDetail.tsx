@@ -15,7 +15,7 @@ import type { FeedbackView, ReviewStatus } from "@/components/types";
 
 export interface RecordConcern {
   id: string;
-  /** Plain description, e.g. "Weight 0.4 kg lower than last visit". */
+  /** Plain description, for example "Weight 0.4 kg lower than last visit". */
   label: string;
   /** Where it came from: "Worker reported" / "Automatic check". */
   source: string;
@@ -63,7 +63,7 @@ export interface RecordDetailProps {
 }
 
 /**
- * Everything a supervisor needs to trust (or question) a record: the worker's
+ * Everything a supervisor needs to trust or question a record: the worker's
  * own words with evidence, what was saved, flagged observations framed as
  * "needs review" (never diagnoses), version changes, and a reply box.
  */
@@ -89,7 +89,7 @@ export function RecordDetail(p: RecordDetailProps) {
     <article className={cn("flex flex-col overflow-hidden rounded-md border border-line bg-surface", p.className)}>
       <header className="flex flex-wrap items-start gap-3 border-b border-line px-5 py-4">
         <div className="min-w-0 flex-1">
-          <h2 className="text-xl font-bold leading-tight">{p.title}</h2>
+          <h2 className="text-xl font-semibold leading-tight">{p.title}</h2>
           <p className="text-sm text-ink-soft">
             {p.subtitle}, {fmtDate(lang, p.date, { day: "numeric", month: "short", year: "numeric" })}
           </p>
@@ -120,7 +120,7 @@ export function RecordDetail(p: RecordDetailProps) {
                   </li>
                 ))}
               </ul>
-              <p className="mt-2 flex items-start gap-1.5 text-xs text-ink-soft">
+              <p className="mt-2 flex items-start gap-2 text-xs text-ink-soft">
                 <Info aria-hidden className="mt-0.5 size-3.5 shrink-0" />
                 Operational flags from the worker&apos;s report and simple checks. They are not medical findings.
               </p>
@@ -162,7 +162,7 @@ export function RecordDetail(p: RecordDetailProps) {
         <div className="flex flex-col gap-6">
           {p.versions && p.versions.length > 0 && (
             <section aria-labelledby="ver-h">
-              <h3 id="ver-h" className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-ink-soft">
+              <h3 id="ver-h" className="mb-2 flex items-center gap-2 text-sm font-semibold text-ink-soft">
                 <History aria-hidden className="size-4" />
                 Version history
               </h3>
@@ -176,7 +176,7 @@ export function RecordDetail(p: RecordDetailProps) {
                     </p>
                     {v.reason && <p className="mt-1 text-sm text-ink-soft">{v.reason}</p>}
                     {v.changes.length > 0 && (
-                      <ul className="mt-1.5 flex flex-col gap-1 text-sm">
+                      <ul className="mt-2 flex flex-col gap-1 text-sm">
                         {v.changes.map((c) => (
                           <li key={c.label} className="flex flex-wrap items-baseline gap-x-2">
                             <span className="text-ink-soft">{c.label}</span>

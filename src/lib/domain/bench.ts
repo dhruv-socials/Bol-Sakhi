@@ -1,7 +1,7 @@
 /**
  * TEXT-only benchmark for the deterministic extractor over synthetic fixtures.
- * Measures transcript → fields accuracy. It does NOT measure speech recognition
- * accuracy; real-world accuracy also depends on the STT layer.
+ * Measures how accurately it turns a transcript into fields. It does NOT measure
+ * speech recognition accuracy. Real-world accuracy also depends on the STT layer.
  */
 import { NUMERIC_FIELDS, type DraftKind, type FieldKey, type Intent, type Lang } from "./types";
 import { extract, addDaysISO } from "./extract";
@@ -18,7 +18,7 @@ export interface BenchFixture {
     intent: Intent;
     /**
      * Expected field values. Dates may be "@today" | "@yesterday" | "@daybefore" or ISO.
-     * `observations` is a list like ["fever", "!cough"] ("!" = negated).
+     * `observations` is a list like ["fever", "!cough"] ("!" means negated).
      */
     fields: Record<string, string | number | string[]>;
   };

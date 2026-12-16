@@ -19,7 +19,7 @@ export interface QueuedOp {
   nextAttemptAt: number;
   lastError?: { code: string; message: string; details?: unknown };
   result?: OpResult;
-  /** Human summary for the sync screen (e.g. "Daily record · 28 / 26"). */
+  /** Readable summary for the sync screen (e.g. "Daily record · 28 / 26"). */
   label: string;
   createdAt: number;
   updatedAt: number;

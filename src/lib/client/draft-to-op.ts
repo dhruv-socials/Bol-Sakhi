@@ -1,6 +1,6 @@
 /**
  * Convert a confirmed conversation Draft into an idempotent ClientOp.
- * The draft id doubles as clientOpId, so re-submitting the same confirmed draft can never duplicate a record.
+ * The draft id is also the clientOpId, so submitting the same confirmed draft again never creates a duplicate record.
  */
 import type { Draft, ExtractedField, Observation } from "@/lib/domain/types";
 import type { ClientOp } from "@/lib/api/ops";

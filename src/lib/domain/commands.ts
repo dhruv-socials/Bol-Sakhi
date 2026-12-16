@@ -72,7 +72,7 @@ const NAV: Record<Exclude<NavTarget, "tasks" | "followups">, string[]> = {
 
 // Command vocabularies extend the extractor's intent keywords (lexicon.ts) with
 // navigation-only phrases. Bare "काम" (tasks) and "chalu karo" (resume) are
-// deliberately excluded: as standalone commands they are too loose.
+// excluded on purpose. As standalone commands they match too much ordinary speech.
 const TASK_WORDS = [
   ...INTENT_KEYWORDS.show_tasks.filter((w) => w !== "काम"),
   "work list", "mera kaam", "काम की सूची", "मेरा काम",
@@ -203,7 +203,7 @@ const GO_AHEAD = [
   "शुरू करो", "शुरू", "चलो", "अगला", "अगली", "आगे", "தொடங்கு*", "ஆரம்பி*", "அடுத்து*", "போகலாம்", "మొదలుపెట్టు*", "ప్రారంభించు*", "తర్వాత*", "పదండి",
 ];
 
-/** Position said in the utterance ("doosra wala" -> 1), or -1. */
+/** Position said in the utterance ("doosra wala" gives 1), or -1. */
 export function spokenOrdinal(transcript: string): number {
   const toks = tokenize(transcript ?? "");
   for (let i = 0; i < ORDINALS.length; i++) if (findPhrases(toks, ORDINALS[i]).length) return i;
@@ -299,8 +299,8 @@ export function parseCommand(transcript: string, ctx: CommandContext): Command {
   }
 
   if (has(DESTRUCTIVE).length) return { kind: "unknown" };
-  // Her name: alone it wakes her; with a request ("Sakhi, go to profile",
-  // "thank you Sakhi") the request is read without the name.
+  // Her name alone wakes her. With a request ("Sakhi, go to profile",
+  // "thank you Sakhi"), the parser reads the request without the name.
   const called = findWake(text);
   if (called) {
     const said = [called.before, called.rest].filter(Boolean).join(" ").trim();
@@ -321,7 +321,7 @@ export function parseCommand(transcript: string, ctx: CommandContext): Command {
   if (has(BRIEFING_WORDS).length) return { kind: "briefing" };
   if (words <= 5 && has(REPEAT_WORDS).length) return { kind: "repeat" };
 
-  // Everything below may carry record data; let the extractor see it first.
+  // Everything below may carry record data, so the extractor runs on it first.
   const extraction = extract(text, { lang: ctx.lang, today: ctx.today });
   const dataFields = DATA_FIELDS.filter((f) => extraction.fields[f]);
   const carriesData = dataFields.length > 0 || extraction.observations.length > 0;
@@ -336,13 +336,13 @@ export function parseCommand(transcript: string, ctx: CommandContext): Command {
     if (has(TASK_WORDS).length && words <= 5) return { kind: "go", to: "tasks" };
     if (!visitCue.length && has(NAV.home).length && words <= 4) return { kind: "go", to: "home" };
 
-    // "Open Priya" / "Priya dikhao" / just "Priya" -> the person's page.
+    // "Open Priya" / "Priya dikhao" / just "Priya" opens the person's page.
     const open = has(OPEN_CUES);
     covered(open, used);
     covered(visitCue, used);
     const name = findName(toks, used, ctx.candidates);
     if (name && !visitCue.length && (open.length || words <= 3)) return { kind: "open_beneficiary", match: name };
-    // "profile kholo" / "go to my profile" (a person's name above wins: "Priya ka profile").
+    // "profile kholo" / "go to my profile" (a person's name, checked above, takes precedence: "Priya ka profile").
     if (has(PROFILE_WORDS).length) return { kind: "go", to: "settings" };
   }
 

@@ -1,10 +1,10 @@
 "use client";
 /**
  * Durable sync queue. Every write (online or offline) is enqueued first, then flushed to /api/ops.
- * - client-generated clientOpId => server-side idempotency (no duplicates on retry / lost responses)
- * - exponential backoff with jitter, manual retry, automatic retry on `online`
- * - conflicts/rejections are kept as "needs_attention" with the server's explanation (never silently dropped)
- * - 401 pauses the queue until the worker signs in again; pending work is preserved
+ * - The client generates clientOpId, so the server ignores duplicates from retries and lost responses.
+ * - Exponential backoff with jitter, manual retry, and automatic retry on `online`.
+ * - Conflicts and rejections stay as "needs_attention" with the server's explanation. They are never dropped.
+ * - A 401 pauses the queue until the worker signs in again. Pending work is kept.
  */
 import { localDb, type QueuedOp } from "./db";
 import type { ClientOp, OpResult } from "@/lib/api/ops";
@@ -111,8 +111,8 @@ export async function enqueue(op: ClientOp, label: string): Promise<QueuedOp> {
 /** Enqueue and try to deliver right away; resolves with the server result or `queued` when offline. */
 export async function submit(op: ClientOp, label: string): Promise<{ queued: boolean; result?: OpResult }> {
   await enqueue(op, label);
-  // Deliver this op on its own, right after any flush already running: older failed
-  // ops never ride ahead of it (they keep retrying in the background).
+  // Deliver this op on its own, right after any flush already running. Older failed
+  // ops are never sent ahead of it. They keep retrying in the background.
   await flush({ only: [op.clientOpId] });
   const row = await localDb().queue.get(op.clientOpId);
   if (row?.result) return { queued: false, result: row.result };

@@ -14,7 +14,7 @@ export interface SupervisorNavItem {
   key: SupervisorNavKey | (string & {});
   label: string;
   icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
-  /** Badge count, e.g. records waiting for review. */
+  /** Badge count, for example records waiting for review. */
   count?: number;
   href?: string;
   /** Hidden from the mobile bottom bar (max 4 there). */
@@ -42,17 +42,17 @@ export interface SupervisorShellProps {
   onSignOut?: () => void;
   /** Page title in the top bar. */
   title: React.ReactNode;
-  /** Right side of the top bar (e.g. Export, Assign visit). */
+  /** Right side of the top bar (for example Export, Assign visit). */
   actions?: React.ReactNode;
-  /** Strip under the top bar (e.g. FilterBar, offline notice). */
+  /** Strip under the top bar (for example FilterBar, offline notice). */
   toolbar?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
 }
 
 /**
- * Supervisor frame. ≥1024px: indigo sidebar. Below: top bar + bottom nav with
- * the four most-used destinations.
+ * Supervisor frame. At 1024px and wider: a dark pine sidebar. Narrower: a top bar
+ * and a bottom nav with the four most-used destinations.
  */
 export function SupervisorShell({
   lang,
@@ -73,11 +73,11 @@ export function SupervisorShell({
     const cls =
       variant === "side"
         ? cn(
-            "flex h-11 w-full items-center gap-3 rounded-[10px] px-3 text-[15px] font-medium transition-colors",
-            active ? "bg-[#dce8d9] text-neel" : "text-[#faf7f0]/85 hover:bg-white/8 hover:text-white",
+            "flex h-11 w-full items-center gap-3 rounded-sm px-3 text-sm font-medium transition-colors",
+            active ? "bg-neel-wash text-neel" : "text-on-pine/85 hover:bg-white/8 hover:text-white",
           )
         : cn(
-            "relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[0.7rem] font-semibold leading-tight",
+            "relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-2xs font-semibold leading-tight",
             active ? "text-neel" : "text-ink-soft",
           );
     const content = (
@@ -92,7 +92,7 @@ export function SupervisorShell({
           ) : null}
         </span>
         <span className={cn(variant === "side" ? "flex-1 text-left" : "text-center")}>{item.label}</span>
-        {variant === "side" && item.count ? <span className={cn("num rounded-full px-2 text-sm", active ? "bg-neel text-page" : "bg-[#faf7f0]/15")}>{item.count}</span> : null}
+        {variant === "side" && item.count ? <span className={cn("num rounded-full px-2 text-sm", active ? "bg-neel text-page" : "bg-on-pine/15")}>{item.count}</span> : null}
         {variant === "bottom" && active && <span aria-hidden className="absolute inset-x-6 top-0 h-[3px] rounded-b-full bg-neel" />}
       </>
     );
@@ -109,7 +109,7 @@ export function SupervisorShell({
 
   return (
     <div lang={lang} className={cn("min-h-dvh bg-page lg:grid lg:grid-cols-[15.5rem_1fr]", className)}>
-      <aside className="hidden lg:flex lg:sticky lg:top-0 lg:h-dvh flex-col gap-6 bg-[#203a32] px-3 py-5 text-[#faf7f0]">
+      <aside className="hidden lg:flex lg:sticky lg:top-0 lg:h-dvh flex-col gap-6 bg-neel px-3 py-5 text-on-pine">
         <div className="px-3">
           <Logo surface="on-dark" size={30} />
         </div>
@@ -133,10 +133,10 @@ export function SupervisorShell({
       </aside>
 
       <div className="flex min-w-0 flex-col pb-20 lg:pb-0">
-        <header className="sticky top-0 z-20 border-b border-line bg-[#f3f3ea]">
+        <header className="sticky top-0 z-20 border-b border-line bg-page">
           <div className="flex min-h-14 items-center gap-3 px-4 lg:px-8">
             <LogoMark size={28} className="lg:hidden" />
-            <h1 className="flex-1 truncate text-xl font-bold">
+            <h1 className="flex-1 truncate text-xl font-semibold">
               {title}
             </h1>
             <div className="flex items-center gap-2">{actions}</div>

@@ -2,10 +2,10 @@
 
 /**
  * One spoken or typed command turn for the worker app:
- * capture -> cloud STT (-> browser STT -> typed) -> parseCommand -> act -> answer.
+ * capture, cloud STT (then browser STT, then typing), parseCommand, act, answer.
  *
- * Never invents a transcript, never saves data: record commands hand the words to
- * /w/talk, where the conversation flow keeps read-back and explicit confirmation.
+ * It never invents a transcript and never saves data. Record commands send the words
+ * to /w/talk, where the conversation flow reads them back and asks for confirmation.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -53,7 +53,7 @@ export interface VoiceCommandState {
   choose: (id: string) => void;
   openTyping: () => void;
   dismiss: () => void;
-  /** Voice mode: the app is driven hands-free (listen after every answer). */
+  /** Voice mode: the worker uses the app hands-free, and Sakhi listens after every answer. */
   voiceMode: boolean;
   setVoiceMode: (on: boolean) => Promise<void>;
   /** The browser can listen for "Sakhi" while asleep. */
@@ -99,7 +99,7 @@ export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; o
     setExamples(!!opts.examples);
     setPhase("answer");
     if (!quiet) await speak(text, opts.speakIn ?? responseLang).catch(() => undefined);
-    // Voice mode keeps the conversation going without a tap.
+    // In Voice mode, Sakhi listens again without a tap.
     if (loop.current && !opts.keepOpen) void listenRef.current?.();
   }, [quiet, responseLang, speak]);
   const listenRef = useRef<(() => Promise<void>) | null>(null);
@@ -431,7 +431,7 @@ export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; o
   listenRef.current = listen;
 
   // Voice mode: nothing is read out on arrival. Once a spoken command has opened
-  // the next screen, Sakhi simply listens for the next instruction.
+  // the next screen, Sakhi listens for the next instruction.
   useEffect(() => {
     if (!listenAfterMove.current || !voiceMode) return;
     listenAfterMove.current = false;
@@ -466,7 +466,7 @@ export function useVoiceCommand({ data, online, refresh }: { data: WorkerData; o
       return;
     }
     chime();
-    // Give the browser recogniser a moment to let go of the microphone.
+    // Wait a moment for the browser recogniser to release the microphone.
     setTimeout(() => void listenRef.current?.(), 250);
   };
 

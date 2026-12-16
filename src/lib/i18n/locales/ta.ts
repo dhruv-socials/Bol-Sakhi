@@ -52,9 +52,6 @@ export const ta: typeof en = {
   home: {
     title: "இன்றைய வேலை",
     greeting: "வணக்கம், {name}",
-    greetingMorning: "காலை வணக்கம், {name}",
-    greetingAfternoon: "வணக்கம், {name}",
-    greetingEvening: "மாலை வணக்கம், {name}",
     visitsDue: "மீதமுள்ள வருகைகள்",
     visitsDueCount: "{count} வருகைகள் மீதம்",
     // REVIEW: confirm whether workers prefer the loanword "ஃபாலோ-அப்".

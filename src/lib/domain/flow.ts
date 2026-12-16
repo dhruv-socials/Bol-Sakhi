@@ -1,9 +1,9 @@
 /**
  * Deterministic conversation FlowController: a pure reducer `step(ctx, event, deps)`.
- * No IO — side effects are returned as `effects` for the shell to execute.
+ * No IO. It returns side effects as `effects` for the shell to execute.
  *
  * Safety invariants:
- *  - A `save` effect is ONLY produced from awaiting_confirmation (or recovering) on an
+ *  - The reducer produces a `save` effect ONLY from awaiting_confirmation (or recovering) on an
  *    explicit confirmation (spoken "yes" classified as confirm, or the CONFIRM button),
  *    and only when validation has no errors.
  *  - Silence, unclear replies, STT failures and injection-like text never save.
@@ -138,7 +138,7 @@ function readbackFor(ctx: FlowContext, draft: Draft, deps: FlowDeps): Prompt {
 
 /**
  * Re-evaluate the draft: resolve beneficiary, fill safe defaults, validate and
- * decide the single next question — or read back for confirmation.
+ * decide the single next question, or read back for confirmation.
  */
 function advance(ctx: FlowContext, draft: Draft, deps: FlowDeps, pre: FlowEffect[] = [], prePrompts: Prompt[] = []): Out {
   const persist: FlowEffect = { type: "persist_draft", draft };
@@ -166,7 +166,7 @@ function advance(ctx: FlowContext, draft: Draft, deps: FlowDeps, pre: FlowEffect
         confidence: Math.min(draft.fields.beneficiaryName.confidence, m.score),
       };
     } else if (deps.dueCandidates?.length) {
-      // Not a name in the list: offer today's visits instead of a dead end.
+      // Not a name in the list: offer today's visits instead of stopping.
       delete draft.fields.beneficiaryName;
       const due = deps.dueCandidates.slice(0, 5);
       c = { ...c, state: "disambiguating", pendingCandidates: due, pendingField: "beneficiaryId", issues: [] };
@@ -450,7 +450,7 @@ function onUtterance(ctx: FlowContext, ex: ExtractionResult, deps: FlowDeps): Ou
   // "Nothing else" after the open visit question: go on to the read-back.
   if (!changed.length && d.kind === "home_visit" && ctx.lastPrompt?.key === "ask_all") return advance(ctx, d, deps);
   if (!changed.length) {
-    // "no" / "nahi" while being asked what to change → ask again, never save
+    // "no" / "nahi" while being asked what to change: ask again, never save
     return notUnderstood(ctx, deps);
   }
   addTurn(d, ex, deps);

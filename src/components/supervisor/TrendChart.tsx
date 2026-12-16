@@ -12,7 +12,7 @@ const COLORS = ["var(--color-chart-1)", "var(--color-chart-2)", "var(--color-cha
 export interface TrendSeries {
   key: string;
   label: string;
-  /** A planned value (e.g. "Expected"), already complete for today: never drawn as "so far". */
+  /** A planned value (for example "Expected"), already complete for today: never drawn as "so far". */
   target?: boolean;
 }
 
@@ -20,12 +20,12 @@ export type TrendPoint = { date: string } & Record<string, number | string>;
 
 export interface TrendChartProps {
   title: string;
-  /** Ordered oldest → newest. `date` is the x value (ISO date). */
+  /** Ordered oldest to newest. `date` is the x value (ISO date). */
   data: TrendPoint[];
   /** Up to 3 series; colours follow this order and never change with filters. */
   series: TrendSeries[];
   /**
-   * Plain-language summary for screen readers and skimmers, e.g.
+   * Plain-language summary for screen readers and skimmers, for example
    * "Visits completed rose from 18 to 31 over 4 weeks." Shown under the title.
    */
   summary: string;
@@ -51,11 +51,11 @@ export function TrendChart(props: TrendChartProps) {
   const { title, data, series, summary, height = 240, formatX, status = "ready", onRetry, tableLabel = "Show as table", today, className } = props;
   const partial = Boolean(today) && data.at(-1)?.date === today;
   const dateLabel = (date: string) => (formatX ? formatX(date) : date);
-  // The legend carries each series' total for the range, matching the summary
+  // The legend shows each series' total for the range, matching the summary
   // line and the headline metric (the last day alone read as "Submitted 0").
   const total = (key: string) => data.reduce((sum, d) => sum + (typeof d[key] === "number" ? (d[key] as number) : 0), 0);
   return (
-    <section className={cn("rounded-md border border-line bg-surface p-4", className)} aria-label={title}>
+    <section className={cn("rounded-md border border-line bg-surface p-5", className)} aria-label={title}>
       <header className="mb-3 flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
           <h3 className="text-base font-semibold">{title}</h3>
@@ -67,7 +67,7 @@ export function TrendChart(props: TrendChartProps) {
           {data.length > 0 && <p className="text-xs text-muted">{partial ? "Totals in range, today so far" : "Totals in range"}</p>}
           <ul className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm" aria-label="Legend, totals for this range">
             {series.map((s, i) => (
-              <li key={s.key} className="inline-flex items-center gap-1.5">
+              <li key={s.key} className="inline-flex items-center gap-2">
                 <svg aria-hidden width="18" height="6">
                   <line x1="1" y1="3" x2="17" y2="3" stroke={COLORS[i]} strokeWidth="2.5" strokeDasharray={i === 1 ? "5 2.5" : undefined} strokeLinecap="round" />
                 </svg>
@@ -85,7 +85,7 @@ export function TrendChart(props: TrendChartProps) {
         ) : status === "error" ? (
           <ErrorState title="Could not load this chart" onRetry={onRetry} className="py-4" />
         ) : status === "empty" || data.length === 0 ? (
-          <EmptyState icon={<LineIcon aria-hidden />} title="No data for these dates" body="Try a wider date range." className="py-4" />
+          <EmptyState icon={<LineIcon aria-hidden />} title="No data for these dates" body="Try a wider date range" className="py-4" />
         ) : (
           <React.Suspense fallback={<Skeleton className="h-full w-full" />}>
             <Impl {...props} height={height} />
@@ -93,9 +93,9 @@ export function TrendChart(props: TrendChartProps) {
         )}
       </div>
       {status === "ready" && partial && (
-        <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
+        <p className="mt-1 flex items-center gap-2 text-xs text-muted">
           <svg aria-hidden width="18" height="6"><line x1="1" y1="3" x2="17" y2="3" stroke="var(--color-muted)" strokeWidth="2" strokeDasharray="2 3" strokeLinecap="round" /></svg>
-          Today is still in progress, so its last point is a partial count.
+          Today is still in progress, so its last point is a partial count
         </p>
       )}
       {status === "ready" && data.length > 0 && (

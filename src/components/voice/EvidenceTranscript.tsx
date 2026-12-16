@@ -3,11 +3,11 @@ import { cn } from "@/components/ui/cn";
 
 /** One extracted field with the transcript spans it came from. */
 export interface EvidenceField {
-  /** Field key, e.g. "attendance". */
+  /** Field key, for example "attendance". */
   key: string;
-  /** Localised label, e.g. "Attendance". */
+  /** Localised label, for example "Attendance". */
   label: string;
-  /** Display value, already formatted, e.g. "28" or "12.4 kg". */
+  /** Display value, already formatted, for example "28" or "12.4 kg". */
   value: string;
   /** Character offsets into the transcript (end exclusive). */
   evidence: { start: number; end: number }[];
@@ -38,7 +38,7 @@ export function slotFor(index: number) {
 export interface EvidenceTranscriptProps {
   transcript: string;
   fields: EvidenceField[];
-  /** Field currently focused (e.g. chip being edited); others dim. */
+  /** Field currently focused (for example a chip being edited); others dim. */
   activeKey?: string;
   /** Hide the legend (when chips already act as legend). */
   hideLegend?: boolean;
@@ -74,7 +74,7 @@ function segments(transcript: string, fields: EvidenceField[]): Seg[] {
 
 /**
  * The worker's own words, with the parts Sakhi used underlined in the colour
- * and line style of the field they filled. Shows *why* a value was heard.
+ * and line style of the field they filled. Shows which words produced each value.
  */
 export function EvidenceTranscript({
   transcript,
@@ -115,7 +115,7 @@ export function EvidenceTranscript({
       </blockquote>
       {!hideLegend && fields.length > 0 && (
         <figcaption>
-          <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-ink-soft">
+          <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-ink-soft">
             {fields.map((f, i) => {
               const slot = slotFor(i);
               return (

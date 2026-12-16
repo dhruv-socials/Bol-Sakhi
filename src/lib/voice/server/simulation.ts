@@ -1,13 +1,13 @@
 /**
  * Failure simulation (pure logic). Flags come from the per-user server-side store
  * (`getSimFlags` in @/server/services/sim); the router consults them before each attempt so
- * simulated failures travel the exact same fallback / attempts path as real ones.
+ * simulated failures take the same fallback and attempts path as real ones.
  */
 import { ProviderError, type ProviderId, type SimulationFlags } from "@/lib/voice/types";
 
 export const NO_SIMULATION: SimulationFlags = { sttPrimaryTimeout: false, sttAllFail: false, llmFail: false, ttsFail: false, syncFail: false };
 
-/** Marks an injected failure; the circuit breaker ignores these so demos don't poison real health. */
+/** Marks an injected failure. The circuit breaker ignores these, so demo failures do not change real health metrics. */
 export class SimulatedProviderError extends ProviderError {
   readonly simulated = true;
 }
@@ -33,7 +33,7 @@ export function simulatedFailure(flags: SimulationFlags | undefined, layer: Laye
   return null;
 }
 
-/** Coerce arbitrary JSON into SimulationFlags (unknown keys ignored, non-booleans → false). */
+/** Coerce arbitrary JSON into SimulationFlags (unknown keys are ignored, non-booleans become false). */
 export function normalizeSimulationFlags(input: unknown): SimulationFlags {
   const o = input && typeof input === "object" ? (input as Record<string, unknown>) : {};
   return {

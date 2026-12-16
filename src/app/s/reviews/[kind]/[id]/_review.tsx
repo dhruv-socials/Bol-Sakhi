@@ -109,7 +109,7 @@ function ReviewBody({ data, kind, id, reload, refreshing }: { data: RecordData; 
     : [
       { label: "Attendance", value: showValue(record.attendance) },
       { label: "Hot meals", value: showValue(record.hotMeals) },
-      { label: "Ration packets", value: showValue(record.thrDistributed) },
+      { label: "Take-home ration packets", value: showValue(record.thrDistributed) },
     ];
 
   function save(action: ReviewAction, feedback?: string, concernIds?: string[], followUp?: FollowUp) {
@@ -199,7 +199,7 @@ function FollowUpDialog({ busy, error, onClose, onSave }: {
   const [dueDate, setDue] = useState(todayIST);
   const [priority, setPriority] = useState<Priority>("soon");
   const [instructions, setInstructions] = useState("");
-  return <Dialog open title="Assign follow-up" description="The task goes to the current assigned worker or the worker who recorded this entry."
+  return <Dialog open title="Assign follow-up" description="The task goes to the currently assigned worker or to the worker who recorded this entry."
     onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
     <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); if (!busy) onSave({ dueDate, priority, instructions: instructions.trim() }); }}>
       <label className="grid gap-1 text-sm font-semibold">Due date <Input required type="date" value={dueDate} onChange={(event) => setDue(event.target.value)} /></label>

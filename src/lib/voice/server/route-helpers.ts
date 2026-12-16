@@ -1,4 +1,4 @@
-/** Shared plumbing for /api/voice/* route handlers. */
+/** Shared helpers for /api/voice/* route handlers. */
 import "server-only";
 import { getDb } from "@/server/db/client";
 import { getSimFlags } from "@/server/services/sim";
@@ -15,7 +15,7 @@ export function router(): VoiceRouter {
 
 /**
  * Simulation flags change only from the diagnostics screen, so voice requests reuse a
- * short-lived copy instead of paying an extra database round trip on every turn.
+ * short-lived copy instead of making an extra database round trip on every turn.
  */
 const SIM_TTL_MS = 10_000;
 const simCache = new Map<string, { flags: SimulationFlags; at: number }>();
@@ -43,7 +43,7 @@ export async function loadSimFlags(userId: string): Promise<SimulationFlags> {
 export function rateLimited(userId: string): Response | null {
   const r = getVoiceLimiter(voiceConfig().maxRequestsPerMinute).check(userId);
   if (r.ok) return null;
-  const body: VoiceErrorResponse = { ok: false, error: "rate_limited", message: "Too many voice requests; please wait a moment", attempts: [] };
+  const body: VoiceErrorResponse = { ok: false, error: "rate_limited", message: "Too many voice requests. Wait a moment and try again.", attempts: [] };
   return Response.json(body, { status: 429, headers: { "retry-after": String(Math.ceil(r.retryAfterMs / 1000)) } });
 }
 

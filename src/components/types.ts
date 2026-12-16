@@ -1,6 +1,6 @@
 /**
- * View models for presentational components. The lead maps API/DB rows to
- * these; components never fetch. Dates are ISO strings; components format
+ * View models for presentational components. Page code maps API and database
+ * rows to these; components never fetch. Dates are ISO strings; components format
  * them for display.
  */
 import type { BeneficiaryCategory, Lang, ObservationCode } from "@/lib/domain/types";
@@ -37,7 +37,7 @@ export interface BeneficiaryView {
   guardianName?: string;
   /** ISO date of last visit. */
   lastVisit?: string;
-  /** Short operational flag, e.g. "Follow-up due". Not a diagnosis. */
+  /** Short operational flag, for example "Follow-up due". Not a diagnosis. */
   flag?: string;
 }
 
@@ -55,9 +55,9 @@ export interface VisitEntry {
 export interface RecordView {
   id: string;
   kind: "daily_record" | "home_visit";
-  /** e.g. "Daily record" or the beneficiary name. */
+  /** For example "Daily record" or the beneficiary name. */
   title: string;
-  /** e.g. "Attendance 28 · Meals 26 · THR 12" — caller formats. */
+  /** For example "Attendance 28 · Meals 26 · THR 12". The caller formats it. */
   summary: string;
   date: string;
   version: number;

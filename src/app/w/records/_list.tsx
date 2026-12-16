@@ -113,7 +113,7 @@ export function RecordList() {
     <section id="sync" tabIndex={-1} aria-labelledby="queue-title" className="scroll-mt-4 overflow-hidden rounded-md border border-line bg-surface">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-4">
         <div>
-          <h2 id="queue-title" className="text-xl font-bold">{copy(lang, "syncQueue")}</h2>
+          <h2 id="queue-title" className="text-xl font-semibold">{copy(lang, "syncQueue")}</h2>
           {!!sync.lastSyncAt && <p className="text-sm text-muted">{t(lang, "sync.lastSynced", { time: fmtTime(lang, sync.lastSyncAt) })}</p>}
         </div>
         <Button type="button" variant="secondary" size="md" disabled={!sync.online || sync.syncing || !rows.some((r) => r.status === "failed" || r.status === "pending")}

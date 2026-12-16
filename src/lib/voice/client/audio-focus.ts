@@ -1,7 +1,7 @@
 /**
  * Half-duplex audio focus: the microphone and the speaker never run at the same time, so the app
- * cannot transcribe its own voice. Whoever acquires focus makes the previous holder release it
- * (speaker starting → capture is cancelled; worker starts talking → playback is interrupted).
+ * cannot transcribe its own voice. Acquiring focus makes the previous holder release it.
+ * Starting the speaker cancels capture, and the worker starting to talk interrupts playback.
  */
 export type FocusOwner = "mic" | "speaker";
 

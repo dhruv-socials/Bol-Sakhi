@@ -1,6 +1,6 @@
 /**
  * Groq adapters (console.groq.com/docs, verified 2026-12):
- *  STT  POST {base}/audio/transcriptions  multipart: file, model, language (ISO-639-1), response_format=json → { text }
+ *  STT  POST {base}/audio/transcriptions  multipart: file, model, language (ISO-639-1), response_format=json, returns { text }
  *       25 MB direct-upload limit; flac/mp3/mp4/mpeg/mpga/m4a/ogg/wav/webm.
  *  LLM  POST {base}/chat/completions      strict json_schema on openai/gpt-oss-20b|120b.
  * Groq has no Indic TTS, so no TtsProvider.

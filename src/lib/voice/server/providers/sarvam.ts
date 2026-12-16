@@ -1,7 +1,7 @@
 /**
  * Sarvam AI adapters (docs.sarvam.ai, verified 2026-12):
  *  STT  POST {base}/speech-to-text        multipart: file, model, language_code, mode   header api-subscription-key
- *  TTS  POST {base}/text-to-speech        JSON: text, language_code, model, speaker, speech_sample_rate, output_audio_codec → { audios: [base64] }
+ *  TTS  POST {base}/text-to-speech        JSON: text, language_code, model, speaker, speech_sample_rate, output_audio_codec, returns { audios: [base64] }
  *  LLM  POST {base}/v1/chat/completions   OpenAI-shaped, Authorization: Bearer
  */
 import type { Lang } from "@/lib/domain/types";
@@ -21,7 +21,7 @@ const TTS_MIME: Record<string, string> = {
 
 const LANGS: Lang[] = ["en", "hi", "ta", "te"];
 
-/** Default speaker per model. Speakers are model-specific (mismatch → HTTP 400), so only set one for bulbul:v3. */
+/** Default speaker per model. Speakers are model-specific (a mismatch returns HTTP 400), so only set one for bulbul:v3. */
 export function defaultSarvamSpeaker(model: string): string | undefined {
   return model.startsWith("bulbul:v3") ? "priya" : undefined;
 }

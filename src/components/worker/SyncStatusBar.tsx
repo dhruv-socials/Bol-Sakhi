@@ -51,7 +51,7 @@ export function SyncStatusBar({ sync, lang, onSyncNow, className }: SyncStatusBa
     <div
       role="status"
       className={cn(
-        "flex min-h-12 items-center gap-2.5 px-4 text-sm font-semibold",
+        "flex min-h-12 items-center gap-3 px-4 text-sm font-semibold",
         tone === "ok" && "bg-surface text-success",
         tone === "pending" && "bg-pending-wash text-pending",
         tone === "offline" && "bg-offline-wash text-offline",
@@ -66,7 +66,7 @@ export function SyncStatusBar({ sync, lang, onSyncNow, className }: SyncStatusBa
         <button
           type="button"
           onClick={onSyncNow}
-          className="-mr-2 inline-flex h-11 items-center gap-1.5 rounded-full px-3 underline decoration-2 underline-offset-4 hover:bg-black/5"
+          className="-mr-2 inline-flex h-11 items-center gap-2 rounded-sm px-3 underline decoration-2 underline-offset-4 hover:bg-black/5"
         >
           {failed > 0 ? t(lang, "sync.retrySync") : t(lang, "sync.syncNow")}
         </button>
@@ -101,7 +101,7 @@ export function ConnectionBanner({ status, lang, onDismiss, className }: Connect
         {off && <p className="text-sm text-white/80">{t(lang, "sync.offlineBody")}</p>}
       </div>
       {onDismiss && (
-        <button type="button" onClick={onDismiss} className="-my-1 -mr-2 h-11 rounded-full px-3 text-sm font-semibold underline underline-offset-4">
+        <button type="button" onClick={onDismiss} className="-my-1 -mr-2 h-11 rounded-sm px-3 text-sm font-semibold underline underline-offset-4">
           {t(lang, "common.close")}
         </button>
       )}

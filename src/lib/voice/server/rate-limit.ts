@@ -1,6 +1,6 @@
 /**
  * Per-key sliding-window rate limiter (in-memory, per server instance). On Vercel each warm
- * instance has its own window, so this is abuse damping, not a global quota.
+ * instance has its own window, so this limits abuse but is not a global quota.
  */
 export class SlidingWindowLimiter {
   private hits = new Map<string, number[]>();

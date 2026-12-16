@@ -66,7 +66,7 @@ export function Details({ id }: { id: string }) {
     {!!live?.concerns.length && <Notice tone="warning" title={t(lang, "supervisor.needsReview")} />}
     <TaskList lang={lang} today={data.summary.today} tasks={tasks.map((task) => toTaskView(task, data))} heading={copy(lang, "active")} onOpen={(taskId) => openWorkerDetail(sync.online, taskHref(taskId), router.push)} />
     {!!feedback.length && <section className="grid gap-3 rounded-md border border-line bg-surface p-4">
-      <h2 className="text-lg font-bold">{t(lang, "supervisor.feedback")}</h2>
+      <h2 className="text-lg font-semibold">{t(lang, "supervisor.feedback")}</h2>
       <ul className="grid gap-3">
         {feedback.map((item) => <li key={item.id}>
           <Link href={sync.online ? recordHref(item.recordType, item.recordId) : offlineDetailHref(recordHref(item.recordType, item.recordId))} className="block min-h-11 rounded-sm bg-neel-wash/50 p-3 hover:bg-neel-wash">

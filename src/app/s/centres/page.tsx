@@ -19,7 +19,7 @@ export default function CentresPage() {
             <span className="grid size-10 shrink-0 place-items-center rounded-md bg-neel-wash text-neel"><Building2 aria-hidden className="size-5" /></span>
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-neel">{centre.code}</p>
-              <h2 className="break-words text-lg font-bold">{centre.name}</h2>
+              <h2 className="break-words text-lg font-semibold">{centre.name}</h2>
               {centre.village && <p className="text-sm text-ink-soft">{centre.village}</p>}
             </div>
           </div>
@@ -35,7 +35,7 @@ export default function CentresPage() {
                 <h3 className="font-semibold">Centre workers</h3>
                 {roster.length ? <ul className="mt-1 grid gap-1 text-sm">{roster.map((worker) => (
                   <li key={worker.id}><Link className="text-neel underline" href={endpoint("/s/workers", { centreId: centre.id, workerId: worker.id })}>{worker.name}</Link>{!worker.active && " · Inactive"}</li>
-                ))}</ul> : <p className="text-sm text-muted">No workers associated.</p>}
+                ))}</ul> : <p className="text-sm text-muted">No workers at this centre.</p>}
               </div>
             );
           }}</DataState>

@@ -42,7 +42,7 @@ export function RecordHistory({ lang, records, onOpen, onRetrySync, status = "re
             const Icon = r.kind === "daily_record" ? NotebookPen : Home;
             return (
               <li key={r.id} className="flex flex-col">
-                <button type="button" onClick={() => onOpen?.(r.id)} className="group flex w-full items-start gap-3 px-4 py-3.5 text-left hover:bg-surface-sunk active:bg-surface-sunk">
+                <button type="button" onClick={() => onOpen?.(r.id)} className="group flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-surface-sunk active:bg-surface-sunk">
                   <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-sm bg-surface-sunk text-ink-soft">
                     <Icon aria-hidden className="size-5" />
                   </span>
@@ -57,7 +57,7 @@ export function RecordHistory({ lang, records, onOpen, onRetrySync, status = "re
                       )}
                     </span>
                     <span className="text-sm text-ink-soft">{r.summary}</span>
-                    <span className="mt-0.5 flex flex-wrap gap-1.5">
+                    <span className="mt-0.5 flex flex-wrap gap-2">
                       <StatusPill size="sm" tone={s.tone} busy={s.busy}>
                         {s.label}
                       </StatusPill>
@@ -74,7 +74,7 @@ export function RecordHistory({ lang, records, onOpen, onRetrySync, status = "re
                   <button
                     type="button"
                     onClick={() => onRetrySync(r.id)}
-                    className="mx-4 mb-3 -mt-1 h-11 self-start rounded-full px-3 text-sm font-semibold text-danger underline underline-offset-4 hover:bg-danger-wash"
+                    className="mx-4 mb-3 -mt-1 h-11 self-start rounded-sm px-3 text-sm font-semibold text-danger underline underline-offset-4 hover:bg-danger-wash"
                   >
                     {t(lang, "sync.retrySync")}
                   </button>

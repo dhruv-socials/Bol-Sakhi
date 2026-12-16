@@ -11,7 +11,7 @@ Auth header `api-subscription-key: $SARVAM_API_KEY`.
   - Defaults: `SARVAM_STT_MODEL=saaras:v4`, `SARVAM_STT_MODE=codemix`.
   - Assumed: no maximum file size is documented. `saarika:*` models no longer appear in the docs.
 - **TTS** `POST https://api.sarvam.ai/text-to-speech` (JSON). Docs: https://docs.sarvam.ai/api-reference-docs/text-to-speech/convert, https://docs.sarvam.ai/api-reference-docs/getting-started/models/bulbul
-  - Verified: fields `text` (1–2500 chars), `language_code`, `model` (`bulbul:v3` default, `bulbul:v4-flash` newer), `speaker`, `speech_sample_rate`, `pace`, `output_audio_codec` (default `wav`). Response `{request_id, audios:[base64]}`. Speakers are model-specific (lowercase); a mismatch returns 400.
+  - Verified: fields `text` (1 to 2500 chars), `language_code`, `model` (`bulbul:v3` default, `bulbul:v4-flash` newer), `speaker`, `speech_sample_rate`, `pace`, `output_audio_codec` (default `wav`). Response `{request_id, audios:[base64]}`. Speakers are model-specific (lowercase); a mismatch returns 400.
   - Bol Sakhi defaults to `SARVAM_TTS_MODEL=bulbul:v4-flash` and lets Sarvam pick its default speaker. A `bulbul:v3` override uses `priya` unless a speaker is configured.
 - **LLM** `POST https://api.sarvam.ai/v1/chat/completions` (OpenAI-shaped, `Authorization: Bearer`). Doc: https://docs.sarvam.ai/api-reference-docs/chat/chat-completions
   - Verified: models `sarvam-105b` and `sarvam-105b-conversations`. `response_format` supports `json_object` and `json_schema`. `reasoning_effort` takes `none|low|medium|high|max` or `null` (off).

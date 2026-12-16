@@ -1,10 +1,10 @@
 /**
  * POST /api/voice/assist  { transcript, lang, facts }
- * 200 { ok:true, used:true, action:{action,target,reply}, provider, latencyMs }  — verified action
- * 200 { ok:true, used:false, reason }                                            — no model available
+ * Verified action: 200 { ok:true, used:true, action:{action,target,reply}, provider, latencyMs }
+ * No model available: 200 { ok:true, used:false, reason }
  *
- * Sakhi's assistant layer for requests the built-in grammar cannot place. Worker
- * accounts only (the dock lives in the worker app). The model picks one action
+ * Sakhi's assistant layer for requests the built-in grammar cannot match. Worker
+ * accounts only, because the dock is part of the worker app. The model picks one action
  * from a closed list; verifyAssistAction() re-checks it before it is returned.
  */
 import { z } from "zod";

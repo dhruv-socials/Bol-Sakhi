@@ -10,7 +10,7 @@ type L4 = Record<Lang, string>;
 
 /*
  * Labels the i18n catalogue doesn't have yet. Short, spoken-style.
- * REVIEW: native speaker — hi/ta/te strings below.
+ * REVIEW: a native speaker should check the hi/ta/te strings below.
  */
 const extra = {
   idleHint: {

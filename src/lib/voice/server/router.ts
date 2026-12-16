@@ -62,7 +62,7 @@ export interface RouterDeps {
 
 export interface RouteOptions {
   sim?: SimulationFlags;
-  /** Outer signal (client disconnected) — stops the whole chain. */
+  /** Outer signal (client disconnected). It stops the whole chain. */
   signal?: AbortSignal;
 }
 

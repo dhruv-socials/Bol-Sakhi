@@ -1,7 +1,7 @@
 /**
  * POST /api/voice/speak  { text: string (≤600), lang: en|hi|ta|te }
- * 200 audio bytes (content-type from provider, usually audio/wav) + headers x-provider, x-model, x-latency-ms, x-attempts
- * 502 { ok:false, error, message, attempts } → client falls back to speechSynthesis / visual read-back.
+ * 200 audio bytes (content-type from provider, usually audio/wav) with headers x-provider, x-model, x-latency-ms, x-attempts
+ * 502 { ok:false, error, message, attempts }. The client then falls back to speechSynthesis or a visual read-back.
  */
 import { z } from "zod";
 import { requireActor } from "@/server/auth/guard";

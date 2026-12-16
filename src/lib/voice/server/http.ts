@@ -27,7 +27,7 @@ export function mapThrown(provider: ProviderId, e: unknown): ProviderError {
   return new ProviderError(provider, "network", e instanceof Error ? e.message : "Network error", true);
 }
 
-/** fetch → ok Response, or throws a mapped ProviderError. */
+/** Fetch and return an ok Response, or throw a mapped ProviderError. */
 export async function providerFetch(provider: ProviderId, url: string, init: RequestInit): Promise<Response> {
   let res: Response;
   try {

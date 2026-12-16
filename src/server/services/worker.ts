@@ -20,7 +20,7 @@ import { todayIST, addDays, ageInMonths } from "@/lib/dates";
 import { OPEN_TASK_STATUSES, isOpenTask } from "@/lib/domain/tasks";
 
 export async function workerBootstrap(db: Db, actor: Actor) {
-  if (actor.role !== "worker") throw forbidden("Worker view only");
+  if (actor.role !== "worker") throw forbidden("Only workers can open this view");
   const today = todayIST();
   const centreId = actor.centreIds[0];
   const ids = db.select({ id: beneficiaryAssignments.beneficiaryId }).from(beneficiaryAssignments)
@@ -199,7 +199,7 @@ export async function workerBootstrap(db: Db, actor: Actor) {
 
 export type WorkerBootstrap = Awaited<ReturnType<typeof workerBootstrap>>;
 
-/** Version history + reviews + concerns for a single record the actor may see. */
+/** Version history, reviews and concerns for one record the actor may see. */
 export async function recordDetail(db: Db, actor: Actor, recordType: "daily_record" | "home_visit", recordId: string) {
   const visit = recordType === "home_visit" ? (await db.select().from(homeVisits).where(eq(homeVisits.id, recordId)).limit(1))[0] : undefined;
   const base = recordType === "home_visit" ? visit : (await db.select().from(dailyRecords).where(eq(dailyRecords.id, recordId)).limit(1))[0];

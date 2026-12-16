@@ -53,7 +53,7 @@ export default function DiagnosticsPage() {
           </SelectField>;
         }}</DataState>
         <Simulation key={target} target={target} initial={target === actor.id ? diagnostics.data?.mySimFlags : undefined} />
-        <p className="text-sm text-ink-soft">To test a full network interruption, take the worker device offline. Its local queue reconnects when the network returns.</p>
+        <p className="text-sm text-ink-soft">To test a full network interruption, take the worker device offline. The device sends its queued work when the network returns.</p>
       </section>
       <DataState resource={diagnostics}>{(data) => (
         <>
@@ -65,7 +65,7 @@ export default function DiagnosticsPage() {
             <p>Database · {humanize(data.database.kind)} · {data.database.latencyMs} ms</p>
             <p>Local extraction · {data.deterministicEngine}</p>
             <div className="flex flex-wrap gap-2">{Object.entries(data.configured).map(([provider, configured]) =>
-              <Badge key={provider} tone={configured ? "success" : "neutral"}>{humanize(provider)} · {configured ? "Configured" : "Unavailable"}</Badge>
+              <Badge key={provider} tone={configured ? "success" : "neutral"}>{humanize(provider)} · {configured ? "Configured" : "Not configured"}</Badge>
             )}</div>
             <DataState resource={health}>{(providers) =>
               <dl className="grid gap-3 md:grid-cols-3">{stages.map((stage) => {
@@ -82,7 +82,7 @@ export default function DiagnosticsPage() {
             }</DataState>
           </section>
           <section className="grid gap-2">
-            <h2 className="text-lg font-semibold">Provider requests in the past 24 hours</h2>
+            <h2 className="ruled text-xl font-semibold">Provider requests in the past 24 hours</h2>
             {data.stats.length === 0 ? <EmptyState title="No provider requests recorded" /> :
               <Table caption="Recent provider request counts and latency">
                 <THead><tr><TH>Provider</TH><TH>Layer</TH><TH>Requests</TH><TH>Failures</TH><TH>Median</TH><TH>95th percentile</TH><TH>Last success (IST)</TH></tr></THead>

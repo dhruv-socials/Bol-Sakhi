@@ -5,12 +5,12 @@
  * (stateless Streamable HTTP, JSON-RPC), `Authorization: Bearer <lm_ key>`. Tools used:
  * memory_remember {content, tags}, memory_list {limit, tags}, memory_forget {id}, memory_status {}.
  *
- * Privacy boundary — ONLY non-sensitive interaction preferences are ever sent:
+ * Privacy boundary. The server sends ONLY non-sensitive interaction preferences:
  * response language, quiet mode, noisy-place mode, hands-free. Never beneficiary data, transcripts,
  * observations, weights, audio, names or credentials. Users are pseudonymised with a salted hash tag,
  * memory is opt-in per user, and deletion removes every memory carrying that user's tag.
  *
- * Always non-blocking: failures are returned as status, never thrown into the request path.
+ * Calls never block. A failure comes back as a status and is never thrown into the request path.
  * PostgreSQL (user_preferences) remains the source of truth.
  */
 import { createHash } from "node:crypto";
@@ -75,7 +75,7 @@ export interface PreferencePayload {
   memoryOptIn?: boolean;
 }
 
-/** Build the exact non-sensitive text that would be stored (exported for tests/audit). */
+/** Build the exact non-sensitive text that would be stored (exported for tests and audits). */
 export function preferenceMemoryText(prefs: PreferencePayload, uiLang: string) {
   return [
     "Bol Sakhi voice-assistant interaction preferences (non-sensitive):",

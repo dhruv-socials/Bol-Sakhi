@@ -37,7 +37,7 @@ export interface AssignmentDialogProps {
   onOpenChange: (open: boolean) => void;
   beneficiaries: Pick<BeneficiaryView, "id" | "name" | "displayId" | "category">[];
   workers: AssignableWorker[];
-  /** Prefill (e.g. from a review: beneficiary + suggested worker). */
+  /** Prefilled values, for example the beneficiary and suggested worker from a review. */
   initial?: Partial<AssignmentDraft>;
   /** ISO today; due date defaults to it. */
   today: string;
@@ -49,7 +49,7 @@ export interface AssignmentDialogProps {
   onSubmit: (draft: AssignmentDraft) => void;
 }
 
-/** Pick beneficiary → worker (with their current load) → when, how urgent, what to do. */
+/** Pick the beneficiary, then the worker (with their current load), then the due date, priority and instructions. */
 export function AssignmentDialog({
   lang,
   open,
@@ -127,8 +127,8 @@ export function AssignmentDialog({
           )}
         </Field>
 
-        <fieldset className="flex flex-col gap-1.5">
-          <legend className="mb-1.5 text-sm font-semibold">
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-sm font-semibold">
             {t(lang, "supervisor.workers")} <span className="text-xs font-normal text-muted">Required</span>
           </legend>
           <div role="radiogroup" aria-label={t(lang, "supervisor.workers")} className="grid gap-2 sm:grid-cols-2">
@@ -182,7 +182,7 @@ export function AssignmentDialog({
           </Field>
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <span id="prio-l" className="text-sm font-semibold">
             Priority
           </span>
@@ -198,7 +198,7 @@ export function AssignmentDialog({
 
         <Field label="Instructions" hint="Plain words. The worker can have this read aloud.">
           {({ id, describedBy }) => (
-            <Textarea id={id} aria-describedby={describedBy} value={d.instructions} onChange={(e) => set("instructions", e.target.value)} placeholder="e.g. Weigh the baby and check if THR was received." />
+            <Textarea id={id} aria-describedby={describedBy} value={d.instructions} onChange={(e) => set("instructions", e.target.value)} placeholder="For example, weigh the baby and check if THR was received." />
           )}
         </Field>
       </form>

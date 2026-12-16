@@ -2,7 +2,7 @@
  * English UI copy. Source of truth for keys and placeholders.
  *
  * Only visible interface text lives here (buttons, headings, labels,
- * empty/error states). Spoken prompts are rendered by the voice stream from
+ * empty/error states). The voice stream renders spoken prompts from
  * `PromptKey`, not from this module.
  *
  * Rules for translators:
@@ -60,9 +60,6 @@ export const en = {
   home: {
     title: "Today's work",
     greeting: "Hello, {name}",
-    greetingMorning: "Good morning, {name}",
-    greetingAfternoon: "Good afternoon, {name}",
-    greetingEvening: "Good evening, {name}",
     // REVIEW: workers often just say "visits"; confirm the short Hindi label.
     visitsDue: "Visits due",
     visitsDueCount: "{count} visits due",
@@ -71,7 +68,7 @@ export const en = {
     dailyRecordPending: "Daily record pending",
     dailyRecordDone: "Daily record done",
     nothingDue: "Nothing due today",
-    nothingDueBody: "All caught up. New tasks will appear here.",
+    nothingDueBody: "New tasks will appear here.",
     viewAll: "View all",
   },
   voice: {
@@ -83,7 +80,7 @@ export const en = {
     handsFree: "Hands-free",
     handsFreeOn: "Hands-free is on",
     quietMode: "Quiet mode",
-    quietModeBody: "Speak softly. Answers will not be read aloud.",
+    quietModeBody: "Speak softly. Sakhi will show answers instead of reading them aloud.",
     noisyPlaceMode: "Noisy place mode",
     noisyPlaceBody: "Speak clearly, close to the phone.",
     micDeniedTitle: "Microphone permission denied",
@@ -172,12 +169,12 @@ export const en = {
     pending: "Pending sync ({count})",
     offline: "Offline",
     offlineBody:
-      "You can keep working. Records will sync when the network returns.",
+      "You can keep working. Records will sync when you are back online.",
     backOnline: "Back online",
     syncing: "Syncing…",
     synced: "All records synced",
     syncNow: "Sync now",
-    syncFailed: "Sync failed. It will retry automatically.",
+    syncFailed: "Sync failed. The app will try again on its own.",
     lastSynced: "Last synced {time}",
     retrySync: "Try sync again",
     queued: "Waiting to sync",
@@ -238,7 +235,7 @@ export const en = {
     storage: "Saved on this phone",
     clearData: "Clear saved data",
     clearDataConfirm:
-      "Clear saved data? Records that are not synced will be lost.",
+      "Clear saved data? This deletes records that are not synced yet.",
     copyDebugInfo: "Copy debug info",
   },
 };

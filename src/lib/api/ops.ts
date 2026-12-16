@@ -1,5 +1,5 @@
 /**
- * Client operation contract — the single write path for worker data.
+ * Client operation contract. It is the only write path for worker data.
  * Online saves and offline-queued saves use the same envelope, so every write is idempotent by clientOpId.
  */
 import { z } from "zod";

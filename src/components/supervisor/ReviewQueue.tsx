@@ -21,7 +21,7 @@ export interface ReviewItem {
   date: string;
   version: number;
   review: ReviewStatus;
-  /** Short non-diagnostic labels, e.g. "Weight down 0.4 kg". */
+  /** Short non-diagnostic labels, for example "Weight down 0.4 kg". */
   concerns: string[];
 }
 
@@ -39,7 +39,7 @@ export interface ReviewQueueProps {
   className?: string;
 }
 
-/** Records waiting for a supervisor. Concerns float to the top. */
+/** Records waiting for a supervisor. Records with concerns sort first. */
 export function ReviewQueue({ lang, items, selectedId, onSelect, filter, onFilterChange, status = "ready", onRetry, className }: ReviewQueueProps) {
   const counts = {
     all: items.length,
@@ -101,7 +101,7 @@ export function ReviewQueue({ lang, items, selectedId, onSelect, filter, onFilte
                       <span className="break-words text-sm text-ink-soft">
                         {i.workerName}, {i.centreName}
                       </span>
-                      <span className="mt-1 flex flex-wrap gap-1.5">
+                      <span className="mt-1 flex flex-wrap gap-2">
                         {i.concerns.map((c) => (
                           <span key={c} className="inline-flex items-center gap-1 rounded-xs bg-warning-wash px-1.5 py-px text-xs font-semibold text-warning">
                             <Flag aria-hidden className="size-3" />

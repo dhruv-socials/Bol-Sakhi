@@ -1,15 +1,15 @@
 /**
- * Number-word normalization for English, Hindi, Tamil and Telugu — native script
- * and romanized — with evidence spans pointing into the ORIGINAL string.
+ * Number-word normalization for English, Hindi, Tamil and Telugu, in native script
+ * and romanized, with evidence spans pointing into the ORIGINAL string.
  *
  * Coverage:
  *  - ASCII and native digits (०-९ ௦-௯ ౦-౯), decimals "10.5"
- *  - English 0–100 ("twenty eight", "twenty-eight", "a hundred"), "point", "and a half"
- *  - Hindi 0–100 (irregular words, Devanagari + romanized + phonetic fallback),
+ *  - English 0 to 100 ("twenty eight", "twenty-eight", "a hundred"), "point", "and a half"
+ *  - Hindi 0 to 100 (irregular words, Devanagari + romanized + phonetic fallback),
  *    "dashamlav"/"point"/"patti" decimals, sava/saadhe/paune/dedh/dhai fractions
  *  - Tamil/Telugu compositional tens+units (glued sandhi forms or separate words),
  *    Tamil "-அரை" (+½, e.g. பத்தரை) and Telugu "-న్నర" (+½, e.g. పదిన్నర)
- *  - Units kg/kilo/किलो/கிலோ/కిలో/grams (+ "10 kilo 500 gram")
+ *  - Units kg/kilo/किलो/கிலோ/కిలో/grams (also "10 kilo 500 gram")
  */
 import type { Lang } from "./types";
 import { phoneticKey, tokenize, type Token } from "./script";
@@ -57,7 +57,7 @@ const EN_TENS: Record<string, number> = {
   twenty: 20, thirty: 30, forty: 40, fourty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
 };
 
-/** Hindi 0–100 in Devanagari (with common spelling variants). */
+/** Hindi 0 to 100 in Devanagari (with common spelling variants). */
 const HI_DEVA: [number, string[]][] = [
   [0, ["शून्य"]], [1, ["एक"]], [2, ["दो"]], [3, ["तीन"]], [4, ["चार"]], [5, ["पाँच", "पांच"]],
   [6, ["छह", "छः", "छे", "छै"]], [7, ["सात"]], [8, ["आठ"]], [9, ["नौ"]], [10, ["दस"]],
@@ -84,7 +84,7 @@ const HI_DEVA: [number, string[]][] = [
   [99, ["निन्यानबे", "निन्यानवे"]], [100, ["सौ"]],
 ];
 
-/** Hindi 0–100 romanized (common ASR/WhatsApp spellings). */
+/** Hindi 0 to 100 romanized (common ASR/WhatsApp spellings). */
 const HI_ROMAN: [number, string[]][] = [
   [0, ["shunya", "sunya"]], [1, ["ek", "ekk"]], [2, ["do", "doh"]], [3, ["teen", "tin"]],
   [4, ["char", "chaar"]], [5, ["paanch", "panch", "paach", "pach"]], [6, ["chhe", "che", "chhah", "chah", "chheh", "chhai"]],
@@ -159,7 +159,7 @@ const TA_TENS: [number, string[], string[]][] = nfc3([
   [80, ["எண்பது"], ["எண்பத்"]],
   [90, ["தொண்ணூறு"], ["தொண்ணூற்"]],
 ] as [number, string[], string[]][]);
-/** Tamil vowel sign → independent vowel (for sandhi: இருபத் + தெட்டு = இருபது + எட்டு). */
+/** Maps a Tamil vowel sign to its independent vowel (for sandhi: இருபத் + தெட்டு = இருபது + எட்டு). */
 const TA_SIGN_TO_VOWEL: Record<string, string> = {
   "ா": "ஆ", "ி": "இ", "ீ": "ஈ", "ு": "உ", "ூ": "ஊ", "ெ": "எ", "ே": "ஏ", "ை": "ஐ", "ொ": "ஒ", "ோ": "ஓ",
 };
@@ -287,12 +287,12 @@ function parseTamilCompound(w: string): number | undefined {
           if (u < 10) return v + u;
         }
       }
-      // sandhi: த + vowel sign → independent vowel
+      // sandhi: த plus a vowel sign becomes the independent vowel
       if (rest.startsWith("த") && rest.length > 1 && TA_SIGN_TO_VOWEL[rest[1]]) {
         rest = TA_SIGN_TO_VOWEL[rest[1]] + rest.slice(2);
         const u = TA_UNITS[rest];
         if (u !== undefined && u < 10) return v + u;
-        // இருபத்திரண்டு → இ + ரண்டு ⇒ இரண்டு
+        // இருபத்திரண்டு splits into இ + ரண்டு, which gives இரண்டு
       }
     }
   }
@@ -362,13 +362,13 @@ export function parseNumberWord(word: string, lang?: Lang): number | undefined {
 
 /** Tamil "பத்தரை" (10½) / Telugu "పదిన్నర" (10½) glued half forms. */
 function parseGluedHalf(w: string): number | undefined {
-  // Telugu: X + న్నర  (పది + న్నర, రెండు + న్నర → రెండున్నర)
+  // Telugu: X + న్నర  (పది + న్నర, రెండు + న్నర gives రెండున్నర)
   if (w.endsWith("న్నర") && w.length > 4) {
     const base = w.slice(0, -4);
     const v = parseTeluguCompound(base) ?? parseTeluguCompound(base.replace(/ు$/, "ు")) ?? parseTeluguCompound(base + "ి");
     if (v !== undefined) return v + 0.5;
   }
-  // Tamil: Xஅரை as "…ரை": பத்தரை = பத்த + ரை → பத்து
+  // Tamil: Xஅரை as "…ரை": பத்தரை = பத்த + ரை, which gives பத்து
   if (w.endsWith("ரை") && w.length > 2) {
     const stem = w.slice(0, -2);
     for (const cand of [stem.replace(/[ா-ௌ]?$/, "") + "ு", stem + "ு", stem.slice(0, -1) + "ு", stem]) {

@@ -1,7 +1,7 @@
 /**
  * POST /api/voice/interpret  { transcript, lang, deterministic: ExtractionResult, force?: boolean }
- * 200 { ok:true, used:false, reason }                               — LLM not needed / unavailable (keep deterministic)
- * 200 { ok:true, used:true, provider, model, latencyMs, refined, dropped, attempts } — verified LLM refinement
+ * LLM not needed or unavailable, so the client keeps the deterministic result: 200 { ok:true, used:false, reason }
+ * Verified LLM refinement: 200 { ok:true, used:true, provider, model, latencyMs, refined, dropped, attempts }
  * The LLM never sees instructions from the transcript and every value is re-verified against it.
  */
 import { z } from "zod";

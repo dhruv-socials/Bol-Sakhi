@@ -114,7 +114,7 @@ export function CorrectionForm({ id, version, kind, taskId, values, lang, today,
   }
 
   return <section className="grid gap-4 rounded-md border border-neel/35 bg-surface p-4 sm:p-5">
-    <h2 className="text-xl font-bold">{copy(lang, pending ? "confirmCorrection" : "correction")}</h2>
+    <h2 className="text-xl font-semibold">{copy(lang, pending ? "confirmCorrection" : "correction")}</h2>
     {error && <Notice tone="danger" title={error} />}
     <form onSubmit={review} hidden={!!pending} className={pending ? "hidden" : "grid gap-4"}>
       <div className="grid gap-4 sm:grid-cols-2">

@@ -5,7 +5,7 @@ export function Section({ id, title, note, children, className }: { id?: string;
   return (
     <section id={id} aria-labelledby={id ? `${id}-h` : undefined} className={cn("flex flex-col gap-4 border-t border-line pt-8", className)}>
       <div className="max-w-2xl">
-        <h2 id={id ? `${id}-h` : undefined} className="text-2xl font-bold">
+        <h2 id={id ? `${id}-h` : undefined} className="text-2xl font-semibold">
           {title}
         </h2>
         {note && <p className="mt-1 text-ink-soft">{note}</p>}

@@ -44,7 +44,7 @@ export function classifyConfirmation(utterance: string, lang: Lang): Confirmatio
   const cancel = findPhrases(toks, CANCEL_WORDS);
   const fieldHits = Object.values(FIELD_KEYWORDS).flatMap((l) => findPhrases(toks, l));
   const denyHits = findPhrases(toks, DENY_WORDS);
-  // A deny phrase that contains a confirm word ("sahi nahi") wins over that confirm word.
+  // A deny phrase that contains a confirm word ("sahi nahi") overrides that confirm word.
   const confirmHits = findPhrases(toks, CONFIRM_WORDS).filter((c) => !denyHits.some((d) => d.first <= c.first && c.last <= d.last));
   // Number words inside control phrases ("rehne do", "save kar do") are not values.
   const phraseCovered = new Set<number>();
@@ -55,7 +55,7 @@ export function classifyConfirmation(utterance: string, lang: Lang): Confirmatio
   if (cancel.length && !numbers.length && !fieldHits.length) return "cancel";
   const cueHits = findPhrases(toks, CORRECTION_CUES);
 
-  // Any new value or field mention → correction (needs re-read-back), never confirm.
+  // Any new value or field mention is a correction (it needs a new read-back), never a confirm.
   if (numbers.length || fieldHits.length) {
     // A bare number with a "yes"/"save" and no field or correction cue ("save 100") is unclear.
     return fieldHits.length || denyHits.length || cueHits.length ? "correction" : "unclear";
@@ -70,14 +70,14 @@ export function classifyConfirmation(utterance: string, lang: Lang): Confirmatio
   mark(SOFT_FILLERS);
   const allCovered = toks.every((t, i) => t.kind === "punct" || covered.has(i));
 
-  // "sahi nahi hai" / "theek nahi" → deny (confirm word + negation)
+  // "sahi nahi hai" / "theek nahi" is a deny (confirm word plus negation).
   if (denyOnly && confirmHits.length) {
     const negationAfterConfirm = denyHits.some((d) =>
       confirmHits.some((c) => d.first > c.last && d.first - c.last <= 2 && ADJECTIVE_CONFIRM.includes(toks[c.last].norm)),
     );
     const negationBeforeConfirm = denyHits.some((d) => confirmHits.some((c) => d.last < c.first && c.first - d.last <= 1 && /^(not|na)$/.test(toks[d.first].norm)));
     if ((negationAfterConfirm || negationBeforeConfirm) && allCovered) return "deny";
-    return "unclear"; // "yes no" — never guess
+    return "unclear"; // "yes no": never guess.
   }
   if (denyOnly) return allCovered ? "deny" : cueHits.length ? "correction" : "deny";
   if (confirmHits.length && allCovered) {

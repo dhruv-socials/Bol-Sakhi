@@ -35,7 +35,7 @@ export function Workspace({ children }: { children: ReactNode }) {
   return (
     <DataState resource={session}>{(actor) =>
       actor.role === "worker"
-        ? <EmptyState title="Supervisor access required" action={<Button asChild><Link href="/w">Go to worker workspace</Link></Button>} />
+        ? <EmptyState title="This area is for supervisors" action={<Button asChild><Link href="/w">Open the worker app</Link></Button>} />
         : <AuthorizedWorkspace actor={actor}>{children}</AuthorizedWorkspace>
     }</DataState>
   );

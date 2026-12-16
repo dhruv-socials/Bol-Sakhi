@@ -17,7 +17,7 @@ export default function DesignLayout({ children }: LayoutProps<"/design">) {
           <Logo size={28} />
           <nav aria-label="Styleguide" className="-mx-2 flex flex-1 gap-1 overflow-x-auto">
             {links.map((l) => (
-              <Link key={l.href} href={l.href} className="whitespace-nowrap rounded-sm px-2.5 py-2 text-sm font-semibold text-ink-soft hover:bg-neel-wash hover:text-neel">
+              <Link key={l.href} href={l.href} className="whitespace-nowrap rounded-sm px-3 py-2 text-sm font-semibold text-ink-soft hover:bg-neel-wash hover:text-neel">
                 {l.label}
               </Link>
             ))}

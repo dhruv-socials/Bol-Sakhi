@@ -1,10 +1,10 @@
 /**
- * Deterministic multilingual extractor: transcript → ExtractionResult.
+ * Deterministic multilingual extractor. It turns a transcript into an ExtractionResult.
  *
  * Numbers are associated with field keywords by proximity, direction, clause
  * boundaries and grammatical cues (recipient markers "ko"/-க்கு/-కి, "got/received"),
  * never by position alone. Every field carries evidence spans into the ORIGINAL
- * transcript. Self-corrections ("25... nahi, 26") are detected and recorded.
+ * transcript. The extractor detects and records self-corrections ("25... nahi, 26").
  */
 import type {
   BeneficiaryCategory,
@@ -291,7 +291,7 @@ export function extract(transcript: string, ctx: ExtractContext): ExtractionResu
   const dates = findDates(toks, ctx.today, ctx.lang);
   for (const d of dates) for (let i = d.first; i <= d.last; i++) consumed.add(i);
 
-  // 3. Ages ("3 saal", "18 mahine") — consumed so they never become counts/weights
+  // 3. Ages ("3 saal", "18 mahine"). Consumed so they never become counts or weights.
   const numsAll: NumInfo[] = parseNumbersInTokens(toks, { lang: ctx.lang, skip: consumed }).map((n) => ({
     ...n,
     text: transcript.slice(n.start, n.end),
@@ -317,7 +317,7 @@ export function extract(transcript: string, ctx: ExtractContext): ExtractionResu
     const prev = nums[i - 1];
     const cur = nums[i];
     if (!!prev.unit !== !!cur.unit && !(prev.unit && cur.unit)) {
-      // allow "10 kilo... nahi 11" (unit only on first) — same kind if one is unit-less weight-ish decimal
+      // Allow "10 kilo... nahi 11" (unit only on the first number). Same kind if one is a unit-less, weight-like decimal.
       if (!(prev.unit && !cur.unit)) continue;
     }
     let sawCue = false;
@@ -346,7 +346,7 @@ export function extract(transcript: string, ctx: ExtractContext): ExtractionResu
   // 5. Field keyword hits (skip consumed observation/date tokens)
   const kwHits: { field: CountField; hit: PhraseHit }[] = [];
   const kwUsed = new Set<number>(consumed);
-  // weight & THR first (more specific), then meals, then attendance
+  // weight and THR first (more specific), then meals, then attendance
   for (const f of ["weightKg", "thrDistributed", "hotMeals", "attendance"] as CountField[]) {
     for (const h of findPhrases(toks, FIELD_KEYWORDS[f], { skip: kwUsed })) {
       kwHits.push({ field: f, hit: h });
@@ -443,7 +443,7 @@ export function extract(transcript: string, ctx: ExtractContext): ExtractionResu
       leftovers = leftovers.filter((n) => n !== pick);
     }
   }
-  // Home visit: a lone decimal / unit-less plausible weight with no keyword → weight (lower confidence)
+  // Home visit: a lone decimal / unit-less plausible weight with no keyword counts as weight, with lower confidence
   if (!fields.weightKg && (contextKind === "home_visit") && leftovers.length === 1 && finalOf(leftovers[0]).isDecimal) {
     const fin = finalOf(leftovers[0]);
     fields.weightKg = field(fin.value, [evSpan(transcript, fin.start, fin.end)], 0.6);
@@ -464,7 +464,7 @@ export function extract(transcript: string, ctx: ExtractContext): ExtractionResu
   for (const [cat, list] of Object.entries(CATEGORY_KEYWORDS) as [BeneficiaryCategory, string[]][]) {
     const h = findPhrases(toks, list, { skip: consumed })[0];
     if (h && !fields.category) {
-      // "pregnant"/"lactating" beat a generic "child"
+      // "pregnant"/"lactating" take precedence over a generic "child"
       fields.category = field(cat, [evSpan(transcript, h.start, h.end)], 0.85);
     } else if (h && fields.category && fields.category.value === "child" && cat !== "child") {
       fields.category = field(cat, [evSpan(transcript, h.start, h.end)], 0.85);

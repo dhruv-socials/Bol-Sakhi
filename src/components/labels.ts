@@ -73,7 +73,7 @@ export const categoryKey: Record<BeneficiaryCategory, MessageKey> = {
   lactating: "beneficiaries.categoryLactating",
 };
 
-/** Age in months → "2 yr 4 mo" / "9 mo". */
+/** Formats an age in months as "2 yr 4 mo" or "9 mo". */
 const AGE_WORDS: Record<Lang, { y: string; m: string }> = {
   en: { y: "yr", m: "mo" },
   hi: { y: "साल", m: "महीने" },

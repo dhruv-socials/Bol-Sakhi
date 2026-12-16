@@ -66,5 +66,5 @@ export function TR({ className, ...props }: React.HTMLAttributes<HTMLTableRowEle
 }
 
 export function TD({ className, align = "left", ...props }: React.TdHTMLAttributes<HTMLTableCellElement> & { align?: "left" | "right" }) {
-  return <td className={cn("px-4 py-3.5 align-middle", align === "right" && "text-right tabular-nums", className)} {...props} />;
+  return <td className={cn("px-4 py-3 align-middle", align === "right" && "text-right tabular-nums", className)} {...props} />;
 }

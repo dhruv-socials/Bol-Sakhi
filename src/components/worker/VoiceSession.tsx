@@ -21,7 +21,7 @@ export interface SessionIssue {
 
 export interface VoiceSessionProps {
   lang: Lang;
-  /** What is being recorded, e.g. "Daily record" or "Home visit: Meena K." */
+  /** What is being recorded, for example "Daily record" or "Home visit: Meena K." */
   title: string;
   /** Sakhi's current question or prompt, as text. */
   question?: string;
@@ -179,7 +179,7 @@ export function FieldChip({ field, slot, active, issue, lang, onEdit }: FieldChi
       onClick={onEdit}
       aria-label={`${field.label}: ${field.value}. ${t(lang, "common.change")}`}
       className={cn(
-        "relative flex h-full min-h-20 w-full flex-col items-start justify-between gap-1 overflow-hidden rounded-sm border-2 bg-surface px-3 pt-2 pb-2.5 text-left",
+        "relative flex h-full min-h-20 w-full flex-col items-start justify-between gap-1 overflow-hidden rounded-sm border-2 bg-surface px-3 pt-2 pb-3 text-left",
         issue?.severity === "error" ? "border-danger" : active ? "border-neel" : low ? "border-dashed border-warning" : "border-line",
       )}
     >
@@ -188,7 +188,7 @@ export function FieldChip({ field, slot, active, issue, lang, onEdit }: FieldChi
         <span className="min-w-0 break-words">{field.label}</span>
         <Pencil aria-hidden className="size-3.5 shrink-0 text-muted" />
       </span>
-      <span className={cn("min-w-0 break-words text-ink", /^[\d.,]+$/.test(field.value) ? "num text-3xl leading-none" : "text-lg font-semibold leading-tight")}>{field.value}</span>
+      <span className={cn("min-w-0 break-words text-ink", /^[\d.,]+$/.test(field.value) ? "num text-2xl leading-none" : "text-lg font-semibold leading-tight")}>{field.value}</span>
       {issue ? (
         <span className={cn("flex items-start gap-1 text-xs font-semibold", issue.severity === "error" ? "text-danger" : "text-warning")}>
           <AlertTriangle aria-hidden className="mt-0.5 size-3.5 shrink-0" />

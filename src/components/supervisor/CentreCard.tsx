@@ -51,7 +51,7 @@ export function CentreCard(p: CentreCardProps) {
           </span>
         </span>
       </span>
-      <span className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-2.5 text-sm font-semibold">
+      <span className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-3 text-sm font-semibold">
         <span className={cn("inline-flex items-center gap-1", p.dailyRecordToday ? "text-success" : "text-pending")}>
           {p.dailyRecordToday ? <CheckCircle2 aria-hidden className="size-4" /> : <CircleDashed aria-hidden className="size-4" />}
           {p.dailyRecordToday ? "Daily record done" : "Daily record pending"}

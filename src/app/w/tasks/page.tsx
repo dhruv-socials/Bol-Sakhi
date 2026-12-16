@@ -51,7 +51,7 @@ function Tasks() {
       items={voiceItems} primary={voiceItems[0] ? { href: voiceItems[0].href, label: voiceItems[0].name } : undefined} />
     <PageHeading title={t(lang, "tasks.title")} />
     {/* py-1.5 gives the focus ring room inside the scroller (overflow clips it otherwise); the negative margins keep the old spacing. */}
-    <div role="group" aria-label={t(lang, "supervisor.filters")} className="-mx-[19px] -mt-3.5 -mb-1.5 flex gap-2 overflow-x-auto scroll-px-[19px] px-[19px] py-1.5">
+    <div role="group" aria-label={t(lang, "supervisor.filters")} className="-mx-5 -mt-4 -mb-2 flex gap-2 overflow-x-auto scroll-px-5 px-5 py-1.5">
       {filters.map(({ key, label }) => <Chip key={key} selected={filter === key} count={data.tasks.filter(matches(key)).length} onClick={() => setPicked(key)}>{label}</Chip>)}
     </div>
     <TaskList tasks={tasks.map((task) => toTaskView(task, data))} lang={lang} today={data.summary.today} onOpen={(id) => openWorkerDetail(sync.online, taskHref(id), router.push)} />

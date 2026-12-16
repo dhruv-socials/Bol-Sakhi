@@ -1,7 +1,7 @@
 /**
  * OpenAI adapters (developers.openai.com, verified 2026-12). Optional third tier.
- *  STT  POST {base}/audio/transcriptions  multipart: file, model, language, response_format=json → { text }
- *  TTS  POST {base}/audio/speech          JSON: model, voice, input (≤4096 chars), response_format=wav → audio bytes
+ *  STT  POST {base}/audio/transcriptions  multipart: file, model, language, response_format=json, returns { text }
+ *  TTS  POST {base}/audio/speech          JSON: model, voice, input (≤4096 chars), response_format=wav, returns audio bytes
  *  LLM  POST {base}/chat/completions      response_format json_schema strict
  * NOTE: OpenAI lists /v1/audio/speech models (tts-1, gpt-4o-mini-tts) for shutdown on 2027-01-06 and the
  * gpt-4o-*-transcribe models for 2027-02-26; override via env when migrating.

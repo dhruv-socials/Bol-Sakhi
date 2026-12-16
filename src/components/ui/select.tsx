@@ -8,7 +8,7 @@ import { cn } from "./cn";
 export interface SelectOption {
   value: string;
   label: React.ReactNode;
-  /** Secondary line, e.g. a workload count. */
+  /** Secondary line, for example a workload count. */
   detail?: React.ReactNode;
   disabled?: boolean;
 }
@@ -50,8 +50,8 @@ export function Select({
         aria-describedby={aria["aria-describedby"]}
         aria-label={aria["aria-label"]}
         className={cn(
-          "w-full min-w-0 inline-flex items-center justify-between gap-2 bg-surface text-ink rounded-[12px] border border-line-strong px-3.5 text-left transition-[border-color,box-shadow]",
-          "hover:border-[#aeaeb2] focus-visible:outline-none focus-visible:border-neel focus-visible:shadow-[0_0_0_4px_rgb(25_49_45/0.14)]",
+          "w-full min-w-0 inline-flex items-center justify-between gap-2 bg-surface text-ink rounded-sm border border-line-strong px-4 text-left transition-[border-color,box-shadow]",
+          "hover:border-muted focus-visible:outline-none focus-visible:border-neel focus-visible:shadow-[0_0_0_4px_rgb(25_49_45/0.14)]",
           "aria-[invalid=true]:border-danger data-[placeholder]:text-muted disabled:bg-surface-sunk",
           size === "md" ? "h-10 text-sm" : "h-12 text-base",
           className,
@@ -66,9 +66,9 @@ export function Select({
         <RS.Content
           position="popper"
           sideOffset={6}
-          className="z-50 min-w-[var(--radix-select-trigger-width)] max-h-[min(60dvh,var(--radix-select-content-available-height))] overflow-hidden rounded-[14px] glass shadow-[var(--shadow-overlay)] origin-(--radix-select-content-transform-origin) data-[state=open]:animate-[pop-in_150ms_var(--ease-out)]"
+          className="z-50 min-w-[var(--radix-select-trigger-width)] max-h-[min(60dvh,var(--radix-select-content-available-height))] overflow-hidden rounded-sm glass shadow-[var(--shadow-overlay)] origin-(--radix-select-content-transform-origin) data-[state=open]:animate-[pop-in_150ms_var(--ease-out)]"
         >
-          <RS.Viewport className="p-1.5">
+          <RS.Viewport className="p-1">
             {options.map((o) => (
               <RS.Item
                 key={o.value}

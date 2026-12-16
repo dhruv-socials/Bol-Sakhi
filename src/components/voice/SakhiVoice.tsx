@@ -41,7 +41,7 @@ export interface SakhiVoiceProps {
   lang: Lang;
   /** "lg" = 112px disc for the dock, "md" = 80px for inline/compact. */
   size?: "lg" | "md";
-  /** Optional element to the right of the disc, e.g. a "Type instead" button. */
+  /** Optional element to the right of the disc, for example a "Type instead" button. */
   aside?: React.ReactNode;
   /** Disable haptics (quiet mode can keep them; this is for demos). */
   haptics?: boolean;
@@ -75,7 +75,7 @@ export const orbTone: Record<DiscTone, { tone?: "calm" | "muted" | "danger"; tex
 };
 
 /**
- * Sakhi voice: the turmeric disc. One control that tells the worker, at a
+ * Sakhi voice: the pine disc. One control that tells the worker, at a
  * glance and without reading colour alone, what Sakhi is doing and what a tap
  * will do next. Listening rings move only with the real microphone level.
  */
@@ -107,7 +107,7 @@ export function SakhiVoice({
   const listening = state === "listening";
   const pressedRef = React.useRef(false);
 
-  // Mic level -> CSS variable, smoothed (fast attack, slow release). No re-renders.
+  // Writes the mic level to a CSS variable, smoothed with a fast attack and slow release. No re-renders.
   React.useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
@@ -195,7 +195,7 @@ export function SakhiVoice({
             <button
               type="button"
               onClick={onCancel}
-              className="inline-flex h-11 items-center gap-1.5 rounded-full bg-black/[0.05] px-3.5 text-sm font-medium text-ink-soft transition-colors hover:bg-black/[0.08]"
+              className="inline-flex h-11 items-center gap-2 rounded-sm bg-black/[0.05] px-4 text-sm font-medium text-ink-soft transition-colors hover:bg-black/[0.08]"
             >
               <X aria-hidden className="size-4" />
               {t(lang, "common.cancel")}
@@ -236,7 +236,7 @@ export function SakhiVoice({
             className={cn(
               "sakhi-orb relative grid place-items-center rounded-full touch-none",
               // Press: 140ms ease-out, no overshoot (a held push-to-talk press must sit still).
-              // Tone changes (calm -> danger -> muted) crossfade on the same clock.
+              // Tone changes (calm, danger, muted) crossfade on the same clock.
               "transition-[scale,background-color,color,filter] duration-[var(--duration-fast)] ease-[var(--ease-out)]",
               "hover:brightness-[1.03] active:scale-(--press) focus-visible:outline-offset-4",
               meta.inert && "cursor-progress",
@@ -271,7 +271,7 @@ export function SakhiVoice({
         </span>
       )}
 
-      <div aria-live="polite" className="flex min-h-[3.25rem] max-w-[22rem] flex-col items-center text-center">
+      <div aria-live="polite" className="flex min-h-13 max-w-[22rem] flex-col items-center text-center">
         <p className={cn("font-semibold tracking-tight", size === "lg" ? "text-lg" : "text-base")}>{meta.label}</p>
         {caption && <p className="text-sm text-ink-soft line-clamp-2">{caption}</p>}
       </div>

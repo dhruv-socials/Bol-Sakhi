@@ -57,14 +57,14 @@ export function Dialog({
             // sheet geometry
             (sheet || auto) &&
               // Sheet: slides up from the screen edge it is attached to (drawer curve, 360ms).
-              "inset-x-0 bottom-0 rounded-t-[28px] pb-[env(safe-area-inset-bottom)] data-[state=open]:animate-[drawer-up_360ms_var(--ease-drawer)]",
+              "inset-x-0 bottom-0 rounded-t-lg pb-[env(safe-area-inset-bottom)] data-[state=open]:animate-[drawer-up_360ms_var(--ease-drawer)]",
             // dialog geometry
             !sheet &&
               cn(
-                auto && "md:inset-x-auto md:bottom-auto md:rounded-[24px] md:pb-0",
+                auto && "md:inset-x-auto md:bottom-auto md:rounded-lg md:pb-0",
                 // Modal: centred, so it scales from its centre (0.96 + fade), not from a trigger.
                 "md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:data-[state=open]:animate-[dialog-in_200ms_var(--ease-out)]",
-                presentation === "dialog" && "left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[24px] w-[calc(100%-2rem)] data-[state=open]:animate-[dialog-in_200ms_var(--ease-out)]",
+                presentation === "dialog" && "left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-lg w-[calc(100%-2rem)] data-[state=open]:animate-[dialog-in_200ms_var(--ease-out)]",
                 width === "sm" && "md:w-[26rem]",
                 width === "md" && "md:w-[34rem]",
                 width === "lg" && "md:w-[44rem]",
@@ -72,16 +72,16 @@ export function Dialog({
           )}
         >
           {(sheet || auto) && (
-            <div aria-hidden className={cn("mx-auto mt-2 h-[5px] w-9 rounded-full bg-[#d1d1d6]", auto && "md:hidden")} />
+            <div aria-hidden className={cn("mx-auto mt-2 h-1 w-9 rounded-full bg-line-strong", auto && "md:hidden")} />
           )}
           <header className="flex items-start gap-3 px-5 pt-4 pb-2 md:px-6 md:pt-6">
             <div className="flex-1 min-w-0">
-              <RD.Title className="text-xl font-bold leading-tight">{title}</RD.Title>
+              <RD.Title className="text-xl font-semibold leading-tight">{title}</RD.Title>
               {description && <RD.Description className="mt-1 text-sm text-muted">{description}</RD.Description>}
             </div>
             <RD.Close
               aria-label={closeLabel}
-              className="-mr-1 grid size-9 place-items-center rounded-full bg-[#ececf0] text-ink-soft transition-colors hover:bg-[#e2e2e7] active:bg-[#dadae0] [&>svg]:size-4"
+              className="-mr-1 grid size-9 place-items-center rounded-full bg-surface-sunk text-ink-soft transition-colors hover:bg-surface-strong active:bg-line [&>svg]:size-4"
             >
               <X aria-hidden strokeWidth={2.5} />
             </RD.Close>

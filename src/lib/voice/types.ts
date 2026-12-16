@@ -110,7 +110,7 @@ export interface LlmProvider {
   chat?(req: LlmChatRequest): Promise<unknown>;
 }
 
-/** Diagnostics surface (no secrets, no transcripts). */
+/** Diagnostics data (no secrets, no transcripts). */
 export interface ProviderHealth {
   id: ProviderId;
   layer: "stt" | "tts" | "llm";

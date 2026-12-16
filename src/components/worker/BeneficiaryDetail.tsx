@@ -29,7 +29,7 @@ export function BeneficiaryDetail({ lang, beneficiary: b, visits, onStartVisit, 
           <Icon aria-hidden className="size-7" />
         </span>
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold leading-tight">{b.name}</h1>
+          <h1 className="text-2xl font-semibold leading-tight">{b.name}</h1>
           <p className="text-ink-soft">
             {t(lang, categoryKey[b.category])}
             {b.ageMonths !== undefined && `, ${fmtAge(b.ageMonths)}`}
@@ -46,7 +46,7 @@ export function BeneficiaryDetail({ lang, beneficiary: b, visits, onStartVisit, 
         </Button>
       )}
       <section aria-labelledby="visits-h" className="flex flex-col gap-2">
-        <h2 id="visits-h" className="text-lg font-semibold">
+        <h2 id="visits-h" className="ruled text-xl font-semibold">
           {t(lang, "tasks.typeHomeVisit")}
         </h2>
         {visits.length === 0 ? (
@@ -79,7 +79,7 @@ export function BeneficiaryDetail({ lang, beneficiary: b, visits, onStartVisit, 
                     </div>
                     {v.weightKg !== undefined && (
                       <p className="mt-1 flex items-baseline gap-2">
-                        <span className="num text-3xl">{v.weightKg}</span>
+                        <span className="num text-2xl">{v.weightKg}</span>
                         <span className="text-ink-soft">kg</span>
                         {DIcon && delta !== undefined && (
                           <span className={cn("inline-flex items-center gap-0.5 text-sm font-semibold", delta < 0 ? "text-warning" : "text-ink-soft")}>

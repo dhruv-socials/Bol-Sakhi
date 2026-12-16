@@ -27,7 +27,7 @@ export function Portrait({ category, name, size = 44, className }: { category?: 
       height={size}
       loading="lazy"
       decoding="async"
-      className={cn("shrink-0 rounded-full border border-line bg-[#efe9dc] object-cover", className)}
+      className={cn("shrink-0 rounded-full border border-line bg-surface-sunk object-cover", className)}
       style={{ width: size, height: size }}
     />
   );

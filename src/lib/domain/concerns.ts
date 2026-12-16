@@ -1,6 +1,6 @@
 /**
  * Non-diagnostic operational flags for human (supervisor) review.
- * They only point at what the worker recorded — they never name a condition,
+ * They only refer to what the worker recorded. They never name a condition,
  * diagnose, or advise treatment. Mirrors server/services/concerns.ts so the
  * client can show the same flags offline and recompute them after corrections.
  */

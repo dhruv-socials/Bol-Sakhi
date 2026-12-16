@@ -17,14 +17,14 @@ export interface Actor {
   centreIds: string[];
 }
 
-/** Resolve the signed-in actor from request headers, or null. Role/centres come from the DB, never the client. */
+/** Resolve the signed-in actor from request headers, or null. Role and centres come from the database, never the client. */
 export async function getActor(headers: Headers): Promise<Actor | null> {
   const session = await getAuth().api.getSession({ headers });
   if (!session) return null;
   return loadActor(getDb(), session.user.id);
 }
 
-/** Build an Actor from the database (role and jurisdiction are never taken from the client). */
+/** Build an Actor from the database. Role and jurisdiction never come from the client. */
 export async function loadActor(db: Db, userId: string): Promise<Actor | null> {
   const [u] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
   if (!u || !u.active) return null;
@@ -46,7 +46,7 @@ export async function requireActor(req: Request | Headers, roles?: Role[]): Prom
   const headers = req instanceof Headers ? req : req.headers;
   const actor = await getActor(headers);
   if (!actor) throw unauthorized();
-  if (roles && !roles.includes(actor.role)) throw forbidden("Your role cannot do this");
+  if (roles && !roles.includes(actor.role)) throw forbidden("Your account role does not allow this action");
   return actor;
 }
 

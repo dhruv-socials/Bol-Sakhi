@@ -1,5 +1,5 @@
 /**
- * Spoken prompts: cloud TTS (/api/voice/speak) → device speechSynthesis → visual read-back.
+ * Spoken prompts: cloud TTS (/api/voice/speak), then device speechSynthesis, then visual read-back.
  * Half-duplex: acquiring the speaker cancels any open microphone capture (see audio-focus.ts),
  * and the worker starting to talk interrupts playback.
  */
@@ -24,7 +24,7 @@ export interface SpeakOptions {
   mode?: SpeakMode;
   /** Server TTS request timeout before falling back to the device voice. */
   timeoutMs?: number;
-  /** Called once playback ends (not when interrupted) — hands-free mode auto-listens here. */
+  /** Called once playback ends, not when interrupted. Hands-free mode starts listening here. */
   onEnd?: (r: SpeakResult) => void;
   fetchImpl?: typeof fetch;
 }
@@ -160,7 +160,7 @@ export class Speaker {
       };
       audio.onended = () => end({ spoken: true, via: "cloud", provider });
       audio.onerror = () => end(null, "decode_error");
-      // Autoplay policies can reject play() without a user gesture → fall back to device voice.
+      // Autoplay policies can reject play() without a user gesture, so fall back to the device voice.
       audio.play().catch(() => end(null, "autoplay_blocked"));
     });
   }

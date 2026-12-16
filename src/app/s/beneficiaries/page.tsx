@@ -100,22 +100,22 @@ function BeneficiaryDetails({ beneficiary, onClose, onAssign }: { beneficiary: B
               {saved && <Notice tone="success" title="Assignment saved" className="mt-3" />}
             </div>
             <Button variant="secondary" size="md" className="justify-self-start" asChild><Link href={endpoint("/s/tasks", { centreId: beneficiary.centreId, beneficiaryId: beneficiary.id, create: "1" })}>Assign a visit</Link></Button>
-            <History title="Assignment history" empty="No assignments yet.">{data.assignments.map((item) => (
+            <History title="Assignment history" empty="No assignments yet">{data.assignments.map((item) => (
               <li key={item.id} className="py-2"><strong>{item.workerName}</strong> · {todayIST(new Date(item.startedAt))} to {item.endedAt ? todayIST(new Date(item.endedAt)) : "present"}{item.reason && <p className="text-ink-soft">{item.reason}</p>}</li>
             ))}</History>
-            <History title="Visit history" empty="No home visits recorded.">{data.visits.map((visit) => (
+            <History title="Visit history" empty="No home visits recorded">{data.visits.map((visit) => (
               <li key={visit.id} className="py-2">
                 <Link className="font-semibold text-neel underline" href={recordLink("home_visit", visit.id)}>{visit.visitDate}</Link>
                 {visit.weightKg != null && ` · ${visit.weightKg} kg`}{visit.observations.length > 0 && ` · ${visit.observations.filter((item) => !item.negated).map((item) => humanize(item.code)).join(", ")}`}
                 {visit.notes && <p>{visit.notes}</p>}
               </li>
             ))}</History>
-            <History title="Task history" empty="No tasks assigned.">{data.tasks.map((task) => (
+            <History title="Task history" empty="No tasks assigned">{data.tasks.map((task) => (
               <li key={task.id} className="py-2">{humanize(task.type)} · {humanize(task.status)} · Due {fmtDate("en", task.dueDate)}
                 {task.completedRecordId && task.completedRecordType && <p><Link className="text-neel underline" href={recordLink(task.completedRecordType, task.completedRecordId)}>Open completed record</Link></p>}
               </li>
             ))}</History>
-            <History title="Recorded concerns" empty="No current concerns.">{data.concerns.map((concern) => (
+            <History title="Recorded concerns" empty="No current concerns">{data.concerns.map((concern) => (
               <li key={concern.id} className="py-2"><Link className="text-neel underline" href={recordLink(concern.recordType, concern.recordId)}>{concernLabel(concern)}</Link> · {humanize(concern.status)}</li>
             ))}</History>
           </div>

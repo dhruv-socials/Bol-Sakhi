@@ -43,8 +43,8 @@ function Export() {
         <label className="grid gap-1 text-sm font-semibold">From <Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
         <label className="grid gap-1 text-sm font-semibold">To <Input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
       </div>
-      {!valid && <Notice tone="warning" title="Choose a valid date range of up to 366 days." />}
-      {centreId && !centre ? <Notice tone="danger" title="This centre is outside your authorised selection." /> :
+      {!valid && <Notice tone="warning" title="Choose a date range of up to 366 days" />}
+      {centreId && !centre ? <Notice tone="danger" title="You do not have access to this centre. Choose another centre." /> :
         <DataState resource={resource}>{(data) => {
           const rows = centre ? data.rows.filter((row) => row.cells[0] === centre.code) : data.rows;
           return (

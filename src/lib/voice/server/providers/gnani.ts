@@ -1,7 +1,7 @@
 /**
  * Gnani (Vachana) speech-to-text adapter (docs.gnani.ai, verified 2026-12):
  *  STT  POST {base}/stt/v3   multipart: audio_file, language_code, model, format   header X-API-Key-ID
- *       → { success, transcript, detected_language_code, request_id }
+ *       returns { success, transcript, detected_language_code, request_id }
  * Audio up to 30 s; WAV/MP3/OGG/FLAC/AAC/M4A (webm is sent as-is and resampled server-side).
  * Only one request at a time per key (HTTP 429 otherwise), so it is a fallback by default.
  * Enable with GNANI_API_KEY; put it first with STT_ORDER=gnani,sarvam,groq,openai.

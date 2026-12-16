@@ -36,12 +36,12 @@ const copy = {
   en: {
     title: "Talk to Sakhi", guide: "Fill in by hand", send: "Send", transcript: "Your words",
     continue: "Continue", resume: "Resume unfinished work", next: "Start another record", fields: "Record details",
-    mic: "Microphone unavailable. Enter your words or fill in the fields.",
+    mic: "The microphone is not available. Type your words or fill in the fields.",
     repeatInBrowser: "Repeat your reply. Your browser is listening.",
-    typeInstead: "Speech could not be transcribed. Enter your words or fill in the fields.",
+    typeInstead: "Sakhi could not make out your words. Type them or fill in the fields.",
     visualOnly: "Audio is unavailable. Read Sakhi’s reply here.",
-    draftUnavailable: "Your device could not store the draft.",
-    invalid: "Enter a valid value.", taskUnavailable: "This assignment is no longer available.",
+    draftUnavailable: "This phone could not save your unfinished record.",
+    invalid: "Enter a valid value.", taskUnavailable: "This task is no longer available.",
     absent: "Absent",
     saved: "Saved", savedOffline: "Saved on this phone. It will be sent when the internet is back.", nextUp: "Next", backToday: "Back to today", another: "Start another record", alreadyToday: "Today\u2019s record is already saved", alreadyTodayBody: "Open it to check or change the numbers.", openToday: "Open today\u2019s record", male: "Boy", female: "Girl", years: "Years", months: "Months",
   },
@@ -395,7 +395,7 @@ function Talk({ data, kind, taskId, beneficiaryId, say, resume, offline }: {
         />
       )}
       {saved && (
-        <section className="grid gap-3 rounded-[18px] border border-line bg-surface p-4" role="status">
+        <section className="grid gap-3 rounded-md border border-line bg-surface p-4" role="status">
           <p className="flex items-center gap-2 text-lg font-semibold text-success">
             <CheckCircle2 aria-hidden className="size-6 shrink-0" />{session.queued ? words.savedOffline : words.saved}
           </p>
@@ -463,7 +463,7 @@ function ManualField({ lang, field, draft, candidates, onCommit, onCandidate }: 
               {(["male", "female"] as const).map((option) => (
                 <button key={option} type="button" role="radio" aria-checked={value === option}
                   onClick={() => { setValue(option); setInvalid(false); }}
-                  className={value === option ? "min-h-12 rounded-[12px] border border-neel bg-[#dfebdf] font-semibold text-neel" : "min-h-12 rounded-[12px] border border-line-strong bg-surface active:bg-surface-sunk"}>
+                  className={value === option ? "min-h-12 rounded-sm border border-neel bg-neel-wash font-semibold text-neel" : "min-h-12 rounded-sm border border-line-strong bg-surface active:bg-surface-sunk"}>
                   {words[option]}
                 </button>
               ))}

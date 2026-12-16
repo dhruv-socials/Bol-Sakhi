@@ -1,6 +1,6 @@
 /**
  * Energy-based voice activity detection as a pure reducer over RMS frames.
- * calibrating (noise floor) → waiting → speech → done(end_of_utterance | no_speech | max_duration)
+ * States: calibrating (noise floor), waiting, speech, then done(end_of_utterance | no_speech | max_duration).
  */
 
 export interface VadConfig {
@@ -123,7 +123,7 @@ export function rmsOf(samples: ArrayLike<number>): number {
   return samples.length ? Math.sqrt(sum / samples.length) : 0;
 }
 
-/** Perceptual 0..1 level for meters (speech RMS is typically 0.02–0.3). */
+/** Perceptual 0..1 level for meters (speech RMS is typically 0.02 to 0.3). */
 export function levelFromRms(rms: number): number {
   return Math.max(0, Math.min(1, Math.sqrt(rms) * 1.8));
 }

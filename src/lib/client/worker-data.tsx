@@ -1,8 +1,8 @@
 "use client";
 /**
- * Worker data provider: shows the cached IndexedDB snapshot straight away (works offline),
- * then revalidates from /api/worker/bootstrap in the background, polls gently for
- * supervisor updates while the app is visible, and owns the sync queue lifecycle.
+ * Worker data provider. It shows the cached IndexedDB snapshot first, which works offline.
+ * It then revalidates from /api/worker/bootstrap in the background and polls for
+ * supervisor updates while the app is visible. It also starts and stops the sync queue.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { WorkerBootstrap } from "@/server/services/worker";
@@ -157,7 +157,7 @@ export function WorkerDataProvider({ children }: { children: React.ReactNode }) 
 
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
       void navigator.serviceWorker.register("/sw.js").then((registration) => {
-        // Warm the offline shell once per deploy, not on every page load.
+        // Cache the offline app shell once per deploy, not on every page load.
         const key = buildKey();
         if (key && localStorage.getItem(SW_WARMED) !== key) {
           registration.active?.postMessage("warm");

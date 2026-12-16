@@ -52,9 +52,6 @@ export const te: typeof en = {
   home: {
     title: "నేటి పని",
     greeting: "నమస్తే, {name}",
-    greetingMorning: "శుభోదయం, {name}",
-    greetingAfternoon: "నమస్తే, {name}",
-    greetingEvening: "శుభ సాయంత్రం, {name}",
     visitsDue: "మిగిలిన సందర్శనలు",
     visitsDueCount: "{count} సందర్శనలు మిగిలాయి",
     followUps: "ఫాలో-అప్లు",

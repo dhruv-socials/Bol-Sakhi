@@ -47,7 +47,7 @@ type Extra = [first: string, last: string, native: string, sex: "female" | "male
 
 /**
  * A fuller synthetic roster (~20 people per demo worker): about 60% children aged
- * 6 months–6 years, 25% pregnant and 15% lactating women. First names avoid the
+ * 6 months to 6 years, 25% pregnant and 15% lactating women. First names avoid the
  * scripted demo names (Priya, Meena, Sravani, Aarav, Sita, ...) so disambiguation
  * demos keep exactly the intended matches.
  */
@@ -158,7 +158,7 @@ async function insertDemoData(db: Pick<Db, "insert" | "update" | "execute">) {
   ]);
 
   const bens: Ben[] = [
-    // AWC-12 Rampur (Hindi) — two children named Priya to demonstrate disambiguation.
+    // AWC-12 Rampur (Hindi) has two children named Priya for the disambiguation demo.
     { id: "ben_priya_s", centre: "ctr_rampur", name: "Priya S.", aliases: ["Priya", "प्रिया"], category: "child", ageMonths: 38, guardian: "Savita", worker: "usr_sunita" },
     { id: "ben_priya_r", centre: "ctr_rampur", name: "Priya R.", aliases: ["Priya", "प्रिया"], category: "child", ageMonths: 50, guardian: "Rukmini", worker: "usr_sunita" },
     { id: "ben_aarav", centre: "ctr_rampur", name: "Aarav Kumar", aliases: ["Aarav", "आरव"], category: "child", ageMonths: 22, guardian: "Pooja", worker: "usr_sunita" },
@@ -168,19 +168,19 @@ async function insertDemoData(db: Pick<Db, "insert" | "update" | "execute">) {
     { id: "ben_neha", centre: "ctr_rampur", name: "Neha Bano", aliases: ["Neha", "नेहा"], category: "pregnant", eddInDays: 120, worker: "usr_asha" },
     { id: "ben_kabir", centre: "ctr_rampur", name: "Kabir Ali", aliases: ["Kabir", "कबीर"], category: "child", ageMonths: 44, guardian: "Shabana", worker: "usr_asha" },
     { id: "ben_sita", centre: "ctr_rampur", name: "Sita Devi", aliases: ["Sita", "सीता"], category: "pregnant", eddInDays: 40, worker: "usr_sunita" },
-    // AWC-07 Kovilpatti (Tamil) — two Meenas.
+    // AWC-07 Kovilpatti (Tamil) has two Meenas.
     { id: "ben_meena_k", centre: "ctr_kovil", name: "Meena K.", aliases: ["Meena", "மீனா"], category: "child", ageMonths: 36, guardian: "Selvi", worker: "usr_kavitha" },
     { id: "ben_meena_s", centre: "ctr_kovil", name: "Meena S.", aliases: ["Meena", "மீனா"], category: "child", ageMonths: 47, guardian: "Shanthi", worker: "usr_kavitha" },
     { id: "ben_arun", centre: "ctr_kovil", name: "Arun Kumar", aliases: ["Arun", "அருண்"], category: "child", ageMonths: 26, guardian: "Malar", worker: "usr_kavitha" },
     { id: "ben_divya", centre: "ctr_kovil", name: "Divya Murugan", aliases: ["Divya", "திவ்யா"], category: "pregnant", eddInDays: 55, worker: "usr_kavitha" },
     { id: "ben_vani", centre: "ctr_kovil", name: "Vani Selvam", aliases: ["Vani", "வாணி"], category: "lactating", worker: "usr_kavitha" },
-    // AWC-21 Kondapur (Telugu) — two Sravanis.
+    // AWC-21 Kondapur (Telugu) has two Sravanis.
     { id: "ben_sravani_k", centre: "ctr_konda", name: "Sravani K.", aliases: ["Sravani", "శ్రావణి"], category: "child", ageMonths: 34, guardian: "Padma", worker: "usr_lakshmi" },
     { id: "ben_sravani_m", centre: "ctr_konda", name: "Sravani M.", aliases: ["Sravani", "శ్రావణి"], category: "child", ageMonths: 52, guardian: "Mounika", worker: "usr_lakshmi" },
     { id: "ben_ravi", centre: "ctr_konda", name: "Ravi Teja", aliases: ["Ravi", "రవి"], category: "child", ageMonths: 20, guardian: "Swathi", worker: "usr_lakshmi" },
     { id: "ben_anusha", centre: "ctr_konda", name: "Anusha Reddy", aliases: ["Anusha", "అనూష"], category: "pregnant", eddInDays: 90, worker: "usr_lakshmi" },
     { id: "ben_bhavani", centre: "ctr_konda", name: "Bhavani Rao", aliases: ["Bhavani", "భవాని"], category: "lactating", worker: "usr_lakshmi" },
-    // AWC-30 (other block) — must never be visible to Meena or the north workers.
+    // AWC-30 is in the other block. Meena and the north workers must never see it.
     { id: "ben_pooja_x", centre: "ctr_other", name: "Pooja Rawat", aliases: ["Pooja"], category: "child", ageMonths: 29, guardian: "Kamla", worker: "usr_anita" },
     { id: "ben_priya_x", centre: "ctr_other", name: "Priya Negi", aliases: ["Priya"], category: "child", ageMonths: 41, guardian: "Hema", worker: "usr_anita" },
   ];
@@ -215,8 +215,8 @@ async function insertDemoData(db: Pick<Db, "insert" | "update" | "execute">) {
     });
   }
 
-  // Daily records for the past three weeks (today intentionally left for the live demo; a few gaps).
-  // Rampur days 14–16 are left empty: the end-to-end tests record those dates.
+  // Daily records for the past three weeks, with a few gaps. Today stays empty for the live demo.
+  // Rampur days 14 to 16 stay empty because the end-to-end tests record those dates.
   const daily: (typeof s.dailyRecords.$inferInsert)[] = [];
   const workerOf: Record<string, string> = { ctr_rampur: "usr_sunita", ctr_kovil: "usr_kavitha", ctr_konda: "usr_lakshmi", ctr_other: "usr_anita" };
   for (const centre of Object.keys(workerOf)) {

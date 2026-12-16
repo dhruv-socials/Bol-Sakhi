@@ -13,3 +13,4 @@ export { ReviewQueue, type ReviewQueueProps, type ReviewItem, type ReviewFilter 
 export { RecordDetail, type RecordDetailProps, type RecordConcern, type RecordVersion } from "./RecordDetail";
 export { FilterBar, type FilterBarProps, type RangePreset } from "./FilterBar";
 export { CentreCard, type CentreCardProps } from "./CentreCard";
+export { VisitCompletion, type VisitCompletionProps, type VisitCompletionRow } from "./VisitCompletion";

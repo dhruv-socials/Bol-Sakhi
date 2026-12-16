@@ -13,7 +13,7 @@ function csvCell(v: unknown) {
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
-/** CSV of daily records for the actor's authorised centres — for manual entry into official systems. */
+/** CSV of daily records for the actor's authorised centres, for manual entry into official systems. */
 export const GET = route(async (req: Request) => {
   const actor = await requireActor(req);
   const u = new URL(req.url).searchParams;

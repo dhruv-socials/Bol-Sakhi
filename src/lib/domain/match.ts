@@ -1,6 +1,6 @@
 /**
  * Beneficiary matching by phonetic key + edit distance across scripts.
- * Same-name candidates are ALWAYS reported as ambiguous — never merged by name.
+ * The matcher ALWAYS reports same-name candidates as ambiguous. It never merges them by name.
  */
 import type { BeneficiaryCandidate, MatchResult } from "./types";
 import { editDistance, phoneticKey, tokenize, type Token } from "./script";
@@ -58,7 +58,7 @@ export function matchBeneficiary(spokenName: string, candidates: BeneficiaryCand
     .sort((a, b) => b.s - a.s);
   if (!scored.length) return { kind: "none" };
   const top = scored[0].s;
-  // Anything close to the best is a genuine alternative → ambiguous (never merge by name)
+  // Anything close to the best is a real alternative, so the result is ambiguous (never merge by name)
   const close = scored.filter((x) => top - x.s <= 0.1);
   if (close.length > 1) return { kind: "ambiguous", candidates: close.map((x) => x.c) };
   return { kind: "unique", candidate: scored[0].c, score: Number(top.toFixed(2)) };
@@ -156,7 +156,7 @@ export function resolveDisambiguation(utterance: string, candidates: Beneficiary
     if (n !== undefined && n <= candidates.length) return one(candidates[n - 1]);
     if (tokenIs(t, LAST_WORDS)) return one(candidates[candidates.length - 1]);
   }
-  // "number 2", "option 2", bare "2", "do" (hi) — only when the utterance is short
+  // "number 2", "option 2", bare "2", "do" (hi). Only when the utterance is short.
   if (words.length <= 3) {
     for (const t of words) {
       const v = t.kind === "num" ? Number(t.norm) : parseNumberWord(t.norm);

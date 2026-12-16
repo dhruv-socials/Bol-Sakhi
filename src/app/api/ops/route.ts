@@ -14,7 +14,7 @@ export const POST = route(async (req: Request) => {
   }
   const body = opsRequestSchema.parse(await readJson(req));
   const sim = await getSimFlags(getDb(), actor.id);
-  if (sim.syncFail) throw new HttpError(503, "simulated_sync_failure", "Sync failure simulated from diagnostics");
+  if (sim.syncFail) throw new HttpError(503, "simulated_sync_failure", "Simulated sync failure is on in diagnostics. Turn it off to sync.");
   const results = await applyOps(getDb(), actor, body.ops);
   return Response.json({ ok: true, results });
 });

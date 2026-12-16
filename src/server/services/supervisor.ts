@@ -28,7 +28,7 @@ const taskStatuses = z.enum([...OPEN_TASK_STATUSES, "completed", "reviewed", "ca
 const category = z.enum(["child", "pregnant", "lactating"]);
 
 function requireSupervisor(actor: Actor) {
-  if (actor.role !== "supervisor" && actor.role !== "admin") throw forbidden("Supervisor access only");
+  if (actor.role !== "supervisor" && actor.role !== "admin") throw forbidden("Only supervisors and admins can do this");
 }
 
 function scopeCentres(actor: Actor, centreId?: string | null): string[] {
@@ -381,10 +381,10 @@ export async function createTask(db: Db, actor: Actor, input: z.infer<typeof cre
   return db.transaction(async (tx) => {
     const b = input.beneficiaryId ? await lockBeneficiary(tx, actor, input.beneficiaryId) : undefined;
     if (!b && (VISIT_TASK_TYPES as readonly string[]).includes(input.type)) throw badRequest("This task type needs a beneficiary");
-    if (b && input.type === "daily_record") throw badRequest("A daily record task is for a centre");
+    if (b && input.type === "daily_record") throw badRequest("A daily record task covers a whole centre. Remove the beneficiary.");
     if (b && input.centreId && input.centreId !== b.centreId) throw badRequest("Centre does not match the beneficiary");
     const centreId = b?.centreId ?? input.centreId;
-    if (!centreId) throw badRequest("Centre is required");
+    if (!centreId) throw badRequest("Choose a centre");
     assertCentre(actor, centreId);
     await assertWorkerInCentre(tx, input.assigneeId, centreId);
     if (b) {
@@ -537,7 +537,7 @@ export async function reviewQueue(db: Db, actor: Actor, opts: { centreId?: strin
 export const reviewSchema = z.object({
   recordType: z.enum(["daily_record", "home_visit"]),
   recordId: z.string().min(1),
-  /** The version the supervisor looked at — stale reviews are rejected. */
+  /** The version the supervisor looked at. A review of an older version is rejected. */
   recordVersion: z.number().int().min(1),
   action: z.enum(["reviewed", "feedback", "clarification_requested", "follow_up_assigned", "closed"]),
   feedback: z.string().max(1000).optional().nullable(),
@@ -563,7 +563,7 @@ export async function submitReview(db: Db, actor: Actor, input: z.infer<typeof r
     throw conflict("The worker corrected this record after you opened it. Review the latest version.", { currentVersion: rec.version });
   }
 
-  if (input.action === "follow_up_assigned" && !input.followUp) throw badRequest("Follow-up details are required");
+  if (input.action === "follow_up_assigned" && !input.followUp) throw badRequest("Add the follow-up details");
   if ((input.action === "feedback" || input.action === "clarification_requested") && !input.feedback?.trim()) {
     throw badRequest("Write the feedback or the question for the worker");
   }

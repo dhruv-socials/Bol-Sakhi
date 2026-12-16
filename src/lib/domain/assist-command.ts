@@ -10,7 +10,7 @@ import type { BeneficiaryCandidate, Lang } from "./types";
 export type AssistOutcome = Command | { say: string } | { pick: number };
 
 export interface AssistCommandContext {
-  /** The worker's words, seeded into a started record. */
+  /** The worker's words, copied into the record it starts. */
   said: string;
   candidates: BeneficiaryCandidate[];
   /** Reply when the named person is not on the worker's list. */

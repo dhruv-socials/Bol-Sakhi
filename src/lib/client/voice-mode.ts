@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Voice mode is a per-phone switch (off by default): when on, Sakhi drives the
- * app hands-free. Kept on the device, like a ringer switch, so it never starts
- * the microphone on a phone where the worker didn't turn it on.
+ * Voice mode is a per-phone setting and is off by default. When it is on, the
+ * worker uses the app hands-free. The setting is stored on the device, so the
+ * microphone never starts on a phone where the worker did not turn it on.
  */
 import { useCallback, useSyncExternalStore } from "react";
 

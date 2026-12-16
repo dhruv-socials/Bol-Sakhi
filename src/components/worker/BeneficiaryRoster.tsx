@@ -69,7 +69,7 @@ export function BeneficiaryRoster({
           onChange={(e) => onQueryChange(e.target.value)}
           placeholder={t(lang, "beneficiaries.searchPlaceholder")}
           aria-label={t(lang, "beneficiaries.searchPlaceholder")}
-          className="h-12 w-full rounded-[12px] border border-line-strong bg-surface pl-11 pr-4 text-base placeholder:text-muted focus-visible:border-neel focus-visible:outline-none"
+          className="h-12 w-full rounded-sm border border-line-strong bg-surface pl-11 pr-4 text-base placeholder:text-muted focus-visible:border-neel focus-visible:outline-none"
         />
       </div>
       <div role="group" aria-label={t(lang, "beneficiaries.categoryLabel")} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
@@ -80,7 +80,7 @@ export function BeneficiaryRoster({
         ))}
       </div>
 
-      <div className="overflow-hidden rounded-[18px] border border-line bg-surface">
+      <div className="overflow-hidden rounded-md border border-line bg-surface">
         {status === "loading" ? (
           <div className="flex flex-col gap-4 p-4">
             {[0, 1, 2, 3].map((i) => (

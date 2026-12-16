@@ -33,8 +33,8 @@ export function ListSkeleton({ rows = 3, className }: { rows?: number; className
   return (
     <div aria-hidden className={cn("card divide-y divide-line overflow-hidden", className)}>
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex items-center gap-3 px-4 py-3.5">
-          <div className="skeleton size-[43px] shrink-0 rounded-full" />
+        <div key={i} className="flex items-center gap-3 px-4 py-3">
+          <div className="skeleton size-11 shrink-0 rounded-full" />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="skeleton h-4 rounded-xs" style={{ width: `${[58, 44, 66, 50][i % 4]}%` }} />
             <div className="skeleton h-3 rounded-xs" style={{ width: `${[82, 70, 76, 64][i % 4]}%` }} />
@@ -56,11 +56,11 @@ export interface EmptyStateProps {
   className?: string;
 }
 
-/** An empty screen is an invitation to act: say what goes here and how. */
+/** Empty state: say what goes here and how to add it. */
 export function EmptyState({ icon, title, body, action, className }: EmptyStateProps) {
   return (
     <div className={cn("flex flex-col items-center text-center gap-2 px-6 py-10", className)}>
-      {icon && <div className="mb-2 grid size-16 place-items-center rounded-[20px] bg-neel-wash text-neel [&_svg]:size-7">{icon}</div>}
+      {icon && <div className="mb-2 grid size-16 place-items-center rounded-md bg-neel-wash text-neel [&_svg]:size-7">{icon}</div>}
       <p className="text-lg font-semibold">{title}</p>
       {body && <p className="max-w-sm text-muted">{body}</p>}
       {action && <div className="mt-3">{action}</div>}
@@ -130,7 +130,7 @@ export function Notice({ tone, title, children, action, onDismiss, dismissLabel 
   return (
     <div
       role={tone === "danger" || tone === "warning" ? "alert" : "status"}
-      className={cn("flex items-start gap-3 rounded-[16px] px-4 py-3.5", cls, className)}
+      className={cn("flex items-start gap-3 rounded-md px-4 py-3", cls, className)}
     >
       <Icon aria-hidden className="mt-0.5 size-5 shrink-0" />
       <div className="flex-1 min-w-0">
@@ -143,7 +143,7 @@ export function Notice({ tone, title, children, action, onDismiss, dismissLabel 
           type="button"
           onClick={onDismiss}
           aria-label={dismissLabel}
-          className="-mr-2 -mt-1.5 grid size-10 place-items-center rounded-full hover:bg-black/5"
+          className="-mr-2 -mt-2 grid size-10 place-items-center rounded-full hover:bg-black/5"
         >
           <X aria-hidden className="size-4" />
         </button>
@@ -161,7 +161,7 @@ export interface ToastProps {
 
 /**
  * Transient confirmation ("Saved"). Render inside a polite live region; the
- * caller owns timing. Dark ink plate so it reads over any surface.
+ * caller owns timing. Dark ink background so it stays legible over any surface.
  */
 export function Toast({ tone = "success", message, action, className }: ToastProps) {
   const { Icon } = noticeTone[tone];
@@ -173,7 +173,7 @@ export function Toast({ tone = "success", message, action, className }: ToastPro
         className,
       )}
     >
-      <Icon aria-hidden className={cn("size-5 shrink-0", tone === "success" ? "text-[#7be0a8]" : "text-haldi")} />
+      <Icon aria-hidden className={cn("size-5 shrink-0", tone === "success" ? "text-on-pine-mint" : "text-haldi")} />
       <span className="flex-1">{message}</span>
       {action && (
         <button type="button" onClick={action.onClick} className="min-h-10 px-2 font-semibold text-haldi underline underline-offset-4">

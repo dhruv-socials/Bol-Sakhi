@@ -66,7 +66,7 @@ export const DOCK_COPY: Record<Lang, DockCopy> = {
     unknown: "Sorry, I can't do that. Try one of these.",
     micDenied: "Microphone access is off. You can type instead.",
     sttFailed: "I couldn't hear that clearly. Please try again or type.",
-    offline: "Offline — type instead",
+    offline: "You are offline. Type instead.",
     failed: "That didn't work. Please try again.",
     nothingToRepeat: "There is nothing to repeat yet.",
   },
@@ -172,7 +172,7 @@ export const DOCK_COPY: Record<Lang, DockCopy> = {
 export const listNames = joinAnd;
 
 // ---------------------------------------------------------------------------
-// Voice mode: the app driven hands-free (dock copy + spoken screen summaries)
+// Voice mode: the worker uses the app hands-free (dock copy and spoken screen summaries)
 // ---------------------------------------------------------------------------
 
 export interface VoiceModeCopy {
@@ -191,7 +191,7 @@ export interface VoiceModeCopy {
   noisyOn: string;
   noisyOff: string;
   nothingToRead: string;
-  /** Capsule label while Sakhi sleeps (wake word available / tap only). */
+  /** Capsule label while Sakhi sleeps. `asleep` is for when the wake word works, `asleepTap` for tap only. */
   asleep: string;
   asleepTap: string;
   goingBack: string;
